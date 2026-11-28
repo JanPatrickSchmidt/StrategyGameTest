@@ -16,8 +16,8 @@ describe("C6b: Spielende", () => {
     expect(gameEndSummary(data, new GameSession(data, { seed: 1 }).view())).toBeNull();
   });
 
-  it("R-13.3: Machtsieg – Sieger, Siegart und Platzierung aller vier Spieler (Seed 6)", () => {
-    const session = finished(6);
+  it("R-13.3: Machtsieg – Sieger, Siegart und Platzierung aller vier Spieler (Seed 14)", () => {
+    const session = finished(14);
     const view = session.view();
     const summary = gameEndSummary(data, view);
     expect(summary).not.toBeNull();
@@ -84,8 +84,8 @@ describe("C6b: Spielende", () => {
     expect(summary?.rows.find((r) => r.isViewer)?.eliminatedRound).not.toBeNull();
   });
 
-  it("R-13.2: geteilte Plätze bei gleichzeitigem Ausscheiden werden als geteilt angezeigt (Seed 45)", () => {
-    const summary = gameEndSummary(data, finished(45).view());
+  it("R-13.2: geteilte Plätze bei gleichzeitigem Ausscheiden werden als geteilt angezeigt (Seed 10)", () => {
+    const summary = gameEndSummary(data, finished(10).view());
     if (!summary) throw new Error("kein Ergebnis");
     const shared = summary.rows.filter((r) => r.shared);
     expect(shared.length).toBe(2);

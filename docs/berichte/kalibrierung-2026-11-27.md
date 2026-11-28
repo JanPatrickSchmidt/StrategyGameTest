@@ -399,3 +399,98 @@ Beobachtungen:
 - Der Zweikampf 1 Gold sank von 77 auf 69 %, liegt aber noch über 65 %. Treiber sind jetzt Taschendieb ★2 (90 %) und Rekrut ★2 (79 %). Gegen Hehler, Kesselflicker und Bannerträger gewinnen alle fünf 1-Gold-Karten als ★2 zu 98–100 %: Der Hehler ist als Kampfeinheit sehr schwach (25 %, Ausnahme-Kandidat für B0c5), Kesselflicker und Bannerträger wirken vor allem über Verbündete, die im Zweikampf fehlen. Entschieden wird der Zweikampf deshalb gegen Veteran und Waldläuferin (Rekrut 49/46 %, Taschendieb 53/100 %, Schildknappe 0/3 %). Da Taschendieb ★1 zu schwach ist (44 %), wird er nicht abgeschwächt; der Zweikampf wird nach B0c3c und B0c4 neu geprüft.
 - Leicht gestiegen sind die übrigen 1-Gold-Karten (Lehrling ★2 jetzt 58.5 %, Totengräber ★2 55.1 %) sowie Klingentänzerin ★1, Donnerbüchse ★1, Veteran ★1 und Bannerträger ★1, die vorher öfter gegen Rekrut und Schildknappe verloren. Lehrling ★2 kommt in B0c3b dazu.
 - Unverändert: Kopfgeldjäger ★2 77 %, Champion 70 %; zu schwach weiter Mondpriesterin, Funkenreiter, Hehler, Fluchweber, Kesselflicker ★2, Runenschmied ★2, Ahnenpfahl ★2 (B0c4/B0c5).
+
+## B0c3b: Lehrling, Waldläuferin, Klingentänzerin, Donnerbüchse, Kopfgeldjäger, Seelenhirte (umgesetzt am 2026-11-28)
+
+Änderungen in `packages/engine/data/cards.json` (Kartenwerte nach B-3, alle innerhalb ±50 %). Lehrling ist Startkarte der Zauberer, die übrigen sind Königreichs- bzw. Klassen-Pool-Karten.
+
+| Karte | Vorher | Nachher | Änderung | ★2 nachher |
+| --- | --- | --- | --- | --- |
+| Lehrling | Angriff 1, Leben 3, Durchbruch 0 | Leben 2 | −33 % | 2/4 |
+| Waldläuferin | Angriff 3, Leben 3, Durchbruch 1 | Leben 2 | −33 % | 6/4 |
+| Klingentänzerin | Angriff 4, Leben 4, Durchbruch 3 | Angriff 3 | −25 % | 6/8 |
+| Donnerbüchse | Angriff 3, Leben 5, Durchbruch 1 | Leben 4 | −20 % | 6/8 |
+| Kopfgeldjäger | Angriff 5, Leben 5, Durchbruch 4 | Leben 4 | −20 % | 10/8 |
+| Seelenhirte | Angriff 3, Leben 7, Durchbruch 1 | Leben 6 | −14 % | 6/12 |
+
+Geprüfte Varianten (je 5 Seeds × 3000 Paarungen, `--same-count`; Werte ★1 / ★2):
+
+| Variante | Lehrling | Waldläuferin | Klingentänzerin | Donnerbüchse | Kopfgeldjäger | Seelenhirte | Zweikampf 1 Gold |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Stand B0c3a | 50.3 / 58.5 | 57.4 / 60.8 | 62.0 / 68.4 | 62.3 / 60.8 | 55.6 / 77.0 | 56.1 / 63.7 | 69.3 % |
+| v1: Leben −1 bei allen fünf (ohne Lehrling) | 49.9 / 61.2 | 49.9 / 46.9 | 57.5 / 58.2 | 53.4 / 53.6 | 46.0 / 54.5 | 51.4 / 63.7 | 77.0 % |
+| v2: Klingentänzerin Angriff 3, Waldläuferin Angriff 2, Seelenhirte Leben 5 | 50.0 / 60.9 | 46.6 / 47.3 | 51.4 / 52.3 | 55.4 / 54.6 | 47.0 / 67.6 | 47.4 / 50.0 | 77.0 % |
+| v3: wie v1, Waldläuferin Zauberschaden 2 → 1 statt Leben, Klingentänzerin Durchbruch 2 | 50.0 / 60.4 | 58.5 / 63.6 | 57.2 / 57.6 | 53.4 / 52.9 | 44.9 / 54.5 | 51.1 / 63.7 | 69.3 % |
+| v4: wie v5, Kopfgeldjäger Angriff 4 statt Leben, Lehrling Zauberschaden 2 → 1 | 49.7 / 60.8 | 49.6 / 47.4 | 51.0 / 51.2 | 54.5 / 54.1 | 52.1 / 68.3 | 47.1 / 63.7 | 77.0 % |
+| v5: Klingentänzerin Angriff 3, übrige Leben −1, Seelenhirte Leben 5 | 49.8 / 61.0 | 49.9 / 47.4 | 51.1 / 51.2 | 54.8 / 54.3 | 47.8 / 67.6 | 46.4 / 50.0 | 77.0 % |
+| v6: wie v5, Seelenhirte Leben 6 | 49.8 / 60.9 | 49.7 / 47.5 | 51.0 / 51.2 | 54.8 / 54.3 | 46.3 / 54.5 | 50.8 / 63.7 | 77.0 % |
+| **v7: wie v6, Lehrling Leben 2 (gewählt)** | **45.6 / 51.1** | **49.9 / 47.2** | **50.6 / 51.6** | **54.2 / 52.9** | **47.2 / 54.5** | **50.3 / 63.7** | **77.0 %** |
+
+Beobachtungen zu den Varianten:
+
+- **Zauberschaden wirkt kaum:** Lehrling und Waldläuferin mit halbem Zauberschaden (v3, v4) ändern ihre Siegquote nicht messbar. Die Zauber lösen in den kurzen Kämpfen offenbar selten aus (Manaleiste wird kaum voll). Hebel sind deshalb Angriff und Leben.
+- **Kopfgeldjäger ★2 und Seelenhirte ★2 schließen sich gegenseitig aus:** Eine ★2-Einheit einer 5-Gold-Karte kostet 15 Gold und steht mit `--same-count` immer allein; ihr einziger Gegner ist eine andere ★2-Einheit einer 5-Gold-Karte (Kopfgeldjäger, Meisterdieb, Mondpriesterin, Seelenhirte, je rund 400 Kämpfe). Der Wert ist deshalb vor allem eine Rangfolge dieser vier: Wer den direkten Vergleich Kopfgeldjäger ★2 gegen Seelenhirte ★2 gewinnt, liegt bei 64–68 %, der andere bei 50–55 %. Mit Seelenhirte Leben 6 steht Kopfgeldjäger ★2 bei 54,5 % und Seelenhirte ★2 bei 63,7 %, mit Leben 5 umgekehrt (67,6 / 50,0 %). Gewählt ist Leben 6 (kleinere Änderung, kleinere Abweichung). Beide profitieren von der zu schwachen Mondpriesterin ★2 (B0c4); danach neu prüfen.
+- **Zweikampf 1 Gold steigt wieder auf 77 %:** Entschieden wurde er bisher gegen Waldläuferin und Veteran. Jede Abschwächung der Waldläuferin (Leben oder Angriff) lässt die ★2-1-Gold-Karten gegen sie von 37 auf 75 % gewinnen. Die Waldläuferin selbst ist jetzt im Ziel (50 / 47 %); der Zweikampf wird in B0c3c weiter behandelt (Treiber: Taschendieb ★2 91 %, Lehrling ★2 80 %, Rekrut ★2 79 %, Totengräber ★2 76 %; Gegner Hehler, Kesselflicker, Bannerträger 89–100 %, Waldläuferin 75 %, Veteran 20 %).
+
+| Kennzahl | Vorher (B0c3a) | Nachher (B0c3b) | Ziel |
+| --- | ---: | ---: | --- |
+| alle ★1-Einheiten | 49.9 % | 49.6 % | 45–55 % |
+| alle ★2-Einheiten | 50.4 % | 51.5 % | 45–55 % |
+| Zweikampf ★2 (1 Gold) gegen ★1 mit 3 Gold | 69.3 % | 77.0 % | 50–65 % |
+| Zweikampf ★2 (2 Gold) gegen ★1 mit 6 Gold | 24.2 % | 24.2 % | 50–65 % |
+
+| Karte | Kosten | ★ | Kämpfe | Vorher | Nachher | Bewertung nachher |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| Lehrling | 1 | 1 | 10806 | 50.3 % | 45.6 % | ok |
+| Lehrling | 1 | 2 | 4490 | 58.5 % | 51.1 % | ok |
+| Totengräber | 1 | 1 | 10760 | 49.1 % | 49.0 % | ok |
+| Totengräber | 1 | 2 | 4576 | 55.1 % | 59.7 % | zu stark |
+| Taschendieb | 1 | 1 | 10868 | 43.8 % | 45.1 % | ok |
+| Taschendieb | 1 | 2 | 4470 | 55.0 % | 57.8 % | zu stark |
+| Rekrut | 1 | 1 | 10714 | 47.1 % | 47.7 % | ok |
+| Rekrut | 1 | 2 | 4408 | 51.8 % | 54.4 % | ok |
+| Schildknappe | 1 | 1 | 10746 | 48.4 % | 48.2 % | ok |
+| Schildknappe | 1 | 2 | 4282 | 54.0 % | 56.5 % | zu stark |
+| Goblin-Plänkler | 2 | 1 | 7476 | 52.0 % | 54.1 % | ok |
+| Goblin-Plänkler | 2 | 2 | 3164 | 51.7 % | 56.3 % | zu stark |
+| Söldner | 2 | 1 | 7362 | 51.9 % | 54.4 % | ok |
+| Söldner | 2 | 2 | 3188 | 52.6 % | 56.2 % | zu stark |
+| Funkenreiter | 2 | 1 | 7442 | 41.1 % | 41.6 % | zu schwach |
+| Funkenreiter | 2 | 2 | 3168 | 36.0 % | 37.4 % | zu schwach |
+| Bannerträger | 3 | 1 | 4448 | 67.2 % | 68.2 % | zu stark |
+| Bannerträger | 3 | 2 | 1644 | 52.8 % | 57.3 % | zu stark |
+| Hehler | 3 | 1 | 4390 | 25.4 % | 26.8 % | zu schwach |
+| Hehler | 3 | 2 | 1538 | 11.0 % | 12.4 % | zu schwach |
+| Waldläuferin | 3 | 1 | 4354 | 57.4 % | 49.9 % | ok |
+| Waldläuferin | 3 | 2 | 1622 | 60.8 % | 47.2 % | ok |
+| Schildwall-Veteran | 3 | 1 | 4488 | 66.2 % | 68.7 % | zu stark |
+| Schildwall-Veteran | 3 | 2 | 1430 | 72.4 % | 76.5 % | zu stark |
+| Kesselflicker | 3 | 1 | 4496 | 47.3 % | 50.8 % | ok |
+| Kesselflicker | 3 | 2 | 1470 | 30.1 % | 35.6 % | zu schwach |
+| Ahnenpfahl | 4 | 1 | 3940 | 45.0 % | 47.6 % | ok |
+| Ahnenpfahl | 4 | 2 | 578 | 8.3 % | 9.5 % | zu schwach |
+| Klingentänzerin | 4 | 1 | 3812 | 62.0 % | 50.6 % | ok |
+| Klingentänzerin | 4 | 2 | 576 | 68.4 % | 51.6 % | ok |
+| Fluchweber | 4 | 1 | 3940 | 43.0 % | 47.5 % | ok |
+| Fluchweber | 4 | 2 | 552 | 36.2 % | 41.5 % | zu schwach |
+| Runenschmied | 4 | 1 | 4018 | 47.9 % | 51.7 % | ok |
+| Runenschmied | 4 | 2 | 668 | 34.3 % | 38.2 % | zu schwach |
+| Donnerbüchse | 4 | 1 | 4034 | 62.3 % | 54.2 % | ok |
+| Donnerbüchse | 4 | 2 | 582 | 60.8 % | 52.9 % | ok |
+| Kopfgeldjäger | 5 | 1 | 3394 | 55.6 % | 47.2 % | ok |
+| Kopfgeldjäger | 5 | 2 | 404 | 77.0 % | 54.5 % | ok |
+| Meisterdieb | 5 | 1 | 3416 | 45.8 % | 50.3 % | ok |
+| Meisterdieb | 5 | 2 | 388 | 50.5 % | 59.5 % | zu stark |
+| Mondpriesterin | 5 | 1 | 3518 | 33.4 % | 35.7 % | zu schwach |
+| Mondpriesterin | 5 | 2 | 468 | 15.0 % | 26.9 % | zu schwach |
+| Seelenhirte | 5 | 1 | 3562 | 56.1 % | 50.3 % | ok |
+| Seelenhirte | 5 | 2 | 388 | 63.7 % | 63.7 % | zu stark |
+| Erzmagier | 6 | 1 | 2974 | 55.0 % | 57.0 % | zu stark |
+| Champion der Arena | 6 | 1 | 3048 | 69.9 % | 71.0 % | zu stark |
+
+Beobachtungen:
+
+- Alle sechs Karten sind in beiden Sternstufen im Ziel, außer Seelenhirte ★2 (63,7 %, Messeffekt siehe oben). Lehrling ★1 liegt mit 45,6 % knapp im Ziel.
+- Neu aus dem Ziel gestiegen (Gegner wurden schwächer): Totengräber ★2 59,7 %, Taschendieb ★2 57,8 %, Schildknappe ★2 56,5 %, Goblin-Plänkler ★2 56,3 %, Söldner ★2 56,2 %, Bannerträger ★2 57,3 %, Meisterdieb ★2 59,5 % (Rangfolge-Effekt der 5-Gold-★2). Die meisten liegen knapp über 55 % und kommen in B0c3c bzw. nach B0c4 erneut dran.
+- Weiter zu stark und unverändert Aufgabe von B0c3c: Champion der Arena 71 %, Schildwall-Veteran 69 / 77 %, Bannerträger ★1 68 %; dazu Erzmagier 57 %.
+- Zu schwach unverändert: Mondpriesterin, Funkenreiter, Hehler, Fluchweber ★2, Kesselflicker ★2, Runenschmied ★2, Ahnenpfahl ★2 (B0c4/B0c5).

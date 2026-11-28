@@ -13,6 +13,12 @@ const startValues: Record<string, { attack: number; hp: number; breakthrough: nu
   shieldwall_veteran: { attack: 2, hp: 8, breakthrough: 0 },
   recruit: { attack: 2, hp: 3, breakthrough: 1 },
   squire: { attack: 1, hp: 5, breakthrough: 0 },
+  apprentice: { attack: 1, hp: 3, breakthrough: 0 },
+  ranger: { attack: 3, hp: 3, breakthrough: 1 },
+  blade_dancer: { attack: 4, hp: 4, breakthrough: 3 },
+  thunder_gun: { attack: 3, hp: 5, breakthrough: 1 },
+  bounty_hunter: { attack: 5, hp: 5, breakthrough: 4 },
+  soul_shepherd: { attack: 3, hp: 7, breakthrough: 1 },
 };
 
 function statsOf(id: string): { attack: number; hp: number; breakthrough: number } {
@@ -41,5 +47,14 @@ describe("B-3: Kartenwerte nach der Kampf-Kalibrierung", () => {
   it("B-3: B0c3a – Rekrut Leben 2, Schildknappe Leben 3 (V5, ★2 zu stark)", () => {
     expect(statsOf("recruit")).toEqual({ attack: 2, hp: 2, breakthrough: 1 });
     expect(statsOf("squire")).toEqual({ attack: 1, hp: 3, breakthrough: 0 });
+  });
+
+  it("B-3: B0c3b – Lehrling, Waldläuferin, Klingentänzerin, Donnerbüchse, Kopfgeldjäger, Seelenhirte schwächer (V5)", () => {
+    expect(statsOf("apprentice")).toEqual({ attack: 1, hp: 2, breakthrough: 0 });
+    expect(statsOf("ranger")).toEqual({ attack: 3, hp: 2, breakthrough: 1 });
+    expect(statsOf("blade_dancer")).toEqual({ attack: 3, hp: 4, breakthrough: 3 });
+    expect(statsOf("thunder_gun")).toEqual({ attack: 3, hp: 4, breakthrough: 1 });
+    expect(statsOf("bounty_hunter")).toEqual({ attack: 5, hp: 4, breakthrough: 4 });
+    expect(statsOf("soul_shepherd")).toEqual({ attack: 3, hp: 6, breakthrough: 1 });
   });
 });
