@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type GameEvent, loadGameData, playerView, type UnitId } from "@game/engine";
+import { advance, type CardInstanceId, createGame, defaultLeaders, type GameEvent, getPlayer, loadGameData, PLAYER_INDICES, playerView, submitPlanning, type UnitId, unitStats } from "@game/engine";
 import { buildBoardLayout, frontPairsFor, locationPosition } from "./boardLayout";
 import { RoundReplayPlayer, roundReplay, roundSegments } from "./effectReplay";
 import { HIT_AT, type Locate, type RoundCursor, roundFrame } from "./roundAnimation";
@@ -41,7 +41,7 @@ describe("P16: Figuren ohne Kampf aus Ereignissen", () => {
     ];
     const placements = roundPlacements(data, log, R);
     expect([...placements.keys()]).toEqual([50, 60]);
-    expect(placements.get(50)).toEqual({ unit: 50, owner: 2, sourceId: "recruit", kind: "card", shape: "melee", hp: 2, location: MOVED });
+    expect(placements.get(50)).toEqual({ unit: 50, owner: 2, sourceId: "recruit", kind: "card", shape: "melee", stars: 1, hp: 2, location: MOVED });
     expect(placements.get(60)).toMatchObject({ owner: 1, kind: "token", shape: "token", hp: 5, location: { zone: "reserve", slot: 0 } });
     expect(roundPlacements(data, log, R - 1).get(49)?.location).toEqual(PLAYED);
   });
@@ -105,5 +105,76 @@ describe("P16: Figuren ohne Kampf aus Ereignissen", () => {
     }
     // Gegnerische Ausspielungen stehen im Protokoll der eigenen Sicht (sonst ginge P16 nicht).
     expect(opponentPlays).toBeGreaterThan(0);
+  });
+});
+
+describe("P20: Verschmelzen in den neuen Einheiten der Rundenwiedergabe", () => {
+  /** Echte Partie: Spieler 0 spielt in einer Runde drei Rekruten; die dritte Kopie verschmilzt sofort (R-7.8). */
+  function threeRecruits() {
+    const state = createGame(data, defaultLeaders(data), 7);
+    advance(state, data);
+    const p = getPlayer(state, 0);
+    p.roundGold = 10;
+    const cards: CardInstanceId[] = [];
+    for (let i = 0; i < 3; i++) {
+      const id = state.nextCardInstanceId++;
+      state.cards[id] = { id, cardId: "recruit", owner: 0 };
+      p.hand.push(id);
+      cards.push(id);
+    }
+    const round = state.round;
+    submitPlanning(state, 0, {
+      play: cards.map((c, col) => ({ type: "playUnit" as const, cardInstanceId: c, to: { zone: "left" as const, cell: { col, row: 0 } } })),
+    });
+    for (const other of PLAYER_INDICES.filter((i) => i !== 0)) submitPlanning(state, other, {});
+    advance(state, data);
+    const played = state.log.filter((e) => e.round === round && e.type === "unit_played" && e.player === 0).map((e) => (e as Extract<GameEvent, { type: "unit_played" }>).unitId);
+    const merged = state.log.find((e): e is Extract<GameEvent, { type: "units_merged" }> => e.round === round && e.type === "units_merged");
+    return { state, round, played, merged };
+  }
+
+  it("R-15.1: drei in derselben Runde gespielte gleiche Karten – nur die verbleibende Einheit steht in den neuen Einheiten, mit ★2-Leben laut Engine", () => {
+    const { state, round, played, merged } = threeRecruits();
+    expect(played).toHaveLength(3);
+    expect(merged).toBeDefined();
+    if (!merged) return;
+    expect(merged.stars).toBe(2);
+    const keeper = merged.unitId;
+    const placements = roundPlacements(data, state.log, round);
+    const own = [...placements.values()].filter((p) => p.owner === 0);
+    expect(own.map((p) => p.unit)).toEqual([keeper]);
+    const placement = placements.get(keeper);
+    // R-15.2: Leben aus dem Sternfaktor der Engine, nicht aus den ★1-Werten.
+    const star2Hp = unitStats(data, { kind: "card", sourceId: "recruit", stars: 2 }).hp;
+    const star1Hp = unitStats(data, { kind: "card", sourceId: "recruit", stars: 1 }).hp;
+    expect(star2Hp).toBeGreaterThan(star1Hp);
+    expect(placement).toMatchObject({ unit: keeper, owner: 0, sourceId: "recruit", kind: "card", stars: 2, hp: star2Hp, location: merged.location });
+  });
+
+  it("R-15.1: die beiden anderen verschmolzenen IDs fehlen in den neuen Einheiten", () => {
+    const { state, round, played, merged } = threeRecruits();
+    if (!merged) throw new Error("kein units_merged");
+    const gone = merged.mergedUnitIds.filter((id) => id !== merged.unitId);
+    expect(gone).toHaveLength(2);
+    for (const id of gone) expect(played).toContain(id);
+    const placements = roundPlacements(data, state.log, round);
+    for (const id of gone) expect(placements.has(id)).toBe(false);
+  });
+
+  it("R-15.1, R-19.2: Verschmelzen nach den Kämpfen und in anderen Runden zählt nicht; Ort aus units_merged, spätere unit_moved gelten weiter", () => {
+    const A = { zone: "left", cell: { col: 0, row: 0 } } as const;
+    const B = { zone: "left", cell: { col: 1, row: 0 } } as const;
+    const C = { zone: "left", cell: { col: 2, row: 0 } } as const;
+    const play = (unitId: number, location: typeof A | typeof B | typeof C) =>
+      ev("reveal", { type: "unit_played", player: 0, unitId, cardInstanceId: unitId, sourceId: "recruit", location, paidFromRoundGold: 1, paidFromTreasury: 0, altCost: false });
+    const merge = (phase: string, round = R) =>
+      ev(phase, { type: "units_merged", player: 0, unitId: 70, mergedUnitIds: [70, 71, 72], sourceId: "recruit", stars: 2, xp: 0, wounded: false, location: B }, round);
+    const before = [play(70, A), play(71, B), play(72, C)];
+    const late = roundPlacements(data, [...before, merge("postCombatSpells"), merge("reveal", R + 1)], R);
+    expect([...late.keys()]).toEqual([70, 71, 72]);
+    expect(late.get(70)).toMatchObject({ stars: 1, location: A });
+    const moved = roundPlacements(data, [...before, merge("reveal"), ev("reveal", { type: "unit_moved", player: 0, unitId: 70, from: B, to: C })], R);
+    expect([...moved.keys()]).toEqual([70]);
+    expect(moved.get(70)).toMatchObject({ stars: 2, hp: unitStats(data, { kind: "card", sourceId: "recruit", stars: 2 }).hp, location: C });
   });
 });
