@@ -7,7 +7,12 @@
  * - Jede Paarung wird zweimal gespielt, mit getauschten Seiten (gespiegelte Aufstellung, R-3.2), damit
  *   weder Seite noch Feld einen Vorteil bringen. Kämpfer-IDs (Handlungsreihenfolge, R-9.3) werden gemischt.
  * - Ausgewertet wird je Karte und Sternstufe: Anteil der Kämpfe, die eine Armee mit dieser Karte gewinnt
- *   (Unentschieden zählt halb). Ziel nach B-3: 45–55 %.
+ *   (Unentschieden zählt halb). Ziel nach B-3: 45–55 %. Spiegel-Kämpfe (beide Armeen haben die Karte im selben
+ *   Stern) zählen für diese Karte nicht (P19): Sie liefern immer genau einen Sieg und eine Niederlage und ziehen
+ *   die Quote Richtung 50 %. Ihre Zahl wird je Karte ausgegeben.
+ * - Unsicherheit (P19): je Karte ein 95-%-Vertrauensbereich (Wilson) über die Paarungen. Bewertet wird nur
+ *   dann „zu stark“/„zu schwach“, wenn der ganze Bereich außerhalb des Ziels liegt, „ok“ nur, wenn er ganz
+ *   im Ziel liegt, sonst „unsicher“.
  * - Zweikampf ★2 gegen dreifache Kosten: die ★2-Einheit einer Karte mit Kosten k gegen jede ★1-Karte mit
  *   Kosten 3·k; gibt es keine, gegen die teuersten ★1-Karten unter 3·k, aufgefüllt mit zufälligen ★1-Karten
  *   bis 3·k Gold. Ziel nach B-3: 50–65 %.
@@ -200,10 +205,23 @@ export interface Tally {
   wins: number;
   draws: number;
   losses: number;
+  /**
+   * Unabhängige Beobachtungen für den Vertrauensbereich: Paarungen bzw. Zweikampf-Wiederholungen. Beide Kämpfe
+   * einer Paarung (Seiten getauscht) nutzen dieselben Armeen und gehen meist gleich aus, zählen also als eine.
+   */
+  pairs: number;
 }
 
-function emptyTally(): Tally {
-  return { fights: 0, wins: 0, draws: 0, losses: 0 };
+export function emptyTally(): Tally {
+  return { fights: 0, wins: 0, draws: 0, losses: 0, pairs: 0 };
+}
+
+function mergeTally(into: Tally, from: Tally): void {
+  into.fights += from.fights;
+  into.wins += from.wins;
+  into.draws += from.draws;
+  into.losses += from.losses;
+  into.pairs += from.pairs;
 }
 
 function addScore(t: Tally, score: Score): void {
@@ -225,8 +243,10 @@ export interface CardRow {
   stars: Stars;
   /** Goldwert dieser Sternstufe (★2 = dreifache Kosten). */
   value: number;
-  /** Kämpfe, in denen eine Armee mit dieser Karte in dieser Sternstufe kämpfte (aus deren Sicht). */
+  /** Kämpfe, in denen eine Armee mit dieser Karte in dieser Sternstufe kämpfte (aus deren Sicht), ohne Spiegel. */
   tally: Tally;
+  /** Ausgelassene Spiegel-Kämpfe: beide Armeen hatten diese Karte in dieser Sternstufe (P19). */
+  mirrorFights: number;
   nonCombatAbility: boolean;
 }
 
@@ -243,6 +263,8 @@ export interface DuelRow {
 
 export interface CalibrationResult {
   options: CalibrationOptions;
+  /** Seeds der zusammengefassten Läufe (ein Lauf: `[options.seed]`). */
+  seeds: number[];
   cards: CardRow[];
   duels: DuelRow[];
   /** Anteil Unentschieden aller Armee-Kämpfe. */
@@ -259,31 +281,74 @@ export interface UnitDiffRow {
 
 const key = (cardId: string, stars: Stars): string => `${cardId}#${stars}`;
 
+/** Zählwerke je Karte und Sternstufe (Schlüssel `cardId#stars`) samt ausgelassener Spiegel-Kämpfe. */
+export interface CardBook {
+  tallies: Map<string, Tally>;
+  mirrors: Map<string, number>;
+}
+
+export function emptyCardBook(): CardBook {
+  return { tallies: new Map(), mirrors: new Map() };
+}
+
+/**
+ * Trägt eine Paarung (beide Seiten, `scores` aus Sicht von Armee A) ins Zählwerk ein. Je Armee zählt eine
+ * Karte (mit Stern) einmal pro Kampf, auch bei mehreren Kopien. Haben beide Armeen sie im selben Stern
+ * (Spiegel), zählen die Kämpfe für diese Karte nicht, sondern als Spiegel (P19).
+ */
+export function recordPairing(
+  book: CardBook,
+  unitsA: readonly ArmyUnit[],
+  unitsB: readonly ArmyUnit[],
+  scores: readonly Score[],
+): void {
+  const keysA = new Set(unitsA.map((u) => key(u.cardId, u.stars)));
+  const keysB = new Set(unitsB.map((u) => key(u.cardId, u.stars)));
+  const tallyByKey = (k: string): Tally => {
+    let t = book.tallies.get(k);
+    if (!t) {
+      t = emptyTally();
+      book.tallies.set(k, t);
+    }
+    return t;
+  };
+  for (const [keys, other, flip] of [
+    [keysA, keysB, false],
+    [keysB, keysA, true],
+  ] as const) {
+    for (const k of keys) {
+      if (other.has(k)) {
+        if (!flip) book.mirrors.set(k, (book.mirrors.get(k) ?? 0) + scores.length);
+        continue;
+      }
+      const t = tallyByKey(k);
+      t.pairs += 1;
+      for (const score of scores) addScore(t, flip ? flipScore(score) : score);
+    }
+  }
+}
+
+function flipScore(score: Score): Score {
+  return score === 1 ? 0 : score === 0 ? 1 : 0.5;
+}
+
 /** Führt die Kalibrierung aus (Armee-Kämpfe und Zweikämpfe ★2 gegen dreifache Kosten). */
 export function runCalibration(data: GameData, options: CalibrationOptions): CalibrationResult {
   const cards = calibrationCards(data);
   const zone = data.config.arenas.frontZone;
   const rng = createRngState(options.seed);
-  const tallies = new Map<string, Tally>();
-  const tallyFor = (cardId: string, stars: Stars): Tally => {
-    const k = key(cardId, stars);
-    let t = tallies.get(k);
-    if (!t) {
-      t = emptyTally();
-      tallies.set(k, t);
-    }
-    return t;
-  };
+  const book = emptyCardBook();
   let draws = 0;
   let fights = 0;
   const diffTallies = new Map<number, Tally>();
-  const addDiff = (diff: number, score: Score): void => {
+  const addDiff = (diff: number, scores: readonly Score[]): void => {
     let t = diffTallies.get(diff);
     if (!t) {
       t = emptyTally();
       diffTallies.set(diff, t);
     }
-    addScore(t, score);
+    for (const score of scores) addScore(t, score);
+    t.pairs += 1;
   };
   for (let i = 0; i < options.battles; i++) {
     const budget = options.budgets[i % options.budgets.length] as number;
@@ -293,21 +358,12 @@ export function runCalibration(data: GameData, options: CalibrationOptions): Cal
       : randomArmy(rng, cards, budget, options.maxUnits, options.allowStar2);
     const a: PlacedArmy = { units: unitsA, cells: randomPlacement(rng, zone, unitsA.length) };
     const b: PlacedArmy = { units: unitsB, cells: randomPlacement(rng, zone, unitsB.length) };
-    for (const aSide of ["first", "second"] as const) {
-      const score = fightArmies(data, rng, a, b, aSide);
-      fights += 1;
-      if (score === 0.5) draws += 1;
-      const scoreB: Score = score === 1 ? 0 : score === 0 ? 1 : 0.5;
-      addDiff(unitsA.length - unitsB.length, score);
-      addDiff(unitsB.length - unitsA.length, scoreB);
-      // Je Armee zählt eine Karte (mit Stern) einmal pro Kampf, auch bei mehreren Kopien.
-      for (const k of new Set(unitsA.map((u) => key(u.cardId, u.stars)))) addTally(k, score);
-      for (const k of new Set(unitsB.map((u) => key(u.cardId, u.stars)))) addTally(k, scoreB);
-    }
-  }
-  function addTally(k: string, score: Score): void {
-    const [cardId, stars] = k.split("#") as [string, string];
-    addScore(tallyFor(cardId, Number(stars) as Stars), score);
+    const scores = (["first", "second"] as const).map((aSide) => fightArmies(data, rng, a, b, aSide));
+    fights += scores.length;
+    draws += scores.filter((s) => s === 0.5).length;
+    addDiff(unitsA.length - unitsB.length, scores);
+    addDiff(unitsB.length - unitsA.length, scores.map(flipScore));
+    recordPairing(book, unitsA, unitsB, scores);
   }
 
   const cardRows: CardRow[] = [];
@@ -319,7 +375,8 @@ export function runCalibration(data: GameData, options: CalibrationOptions): Cal
         cost: card.cost,
         stars,
         value: card.cost * (stars === 2 ? 3 : 1),
-        tally: tallies.get(key(card.id, stars)) ?? emptyTally(),
+        tally: book.tallies.get(key(card.id, stars)) ?? emptyTally(),
+        mirrorFights: book.mirrors.get(key(card.id, stars)) ?? 0,
         nonCombatAbility: hasNonCombatAbility(card),
       });
     }
@@ -327,12 +384,62 @@ export function runCalibration(data: GameData, options: CalibrationOptions): Cal
 
   return {
     options,
+    seeds: [options.seed],
     cards: cardRows,
     duels: runDuels(data, cards, options),
     drawShare: fights === 0 ? 0 : draws / fights,
     armyFights: fights,
     unitDiff: [...diffTallies.entries()].sort(([a], [b]) => a - b).map(([diff, tally]) => ({ diff, tally })),
   };
+}
+
+/** Optionen für mehrere Seeds: dieselben Optionen, je Seed ein Lauf. */
+export function runCalibrationSeeds(data: GameData, options: CalibrationOptions, seeds: readonly number[]): CalibrationResult {
+  if (seeds.length === 0) throw new RangeError("Mindestens ein Seed nötig");
+  return combineCalibrationResults(seeds.map((seed) => runCalibration(data, { ...options, seed })));
+}
+
+/**
+ * Fasst Läufe mit gleichen Optionen und verschiedenen Seeds zusammen (Summe aller Zählwerke, P19), damit der
+ * Vertrauensbereich über alle Paarungen gilt.
+ */
+export function combineCalibrationResults(results: readonly CalibrationResult[]): CalibrationResult {
+  const [first, ...rest] = results;
+  if (first === undefined) throw new RangeError("Keine Ergebnisse zum Zusammenfassen");
+  const copy = (t: Tally): Tally => ({ ...t });
+  const combined: CalibrationResult = {
+    options: first.options,
+    seeds: [...first.seeds],
+    cards: first.cards.map((r) => ({ ...r, tally: copy(r.tally) })),
+    duels: first.duels.map((r) => ({ ...r, tally: copy(r.tally) })),
+    drawShare: first.drawShare * first.armyFights,
+    armyFights: first.armyFights,
+    unitDiff: first.unitDiff.map((r) => ({ ...r, tally: copy(r.tally) })),
+  };
+  for (const r of rest) {
+    combined.seeds.push(...r.seeds);
+    combined.drawShare += r.drawShare * r.armyFights;
+    combined.armyFights += r.armyFights;
+    r.cards.forEach((row, i) => {
+      const target = combined.cards[i];
+      if (target?.cardId !== row.cardId || target.stars !== row.stars) throw new Error("Läufe passen nicht zusammen");
+      mergeTally(target.tally, row.tally);
+      target.mirrorFights += row.mirrorFights;
+    });
+    r.duels.forEach((row, i) => {
+      const target = combined.duels[i];
+      if (target?.cardId !== row.cardId || target.opponent !== row.opponent) throw new Error("Läufe passen nicht zusammen");
+      mergeTally(target.tally, row.tally);
+    });
+    for (const row of r.unitDiff) {
+      const target = combined.unitDiff.find((d) => d.diff === row.diff);
+      if (target) mergeTally(target.tally, row.tally);
+      else combined.unitDiff.push({ diff: row.diff, tally: copy(row.tally) });
+    }
+  }
+  combined.unitDiff.sort((a, b) => a.diff - b.diff);
+  combined.drawShare = combined.armyFights === 0 ? 0 : combined.drawShare / combined.armyFights;
+  return combined;
 }
 
 /** Zweikämpfe ★2 (Kosten k) gegen ★1 mit Kosten 3·k (B-1, B-3). */
@@ -364,6 +471,7 @@ export function runDuels(data: GameData, cards: readonly UnitCard[], options: Ca
         const a: PlacedArmy = { units: [star2], cells: randomPlacement(rng, zone, 1) };
         const b: PlacedArmy = { units: enemy, cells: randomPlacement(rng, zone, enemy.length) };
         for (const aSide of ["first", "second"] as const) addScore(tally, fightArmies(data, rng, a, b, aSide));
+        tally.pairs += 1;
       }
       rows.push({ cardId: card.id, name: card.name, cost: card.cost, opponent: m.opponent, opponentName: m.opponentName, tally });
     }
@@ -375,17 +483,54 @@ export function runDuels(data: GameData, cards: readonly UnitCard[], options: Ca
 export const ARMY_TARGET = { min: 0.45, max: 0.55 } as const;
 export const DUEL_TARGET = { min: 0.5, max: 0.65 } as const;
 
-export type Verdict = "ok" | "zu stark" | "zu schwach" | "zu wenig Daten";
+export type Verdict = "ok" | "zu stark" | "zu schwach" | "unsicher" | "zu wenig Daten";
 
-/** Mindestzahl Kämpfe, ab der eine Siegquote bewertet wird. */
+/**
+ * Mindestzahl Kämpfe, ab der eine Siegquote überhaupt bewertet wird. Der Vertrauensbereich übernimmt die
+ * eigentliche Prüfung; unter 30 Kämpfen (15 Paarungen) ist die Wilson-Näherung aber selbst unzuverlässig
+ * (der Bereich ist dann über ±20 Punkte breit, bei Quoten nahe 0 oder 100 % trotzdem scheinbar eng).
+ */
 export const MIN_FIGHTS = 30;
 
+/** z-Wert für einen zweiseitigen 95-%-Bereich. */
+const Z95 = 1.959964;
+
+/**
+ * 95-%-Vertrauensbereich der Siegquote (Wilson-Intervall, P19). Als Stichprobengröße zählen die Paarungen
+ * (`pairs`), nicht die Kämpfe: Beide Seiten einer Paarung hängen voneinander ab, so ist der Bereich eher zu
+ * breit als zu eng. Unentschieden zählen halb. `null` ohne Kämpfe.
+ */
+export function confidenceInterval(t: Tally): { low: number; high: number } | null {
+  const p = winRate(t);
+  const n = t.pairs > 0 ? t.pairs : t.fights;
+  if (p === null || n === 0) return null;
+  const z2 = Z95 * Z95;
+  const center = (p + z2 / (2 * n)) / (1 + z2 / n);
+  const half = (Z95 * Math.sqrt((p * (1 - p)) / n + z2 / (4 * n * n))) / (1 + z2 / n);
+  return { low: Math.max(0, center - half), high: Math.min(1, center + half) };
+}
+
+/**
+ * Bewertung nach Zielbereich (B-3) mit Unsicherheit (P19): „zu stark“/„zu schwach“ nur, wenn der ganze
+ * Vertrauensbereich über bzw. unter dem Ziel liegt, „ok“ nur, wenn er ganz im Ziel liegt, sonst „unsicher“.
+ */
 export function verdict(t: Tally, target: { min: number; max: number }): Verdict {
-  const rate = winRate(t);
-  if (rate === null || t.fights < MIN_FIGHTS) return "zu wenig Daten";
-  if (rate > target.max) return "zu stark";
-  if (rate < target.min) return "zu schwach";
-  return "ok";
+  const ci = confidenceInterval(t);
+  if (ci === null || t.fights < MIN_FIGHTS) return "zu wenig Daten";
+  if (ci.low > target.max) return "zu stark";
+  if (ci.high < target.min) return "zu schwach";
+  if (ci.low >= target.min && ci.high <= target.max) return "ok";
+  return "unsicher";
+}
+
+function ciPct(t: Tally): [string, string] {
+  const ci = confidenceInterval(t);
+  return ci === null ? ["", ""] : [pct(ci.low), pct(ci.high)];
+}
+
+function ciText(t: Tally): string {
+  const [low, high] = ciPct(t);
+  return low === "" ? "" : `${low}–${high} %`;
 }
 
 function pct(rate: number | null): string {
@@ -394,7 +539,9 @@ function pct(rate: number | null): string {
 
 /** CSV je Karte und Sternstufe. */
 export function cardsCsv(result: CalibrationResult): string {
-  const lines = ["card,name,cost,stars,value,fights,wins,draws,losses,win_rate_pct,verdict,non_combat_ability"];
+  const lines = [
+    "card,name,cost,stars,value,fights,mirror_fights,pairs,wins,draws,losses,win_rate_pct,ci95_low_pct,ci95_high_pct,verdict,non_combat_ability",
+  ];
   for (const r of result.cards) {
     lines.push(
       [
@@ -404,10 +551,13 @@ export function cardsCsv(result: CalibrationResult): string {
         r.stars,
         r.value,
         r.tally.fights,
+        r.mirrorFights,
+        r.tally.pairs,
         r.tally.wins,
         r.tally.draws,
         r.tally.losses,
         pct(winRate(r.tally)),
+        ...ciPct(r.tally),
         verdict(r.tally, ARMY_TARGET),
         r.nonCombatAbility ? "yes" : "no",
       ].join(","),
@@ -418,7 +568,7 @@ export function cardsCsv(result: CalibrationResult): string {
 
 /** CSV der Zweikämpfe ★2 gegen dreifache Kosten. */
 export function duelsCsv(result: CalibrationResult): string {
-  const lines = ["card,name,cost,opponent,opponent_name,fights,wins,draws,losses,win_rate_pct,verdict"];
+  const lines = ["card,name,cost,opponent,opponent_name,fights,pairs,wins,draws,losses,win_rate_pct,ci95_low_pct,ci95_high_pct,verdict"];
   for (const r of result.duels) {
     lines.push(
       [
@@ -428,10 +578,12 @@ export function duelsCsv(result: CalibrationResult): string {
         r.opponent,
         csvText(r.opponentName),
         r.tally.fights,
+        r.tally.pairs,
         r.tally.wins,
         r.tally.draws,
         r.tally.losses,
         pct(winRate(r.tally)),
+        ...ciPct(r.tally),
         verdict(r.tally, DUEL_TARGET),
       ].join(","),
     );
@@ -447,19 +599,24 @@ function csvText(text: string): string {
 export function summarizeCalibration(result: CalibrationResult): string {
   const o = result.options;
   const out: string[] = [];
+  const seeds = result.seeds.length > 1 ? `Seeds ${result.seeds.join(", ")}` : `Seed ${o.seed}`;
   out.push(
-    `Kampf-Kalibrierung: ${o.battles} Paarungen × 2 Seiten = ${result.armyFights} Kämpfe, Budget ${o.budgets.join("/")} Gold, ` +
+    `Kampf-Kalibrierung: ${o.battles * result.seeds.length} Paarungen × 2 Seiten = ${result.armyFights} Kämpfe, Budget ${o.budgets.join("/")} Gold, ` +
       `höchstens ${o.maxUnits} Einheiten${o.sameUnitCount ? " (beide Armeen gleich viele)" : ""}, ` +
-      `★2 ${o.allowStar2 ? "erlaubt" : "aus"}, Seed ${o.seed}. ` +
+      `★2 ${o.allowStar2 ? "erlaubt" : "aus"}, ${seeds}. ` +
       `Unentschieden: ${(result.drawShare * 100).toFixed(1)} %.`,
   );
+  out.push(
+    "Spiegel = ausgelassene Kämpfe, in denen beide Armeen die Karte im selben Stern hatten. 95-%-Bereich über die Paarungen; " +
+      "„unsicher“ = der Bereich reicht über eine Zielgrenze.",
+  );
   out.push("");
-  out.push("| Karte | Kosten | ★ | Kämpfe | Siegquote | Bewertung (45–55 %) |");
-  out.push("| --- | ---: | ---: | ---: | ---: | --- |");
+  out.push("| Karte | Kosten | ★ | Kämpfe | Spiegel | Siegquote | 95-%-Bereich | Bewertung (45–55 %) |");
+  out.push("| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |");
   for (const r of result.cards) {
     const note = r.nonCombatAbility ? " (Wirkung auch außerhalb des Kampfes)" : "";
     out.push(
-      `| ${r.name} | ${r.cost} | ${r.stars} | ${r.tally.fights} | ${pct(winRate(r.tally))} % | ${verdict(r.tally, ARMY_TARGET)}${note} |`,
+      `| ${r.name} | ${r.cost} | ${r.stars} | ${r.tally.fights} | ${r.mirrorFights} | ${pct(winRate(r.tally))} % | ${ciText(r.tally)} | ${verdict(r.tally, ARMY_TARGET)}${note} |`,
     );
   }
   out.push("");
@@ -469,27 +626,29 @@ export function summarizeCalibration(result: CalibrationResult): string {
     out.push(`| ${r.diff > 0 ? "+" : ""}${r.diff} | ${r.tally.fights} | ${pct(winRate(r.tally))} % |`);
   }
   out.push("");
-  out.push("| ★2-Einheit | Kosten ×3 | Gegner | Kämpfe | Siegquote ★2 | Bewertung (50–65 %) |");
-  out.push("| --- | ---: | --- | ---: | ---: | --- |");
+  out.push("| ★2-Einheit | Kosten ×3 | Gegner | Kämpfe | Siegquote ★2 | 95-%-Bereich | Bewertung (50–65 %) |");
+  out.push("| --- | ---: | --- | ---: | ---: | ---: | --- |");
   for (const r of result.duels) {
     out.push(
-      `| ${r.name} | ${r.cost * 3} | ${r.opponentName} | ${r.tally.fights} | ${pct(winRate(r.tally))} % | ${verdict(r.tally, DUEL_TARGET)} |`,
+      `| ${r.name} | ${r.cost * 3} | ${r.opponentName} | ${r.tally.fights} | ${pct(winRate(r.tally))} % | ${ciText(r.tally)} | ${verdict(r.tally, DUEL_TARGET)} |`,
     );
   }
   return out.join("\n");
 }
 
 /**
- * Befehlszeilen-Optionen: `--battles`, `--seed`, `--budget`, `--max-units`, `--no-star2`, `--same-count`,
+ * Befehlszeilen-Optionen: `--battles`, `--seed`, `--seeds`, `--budget`, `--max-units`, `--no-star2`, `--same-count`,
  * `--duel-repeats`, `--out`.
  */
 export interface CalibrationCliOptions extends CalibrationOptions {
   /** Ordner für die CSVs. */
   out: string | undefined;
+  /** Mehrere Seeds (`--seeds 1-5` oder `1,3,7`), zusammengefasst; ohne Angabe nur `seed`. */
+  seeds: number[] | undefined;
 }
 
 export function parseCalibrationArgs(argv: readonly string[], boardCapacity: number): CalibrationCliOptions {
-  const options: CalibrationCliOptions = { ...DEFAULT_CALIBRATION_OPTIONS, maxUnits: boardCapacity, out: undefined };
+  const options: CalibrationCliOptions = { ...DEFAULT_CALIBRATION_OPTIONS, maxUnits: boardCapacity, out: undefined, seeds: undefined };
   const intArg = (name: string, value: string | undefined, min: number): number => {
     const n = Number(value);
     if (value === undefined || !Number.isInteger(n) || n < min) {
@@ -506,6 +665,19 @@ export function parseCalibrationArgs(argv: readonly string[], boardCapacity: num
       case "--seed":
         options.seed = intArg(arg, argv[++i], 0);
         break;
+      case "--seeds": {
+        const value = argv[++i] ?? "";
+        const range = /^(\d+)-(\d+)$/.exec(value);
+        if (range) {
+          const from = intArg(arg, range[1], 0);
+          const to = intArg(arg, range[2], from);
+          options.seeds = Array.from({ length: to - from + 1 }, (_, k) => from + k);
+        } else {
+          options.seeds = value.split(",").map((part) => intArg(arg, part, 0));
+        }
+        options.seed = options.seeds[0] as number;
+        break;
+      }
       case "--budget": {
         const value = argv[++i];
         options.budgets = (value ?? "").split(",").map((part) => intArg(arg, part, 1));

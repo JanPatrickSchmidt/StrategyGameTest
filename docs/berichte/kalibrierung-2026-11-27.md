@@ -581,3 +581,87 @@ Beobachtungen zu den Varianten:
 | Seelenhirte | 5 | 2 | 388 | 63.7 % | 63.7 % | zu stark |
 | Erzmagier | 6 | 1 | 2974 | 57.0 % | 61.6 % | zu stark |
 | Champion der Arena | 6 | 1 | 3048 | 71.0 % | 47.7 % | ok |
+
+
+## P19: Messung ohne Spiegel-Verzerrung und mit Vertrauensbereich (2026-11-29, neuer Ausgangspunkt)
+
+Aus der Prüfung vom 2026-11-29 (Befund A1). Keine Datenänderung, gemessen wird der Stand nach B0c3c1.
+
+**Was sich am Werkzeug geändert hat** (`tools/sim/src/calibration.ts`):
+
+- **Spiegel-Kämpfe zählen nicht mehr.** Haben beide Armeen dieselbe Karte im selben Stern, lieferte der Kampf für diese Karte bisher immer einen Sieg und eine Niederlage und zog die Quote Richtung 50 %. Solche Kämpfe zählen für diese Karte jetzt nicht (für die übrigen Karten der Armeen schon). Die Spalte „Spiegel“ nennt die ausgelassenen Kämpfe; jeder davon entfernt zwei Einträge (einen je Armee). Probe: „Kämpfe + 2 × Spiegel“ ergibt genau die bisherige Zahl (z. B. Lehrling ★1: 7998 + 2 × 1404 = 10 806). Ausgelassen wurden 15 % aller Einträge, bei den 1-Gold-Startkarten 26–27 %.
+- **95-%-Vertrauensbereich** je Karte und je Zweikampf (Wilson-Intervall) in Konsole und CSV (`ci95_low_pct`, `ci95_high_pct`). Als Stichprobengröße zählen die **Paarungen**, nicht die Kämpfe: Beide Kämpfe einer Paarung (Seiten getauscht) nutzen dieselben Armeen und gehen fast immer gleich aus. Der Bereich ist dadurch eher etwas zu breit als zu eng.
+- **Bewertung mit Unsicherheit:** „zu stark“/„zu schwach“ nur, wenn der ganze Bereich außerhalb des Ziels liegt; „ok“ nur, wenn er ganz im Ziel liegt; sonst **„unsicher“** (Quote nahe einer Grenze oder zu wenige Kämpfe). `MIN_FIGHTS` bleibt 30: Darunter ist die Wilson-Näherung selbst unzuverlässig (bei 30 Siegen aus 30 Kämpfen läge der Bereich schon ganz über 55 %).
+- **Mehrere Seeds in einem Lauf:** `--seeds 1-5` (oder `--seeds 1,3,7`) fasst die Läufe zusammen und rechnet den Bereich über alle Paarungen. Das ersetzt das Zusammenrechnen von Hand.
+
+Messung: `npm run calibrate -- --battles 3000 --budget 6,10,15 --same-count --seeds 1-5` (15 000 Paarungen, 30 000 Kämpfe, 7 s). „Mit Spiegeln“ ist die B0c3c1-Messung von oben (gleiche Seeds, gleiche Kämpfe).
+
+| Kennzahl | Mit Spiegeln (B0c3c1) | Ohne Spiegel (P19) | Ziel |
+| --- | ---: | ---: | --- |
+| alle ★1-Einheiten (alle Kämpfe zusammen) | 49.3 % | 49.1 % | 45–55 % |
+| alle ★2-Einheiten (alle Kämpfe zusammen) | 52.6 % | 52.8 % | 45–55 % |
+| Zweikampf ★2 (1 Gold) gegen ★1 mit 3 Gold | 86.9 % | 86.9 % | 50–65 % |
+| Zweikampf ★2 (2 Gold) gegen ★1 mit 6 Gold | 51.0 % | 51.0 % | 50–65 % |
+| Bewertungen ok / unsicher / zu stark / zu schwach | 21 / – / 15 / 10 | 9 / 18 / 10 / 9 | |
+
+Die Zweikämpfe haben keine Spiegel und sind unverändert (gleiche Zahlen wie bei B0c3c1, also reproduzierbar).
+
+| Karte | Kosten | ★ | Kämpfe | Spiegel | Mit Spiegeln (B0c3c1) | Ohne Spiegel | 95-%-Bereich | Bewertung neu | Bewertung alt |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- |
+| Lehrling | 1 | 1 | 7998 | 1404 | 45.2 % | 43.5 % | 42.0–45.1 % | unsicher | ok |
+| Lehrling | 1 | 2 | 4050 | 220 | 51.9 % | 52.1 % | 49.9–54.2 % | ok | ok |
+| Totengräber | 1 | 1 | 7820 | 1470 | 48.8 % | 48.3 % | 46.7–49.9 % | ok | ok |
+| Totengräber | 1 | 2 | 4112 | 232 | 61.4 % | 62.7 % | 60.6–64.7 % | **zu stark** | zu stark |
+| Taschendieb | 1 | 1 | 7960 | 1454 | 44.8 % | 43.0 % | 41.4–44.5 % | **zu schwach** | zu schwach |
+| Taschendieb | 1 | 2 | 4126 | 172 | 59.4 % | 60.2 % | 58.0–62.3 % | **zu stark** | zu stark |
+| Rekrut | 1 | 1 | 7850 | 1432 | 47.2 % | 46.2 % | 44.6–47.7 % | unsicher | ok |
+| Rekrut | 1 | 2 | 3964 | 222 | 55.2 % | 55.8 % | 53.6–57.9 % | unsicher | zu stark |
+| Schildknappe | 1 | 1 | 7838 | 1454 | 48.2 % | 47.5 % | 46.0–49.1 % | ok | ok |
+| Schildknappe | 1 | 2 | 3898 | 192 | 57.2 % | 57.9 % | 55.7–60.1 % | **zu stark** | zu stark |
+| Goblin-Plänkler | 2 | 1 | 6216 | 630 | 54.5 % | 55.4 % | 53.7–57.2 % | unsicher | ok |
+| Goblin-Plänkler | 2 | 2 | 2868 | 148 | 61.8 % | 63.0 % | 60.5–65.5 % | **zu stark** | zu stark |
+| Söldner | 2 | 1 | 6058 | 652 | 55.1 % | 56.2 % | 54.4–58.0 % | unsicher | zu stark |
+| Söldner | 2 | 2 | 2908 | 140 | 61.4 % | 62.6 % | 60.0–65.0 % | **zu stark** | zu stark |
+| Funkenreiter | 2 | 1 | 6046 | 698 | 42.2 % | 40.3 % | 38.6–42.1 % | **zu schwach** | zu schwach |
+| Funkenreiter | 2 | 2 | 2828 | 170 | 41.7 % | 40.7 % | 38.1–43.2 % | **zu schwach** | zu schwach |
+| Bannerträger | 3 | 1 | 4008 | 220 | 63.4 % | 64.9 % | 62.8–67.0 % | **zu stark** | zu stark |
+| Bannerträger | 3 | 2 | 1532 | 56 | 45.9 % | 45.6 % | 42.1–49.1 % | unsicher | ok |
+| Hehler¹ | 3 | 1 | 3946 | 222 | 26.5 % | 23.9 % | 22.0–25.8 % | **zu schwach** | zu schwach |
+| Hehler¹ | 3 | 2 | 1406 | 66 | 12.9 % | 9.4 % | 7.4–11.8 % | **zu schwach** | zu schwach |
+| Waldläuferin | 3 | 1 | 3974 | 190 | 51.9 % | 52.1 % | 49.9–54.3 % | ok | ok |
+| Waldläuferin | 3 | 2 | 1518 | 52 | 55.0 % | 55.3 % | 51.8–58.8 % | unsicher | ok |
+| Schildwall-Veteran | 3 | 1 | 4040 | 224 | 55.6 % | 56.2 % | 54.0–58.3 % | unsicher | zu stark |
+| Schildwall-Veteran | 3 | 2 | 1298 | 66 | 51.8 % | 52.0 % | 48.2–55.8 % | unsicher | ok |
+| Kesselflicker | 3 | 1 | 4100 | 198 | 52.0 % | 52.2 % | 50.0–54.4 % | ok | ok |
+| Kesselflicker | 3 | 2 | 1362 | 54 | 39.5 % | 38.7 % | 35.1–42.4 % | **zu schwach** | zu schwach |
+| Ahnenpfahl | 4 | 1 | 3620 | 160 | 48.7 % | 48.6 % | 46.3–50.9 % | ok | ok |
+| Ahnenpfahl | 4 | 2 | 534 | 22 | 9.3 % | 6.0 % | 3.7–9.5 % | **zu schwach** | zu schwach |
+| Klingentänzerin | 4 | 1 | 3528 | 142 | 53.8 % | 54.1 % | 51.7–56.4 % | unsicher | ok |
+| Klingentänzerin | 4 | 2 | 528 | 24 | 58.2 % | 58.9 % | 52.9–64.7 % | unsicher | zu stark |
+| Fluchweber¹ | 4 | 1 | 3584 | 178 | 49.7 % | 49.6 % | 47.3–52.0 % | ok | ok |
+| Fluchweber¹ | 4 | 2 | 504 | 24 | 46.2 % | 45.8 % | 39.8–52.0 % | unsicher | ok |
+| Runenschmied | 4 | 1 | 3670 | 174 | 53.5 % | 53.9 % | 51.6–56.1 % | unsicher | ok |
+| Runenschmied | 4 | 2 | 612 | 28 | 41.2 % | 40.4 % | 35.0–45.9 % | unsicher | zu schwach |
+| Donnerbüchse | 4 | 1 | 3642 | 196 | 56.7 % | 57.5 % | 55.2–59.7 % | **zu stark** | zu stark |
+| Donnerbüchse | 4 | 2 | 502 | 40 | 57.2 % | 58.4 % | 52.2–64.3 % | unsicher | zu stark |
+| Kopfgeldjäger | 5 | 1 | 3098 | 148 | 49.5 % | 49.4 % | 46.9–51.9 % | ok | ok |
+| Kopfgeldjäger | 5 | 2 | 324 | 40 | 54.5 % | 55.6 % | 47.9–63.0 % | unsicher | ok |
+| Meisterdieb¹ | 5 | 1 | 3160 | 128 | 52.3 % | 52.5 % | 50.0–55.0 % | ok | ok |
+| Meisterdieb¹ | 5 | 2 | 276 | 56 | 59.5 % | 63.4 % | 55.1–71.0 % | **zu stark** | zu stark |
+| Mondpriesterin | 5 | 1 | 3250 | 134 | 37.7 % | 36.6 % | 34.3–39.0 % | **zu schwach** | zu schwach |
+| Mondpriesterin | 5 | 2 | 328 | 70 | 26.9 % | 17.1 % | 12.1–23.6 % | **zu schwach** | zu schwach |
+| Seelenhirte | 5 | 1 | 3258 | 152 | 54.4 % | 54.8 % | 52.4–57.2 % | unsicher | ok |
+| Seelenhirte | 5 | 2 | 300 | 44 | 63.7 % | 67.7 % | 59.8–74.6 % | **zu stark** | zu stark |
+| Erzmagier | 6 | 1 | 2710 | 132 | 61.6 % | 62.7 % | 60.1–65.3 % | **zu stark** | zu stark |
+| Champion der Arena | 6 | 1 | 2792 | 128 | 47.7 % | 47.5 % | 44.8–50.1 % | unsicher | ok |
+
+¹ = Karte wirkt auch außerhalb des Kampfes; die Messung sieht nur den Kampfteil. Erzmagier ★2 und Champion ★2 (18 Gold) kommen bei Budget 15 nicht vor.
+
+**Beobachtungen:**
+
+- **Ohne Spiegel rücken die Quoten von 50 % weg**, am stärksten bei Karten, die oft doppelt vorkommen: Lehrling ★1 45,2 → 43,5 %, Funkenreiter ★1 42,2 → 40,3 %, Hehler ★1 26,5 → 23,9 %, Mondpriesterin ★2 26,9 → 17,1 %, Meisterdieb ★2 59,5 → 63,4 %, Seelenhirte ★2 63,7 → 67,7 %, Goblin-Plänkler ★1 54,5 → 55,4 %.
+- **Viele bisherige „ok“ sind nur „unsicher“:** Der Bereich ist bei ★1-Karten etwa ±1,5–2,5 Punkte breit, bei teuren ★2-Einheiten (300–600 Kämpfe) ±4–8 Punkte. Mit 5 Seeds × 3000 Paarungen lässt sich bei ★2 der 4- und 5-Gold-Karten meist gar nicht zwischen „ok“ und „knapp daneben“ unterscheiden. Für Entscheidungen an der Grenze braucht es mehr Paarungen (z. B. `--battles 12000`, etwa 30 s) oder einen gezielten Budget-Lauf.
+- **Sicher zu stark** (ganzer Bereich über 55 %): Totengräber ★2, Taschendieb ★2, Schildknappe ★2, Goblin-Plänkler ★2, Söldner ★2, Bannerträger ★1 (F64), Donnerbüchse ★1, Meisterdieb ★2¹, Seelenhirte ★2, Erzmagier ★1. Rekrut ★2 und Söldner ★1 liegen knapp darüber, aber noch „unsicher“.
+- **Sicher zu schwach** (ganzer Bereich unter 45 %): Taschendieb ★1, Funkenreiter ★1/★2, Hehler¹, Kesselflicker ★2, Ahnenpfahl ★2, Mondpriesterin ★1/★2. Lehrling ★1 ist mit 42,0–45,1 % nur knapp „unsicher“.
+
+**Ausgangspunkt für B0c3c2 und B0c3c3:** diese Tabelle (ohne Spiegel, mit Bereich) statt der B0c3c1-Tabelle. B0c3c2 (Zweikampf 1 Gold 86,9 %) ist unverändert nötig. Für B0c3c3 sind die „sicher zu stark“-Einträge die Kandidaten; Karten mit „unsicher“ sollten erst nach einer längeren Messung angepasst werden.

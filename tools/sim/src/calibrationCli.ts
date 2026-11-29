@@ -6,7 +6,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { loadGameData } from "@game/engine";
-import { cardsCsv, duelsCsv, parseCalibrationArgs, runCalibration, summarizeCalibration } from "./calibration";
+import { cardsCsv, duelsCsv, parseCalibrationArgs, runCalibrationSeeds, summarizeCalibration } from "./calibration";
 
 function main(argv: readonly string[]): number {
   const data = loadGameData();
@@ -16,15 +16,16 @@ function main(argv: readonly string[]): number {
   } catch (error) {
     process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
     process.stderr.write(
-      "Aufruf: npm run calibrate -- [--battles 2000] [--seed 1] [--budget 10 | 6,10,15] [--max-units 5] [--no-star2] [--same-count] [--duel-repeats 40] [--out ordner]\n",
+      "Aufruf: npm run calibrate -- [--battles 2000] [--seed 1 | --seeds 1-5] [--budget 10 | 6,10,15] [--max-units 5] [--no-star2] [--same-count] [--duel-repeats 40] [--out ordner]\n",
     );
     return 2;
   }
   const started = performance.now();
-  const result = runCalibration(data, options);
+  const seeds = options.seeds ?? [options.seed];
+  const result = runCalibrationSeeds(data, options, seeds);
   const seconds = (performance.now() - started) / 1000;
   const suffix = options.sameUnitCount ? "-gleichzahl" : "";
-  const dir = resolve(options.out ?? `sim-output/kalibrierung-${options.seed}-${options.budgets.join("-")}${suffix}`);
+  const dir = resolve(options.out ?? `sim-output/kalibrierung-${seeds.length > 1 ? `${seeds[0]}bis${seeds[seeds.length - 1]}` : options.seed}-${options.budgets.join("-")}${suffix}`);
   mkdirSync(dir, { recursive: true });
   writeFileSync(resolve(dir, "karten.csv"), cardsCsv(result));
   writeFileSync(resolve(dir, "zweikampf.csv"), duelsCsv(result));
