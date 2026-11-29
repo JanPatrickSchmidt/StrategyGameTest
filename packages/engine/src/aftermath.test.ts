@@ -166,7 +166,7 @@ describe("Vorgemerkte Kampf-Effekte (E10b, R-10.3)", () => {
     const id = placeUnit(state, 0, front("right", 0, 0), "arena_champion", { stars: 2, permanentBuffs: { attack: 3, hp: 2 } });
     const init = fighterForUnit(state, data, state.units[id] as Unit, { col: 0, row: 0 });
     expect(init.stats.attack).toBe(10 + 3); // 5 × 2,0 = 10 (B0c1, B0c2)
-    expect(init.stats.hp).toBe(18 + 2); // 9 × 2,0 = 18 (B0c1, B0c2)
+    expect(init.stats.hp).toBe(12 + 2); // 6 × 2,0 = 12 (B0c1, B0c3c1)
   });
 
   it("R-15.1: beim Verschmelzen addieren sich die dauerhaften Buffs der drei Einheiten (F31)", () => {

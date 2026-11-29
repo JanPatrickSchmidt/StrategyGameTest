@@ -426,7 +426,8 @@ describe("Abdeckung und Einbindung", () => {
       unit(2, 0, "thunder_gun", at(2, 0), { startMana: 90 }),
       unit(3, 0, "moon_priestess", at(3, 0)),
       unit(4, 1, "ranger", at(2, 5)),
-      unit(5, 1, "arena_champion", at(1, 3)),
+      // Leben fest auf 9 (Wert vor B0c3c1), damit der Kampf unabhängig vom Balancing Fähigkeiten auslöst.
+      { ...unit(5, 1, "arena_champion", at(1, 3)), stats: { ...unit(5, 1, "arena_champion", at(1, 3)).stats, hp: 9 } },
       unit(6, 1, "gravedigger", at(3, 4)),
       unit(7, 1, "vex", at(0, 5)),
     ];

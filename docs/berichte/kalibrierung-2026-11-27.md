@@ -494,3 +494,90 @@ Beobachtungen:
 - Neu aus dem Ziel gestiegen (Gegner wurden schwächer): Totengräber ★2 59,7 %, Taschendieb ★2 57,8 %, Schildknappe ★2 56,5 %, Goblin-Plänkler ★2 56,3 %, Söldner ★2 56,2 %, Bannerträger ★2 57,3 %, Meisterdieb ★2 59,5 % (Rangfolge-Effekt der 5-Gold-★2). Die meisten liegen knapp über 55 % und kommen in B0c3c bzw. nach B0c4 erneut dran.
 - Weiter zu stark und unverändert Aufgabe von B0c3c: Champion der Arena 71 %, Schildwall-Veteran 69 / 77 %, Bannerträger ★1 68 %; dazu Erzmagier 57 %.
 - Zu schwach unverändert: Mondpriesterin, Funkenreiter, Hehler, Fluchweber ★2, Kesselflicker ★2, Runenschmied ★2, Ahnenpfahl ★2 (B0c4/B0c5).
+
+## B0c3c1: Champion der Arena, Schildwall-Veteran, Bannerträger, zweiter Schritt (umgesetzt am 2026-11-29)
+
+B0c3c ist geteilt in B0c3c1 (diese drei Karten), B0c3c2 (Zweikampf 1 Gold) und B0c3c3 (knapp zu starke Karten). Änderungen in `packages/engine/data/cards.json` (B-3); alle drei Werte liegen jetzt genau an der Grenze −50 % vom Startwert.
+
+| Karte | Vorher (B0c2) | Nachher | Startwert | ★2 nachher |
+| --- | --- | --- | --- | --- |
+| Champion der Arena | Angriff 5, Leben 9 | Leben 6 | 6/12 | (keine ★2-Messung, 18 Gold) |
+| Schildwall-Veteran | Angriff 2, Leben 6, Panzer 1 | Angriff 1 | 2/8 | 2/12 |
+| Bannerträger | Angriff 2, Leben 4, Aura +1 Angriff | Leben 3 | 2/6 | 4/6 |
+
+Geprüfte Varianten (je 5 Seeds × 3000 Paarungen, `--same-count`; Werte ★1 / ★2):
+
+| Variante | Champion | Veteran | Bannerträger | Erzmagier | Zweikampf 1 Gold | Zweikampf 2 Gold |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Stand B0c3b | 71.0 | 68.7 / 76.5 | 68.2 / 57.3 | 57.0 | 77.0 % | 24.2 % |
+| v1: Champion Angriff 4, Veteran Leben 5, Bannerträger Leben 3 | 68.2 | 64.7 / 69.2 | 62.8 / 43.8 | 58.1 | 77.0 % | 24.2 % |
+| v2: Champion Leben 7, Veteran Angriff 1, Bannerträger Angriff 1 | 59.0 | 55.5 / 53.1 | 65.3 / 44.0 | 59.4 | 89.0 % | 42.5 % |
+| v3: Champion 4/7, Veteran Angriff 1, Bannerträger 1/3 | 55.5 | 55.8 / 53.7 | 60.2 / 33.2 | 60.2 | 89.0 % | 42.5 % |
+| **v4: Champion Leben 6, Veteran Angriff 1, Bannerträger Leben 3 (gewählt)** | **47.7** | **55.6 / 51.8** | **63.4 / 45.9** | **61.6** | **86.9 %** | **51.0 %** |
+| v5: Champion 4/8, Veteran 1/7, Bannerträger Leben 3 | 58.5 | 60.2 / 57.7 | 63.2 / 45.4 | 59.4 | 80.9 % | 42.5 % |
+| v6: Champion 4/8, Veteran 1/5, Bannerträger Leben 3 | 59.2 | 50.4 / 41.3 | 63.4 / 47.3 | 60.0 | 90.4 % | 42.5 % |
+| v7: Champion 4/7, Veteran Angriff 1, Bannerträger Leben 3 | 55.3 | 55.4 / 51.3 | 63.5 / 46.2 | 60.1 | 86.9 % | 42.5 % |
+
+Beobachtungen zu den Varianten:
+
+- **Veteran:** Leben −1 allein senkt ihn nur auf 65 / 69 % (v1); Angriff 1 bringt beide Sternstufen fast ins Ziel (★1 55,6 % knapp darüber). Angriff 1 und Leben 5 zusammen sind für ★2 zu viel (41 %).
+- **Champion:** Angriff 4 senkt die Siegquote weniger als Leben −2. Nur Leben 6 bringt ihn ins Ziel; als Nebenwirkung steigt der Zweikampf 2 Gold von 24 auf 51 % (erstmals im Ziel), weil der Champion dort der stärkste ★1-Gegner war.
+- **Bannerträger ★1 bleibt bei 60–65 %, egal ob Leben oder Angriff sinkt, während ★2 schnell unter 45 % fällt.** Seine Stärke ist die Aura (+1 Angriff für alle Verbündeten in der Arena), deren Zahl 1 nicht kleiner werden kann. Gewählt ist Leben 3 (★2 im Ziel); ★1 bleibt vorerst Ausnahme, Vorschlag an Jan als **F64** (Aura nur auf benachbarte Verbündete oder Kosten 4).
+- **Zweikampf 1 Gold steigt auf 87 %:** Der Veteran war der einzige 3-Gold-Gegner, gegen den ★2-1-Gold-Karten meist verloren (vorher 20 %, jetzt 70 %). Je Karte: Taschendieb ★2 100 %, Totengräber ★2 96 %, Rekrut ★2 89 %, Lehrling ★2 80 %, Schildknappe ★2 69 %; je Gegner: Hehler und Kesselflicker 100 %, Bannerträger 89 %, Waldläuferin 75 %, Veteran 70 %. Das ist Aufgabe von B0c3c2.
+- **Erzmagier steigt auf 62 %** (Champion war sein häufigster gleich teurer Gegner); dazu kommen einige ★2 billiger Karten über 55 % (B0c3c3).
+
+| Kennzahl | Vorher (B0c3b) | Nachher (B0c3c1) | Ziel |
+| --- | ---: | ---: | --- |
+| alle ★1-Einheiten | 49.6 % | 49.3 % | 45–55 % |
+| alle ★2-Einheiten | 51.5 % | 52.6 % | 45–55 % |
+| Zweikampf ★2 (1 Gold) gegen ★1 mit 3 Gold | 77.0 % | 86.9 % | 50–65 % |
+| Zweikampf ★2 (2 Gold) gegen ★1 mit 6 Gold | 24.2 % | 51.0 % | 50–65 % |
+
+| Karte | Kosten | ★ | Kämpfe | Vorher | Nachher | Bewertung nachher |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| Lehrling | 1 | 1 | 10806 | 45.6 % | 45.2 % | ok |
+| Lehrling | 1 | 2 | 4490 | 51.1 % | 51.9 % | ok |
+| Totengräber | 1 | 1 | 10760 | 49.0 % | 48.8 % | ok |
+| Totengräber | 1 | 2 | 4576 | 59.7 % | 61.4 % | zu stark |
+| Taschendieb | 1 | 1 | 10868 | 45.1 % | 44.8 % | zu schwach |
+| Taschendieb | 1 | 2 | 4470 | 57.8 % | 59.4 % | zu stark |
+| Rekrut | 1 | 1 | 10714 | 47.7 % | 47.2 % | ok |
+| Rekrut | 1 | 2 | 4408 | 54.4 % | 55.2 % | zu stark |
+| Schildknappe | 1 | 1 | 10746 | 48.2 % | 48.2 % | ok |
+| Schildknappe | 1 | 2 | 4282 | 56.5 % | 57.2 % | zu stark |
+| Goblin-Plänkler | 2 | 1 | 7476 | 54.1 % | 54.5 % | ok |
+| Goblin-Plänkler | 2 | 2 | 3164 | 56.3 % | 61.8 % | zu stark |
+| Söldner | 2 | 1 | 7362 | 54.4 % | 55.1 % | zu stark |
+| Söldner | 2 | 2 | 3188 | 56.2 % | 61.4 % | zu stark |
+| Funkenreiter | 2 | 1 | 7442 | 41.6 % | 42.2 % | zu schwach |
+| Funkenreiter | 2 | 2 | 3168 | 37.4 % | 41.7 % | zu schwach |
+| Bannerträger | 3 | 1 | 4448 | 68.2 % | 63.4 % | zu stark |
+| Bannerträger | 3 | 2 | 1644 | 57.3 % | 45.9 % | ok |
+| Hehler | 3 | 1 | 4390 | 26.8 % | 26.5 % | zu schwach |
+| Hehler | 3 | 2 | 1538 | 12.4 % | 12.9 % | zu schwach |
+| Waldläuferin | 3 | 1 | 4354 | 49.9 % | 51.9 % | ok |
+| Waldläuferin | 3 | 2 | 1622 | 47.2 % | 55.0 % | ok |
+| Schildwall-Veteran | 3 | 1 | 4488 | 68.7 % | 55.6 % | zu stark |
+| Schildwall-Veteran | 3 | 2 | 1430 | 76.5 % | 51.8 % | ok |
+| Kesselflicker | 3 | 1 | 4496 | 50.8 % | 52.0 % | ok |
+| Kesselflicker | 3 | 2 | 1470 | 35.6 % | 39.5 % | zu schwach |
+| Ahnenpfahl | 4 | 1 | 3940 | 47.6 % | 48.7 % | ok |
+| Ahnenpfahl | 4 | 2 | 578 | 9.5 % | 9.3 % | zu schwach |
+| Klingentänzerin | 4 | 1 | 3812 | 50.6 % | 53.8 % | ok |
+| Klingentänzerin | 4 | 2 | 576 | 51.6 % | 58.2 % | zu stark |
+| Fluchweber | 4 | 1 | 3940 | 47.5 % | 49.7 % | ok |
+| Fluchweber | 4 | 2 | 552 | 41.5 % | 46.2 % | ok |
+| Runenschmied | 4 | 1 | 4018 | 51.7 % | 53.5 % | ok |
+| Runenschmied | 4 | 2 | 668 | 38.2 % | 41.2 % | zu schwach |
+| Donnerbüchse | 4 | 1 | 4034 | 54.2 % | 56.7 % | zu stark |
+| Donnerbüchse | 4 | 2 | 582 | 52.9 % | 57.2 % | zu stark |
+| Kopfgeldjäger | 5 | 1 | 3394 | 47.2 % | 49.5 % | ok |
+| Kopfgeldjäger | 5 | 2 | 404 | 54.5 % | 54.5 % | ok |
+| Meisterdieb | 5 | 1 | 3416 | 50.3 % | 52.3 % | ok |
+| Meisterdieb | 5 | 2 | 388 | 59.5 % | 59.5 % | zu stark |
+| Mondpriesterin | 5 | 1 | 3518 | 35.7 % | 37.7 % | zu schwach |
+| Mondpriesterin | 5 | 2 | 468 | 26.9 % | 26.9 % | zu schwach |
+| Seelenhirte | 5 | 1 | 3562 | 50.3 % | 54.4 % | ok |
+| Seelenhirte | 5 | 2 | 388 | 63.7 % | 63.7 % | zu stark |
+| Erzmagier | 6 | 1 | 2974 | 57.0 % | 61.6 % | zu stark |
+| Champion der Arena | 6 | 1 | 3048 | 71.0 % | 47.7 % | ok |

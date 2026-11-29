@@ -38,10 +38,12 @@ describe("B-3: Kartenwerte nach der Kampf-Kalibrierung", () => {
     }
   });
 
-  it("B-3: B0c2 – Champion der Arena 5/9, Bannerträger Leben 4, Schildwall-Veteran Leben 6 (V2–V4)", () => {
-    expect(statsOf("arena_champion")).toEqual({ attack: 5, hp: 9, breakthrough: 3 });
-    expect(statsOf("banner_bearer")).toEqual({ attack: 2, hp: 4, breakthrough: 1 });
-    expect(statsOf("shieldwall_veteran")).toEqual({ attack: 2, hp: 6, breakthrough: 0 });
+  it("B-3: B0c2/B0c3c1 – Champion der Arena 5/6, Bannerträger Leben 3, Schildwall-Veteran Angriff 1 / Leben 6 (V2–V5)", () => {
+    // B0c2: Champion 6/12 → 5/9, Bannerträger Leben 6 → 4, Veteran Leben 8 → 6.
+    // B0c3c1: Champion Leben 9 → 6, Bannerträger Leben 4 → 3, Veteran Angriff 2 → 1.
+    expect(statsOf("arena_champion")).toEqual({ attack: 5, hp: 6, breakthrough: 3 });
+    expect(statsOf("banner_bearer")).toEqual({ attack: 2, hp: 3, breakthrough: 1 });
+    expect(statsOf("shieldwall_veteran")).toEqual({ attack: 1, hp: 6, breakthrough: 0 });
   });
 
   it("B-3: B0c3a – Rekrut Leben 2, Schildknappe Leben 3 (V5, ★2 zu stark)", () => {
