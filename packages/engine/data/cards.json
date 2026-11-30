@@ -47,7 +47,7 @@
       "stats": { "attack": 2, "hp": 6, "breakthrough": 0, "range": 1 },
       "abilities": [{ "trigger": "onCombatStart", "effects": [{ "op": "buff", "stat": "armor", "amount": 1, "duration": "combat", "target": "adjacentAllies" }] }] },
     { "id": "thunder_gun", "name": "Donnerbüchse", "type": "unit", "cost": 4, "race": "dwarf", "class": "mage", "pool": "kingdom",
-      "stats": { "attack": 3, "hp": 4, "breakthrough": 1, "range": 3 },
+      "stats": { "attack": 3, "hp": 3, "breakthrough": 1, "range": 3 },
       "abilities": [{ "trigger": "onManaFull", "effects": [{ "op": "damage", "amount": 3, "target": "currentTargetAndNeighbors" }] }] },
     { "id": "ranger", "name": "Waldläuferin", "type": "unit", "cost": 3, "race": "elf", "class": "mage", "pool": "kingdom",
       "stats": { "attack": 3, "hp": 2, "breakthrough": 1, "range": 4 },
@@ -106,7 +106,7 @@
       "effects": [{ "op": "wound", "target": "hexEnemies" }]
     },
     { "id": "archmage", "name": "Erzmagier", "type": "unit", "cost": 6, "race": null, "class": "mage", "pool": "class:mage",
-      "stats": { "attack": 3, "hp": 8, "breakthrough": 1, "range": 4 },
+      "stats": { "attack": 3, "hp": 6, "breakthrough": 1, "range": 4 },
       "abilities": [{ "trigger": "onManaFull", "effects": [{ "op": "damage", "amount": 6, "target": "currentTargetAndNeighbors" }] }] },
 
     {

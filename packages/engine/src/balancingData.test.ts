@@ -19,6 +19,7 @@ const startValues: Record<string, { attack: number; hp: number; breakthrough: nu
   thunder_gun: { attack: 3, hp: 5, breakthrough: 1 },
   bounty_hunter: { attack: 5, hp: 5, breakthrough: 4 },
   soul_shepherd: { attack: 3, hp: 7, breakthrough: 1 },
+  archmage: { attack: 3, hp: 8, breakthrough: 1 },
 };
 
 function statsOf(id: string): { attack: number; hp: number; breakthrough: number } {
@@ -55,8 +56,14 @@ describe("B-3: Kartenwerte nach der Kampf-Kalibrierung", () => {
     expect(statsOf("apprentice")).toEqual({ attack: 1, hp: 2, breakthrough: 0 });
     expect(statsOf("ranger")).toEqual({ attack: 3, hp: 2, breakthrough: 1 });
     expect(statsOf("blade_dancer")).toEqual({ attack: 3, hp: 4, breakthrough: 3 });
-    expect(statsOf("thunder_gun")).toEqual({ attack: 3, hp: 4, breakthrough: 1 });
+    expect(statsOf("thunder_gun").attack).toBe(3);
     expect(statsOf("bounty_hunter")).toEqual({ attack: 5, hp: 4, breakthrough: 4 });
     expect(statsOf("soul_shepherd")).toEqual({ attack: 3, hp: 6, breakthrough: 1 });
+  });
+
+  it("B-3: B0c3c3a – Erzmagier Leben 6, Donnerbüchse Leben 3 (★1 sicher zu stark)", () => {
+    // B0c3b: Donnerbüchse Leben 5 → 4; B0c3c3a: Erzmagier Leben 8 → 6, Donnerbüchse Leben 4 → 3.
+    expect(statsOf("archmage")).toEqual({ attack: 3, hp: 6, breakthrough: 1 });
+    expect(statsOf("thunder_gun")).toEqual({ attack: 3, hp: 3, breakthrough: 1 });
   });
 });

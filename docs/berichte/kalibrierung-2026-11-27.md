@@ -722,3 +722,54 @@ Tauschprobe 2 Gold je ★2-Einheit: Goblin-Plänkler 49,0 %, Söldner 51,2 %, Fu
 - Für B-1 („★2 etwas stärker als ★1 mit dreifachen Kosten“) wird bis zu Jans Antwort die **Tauschprobe** bewertet; der Zweikampf wird weiter ausgegeben, zählt aber nicht für die Abnahme (**F65**).
 - Keine Kartenwerte geändert: Keine geprüfte Variante bringt den Zweikampf ins Ziel, alle verschlechtern Armee-Quoten.
 - Für B0c3c3 und B0c4: Tauschprobe 2 Gold (46,7 %) im Blick behalten; Totengräber ★2 und Taschendieb ★2 liegen auch in der Tauschprobe am oberen Rand (64–66 %).
+
+## B0c3c3a: Erzmagier und Donnerbüchse (umgesetzt am 2026-11-30)
+
+B0c3c3 ist im Backlog in drei Schritte geteilt: **a** die beiden ★1-Karten, die sicher zu stark sind (Erzmagier, Donnerbüchse), **b** die ★2-Einheiten der 1- und 2-Gold-Karten, **c** Seelenhirte ★2 und die übrigen ★2 mit wenigen Kämpfen. Die ★1-Karten kommen zuerst, weil sie in allen Armeen mitkämpfen und der Erzmagier die Tauschprobe 2 Gold verzerrte.
+
+**Änderung** (`packages/engine/data/cards.json`): Erzmagier Leben 8 → 6 (Startwert 8, −25 %), Donnerbüchse Leben 4 → 3 (Startwert 5, −40 %).
+
+### Varianten (im Speicher, 5 Seeds × 3000 Paarungen, `--same-count`)
+
+| Variante | Erzmagier ★1 | Donnerbüchse ★1 / ★2 | Tauschprobe 2 Gold | Bemerkung |
+| --- | ---: | ---: | ---: | --- |
+| Stand P19/B0c3c2 | 62.7 % | 57.5 / 58.4 % | 46.7 % | – |
+| Erzmagier Zauberschaden 6 → 5 oder 4 | 62.7 % | 57.5 / 58.4 % | 46.7 % | **kein einziges Ergebnis ändert sich** |
+| Donnerbüchse Zauberschaden 3 → 2 | 62.7 % | 57.5 / 58.4 % | 46.7 % | ebenso |
+| Erzmagier Leben 7 | 60.1 % | 57.6 / 59.0 % | 49.1 % | noch zu stark |
+| **Erzmagier Leben 6** | **50.7 %** | 57.8 / 61.4 % | **56.4 %** | gewählt |
+| Erzmagier Angriff 2 | 41.3 % | 58.0 / 60.2 % | 57.0 % | zu schwach |
+| **Donnerbüchse Leben 3** | 63.8 % | **49.9 / 47.2 %** | 46.6 % | gewählt |
+| Donnerbüchse Angriff 2 | 64.0 % | 44.5 / 35.9 % | 46.7 % | ★2 zu schwach |
+
+**Warum Zauberschaden nichts ändert:** Ein Kampf dauert im Mittel etwa 23 Ticks. Mit `manaMax` 100 und +10 Mana je Angriff (alle 10 Ticks) bzw. +5 je Treffer wirkt eine Einheit ihre Fähigkeit erst nach etwa 7–10 Angriffen; vorher ist sie oder der Gegner tot. In 3000 zufälligen Kämpfen (Budget 6/10/15) wirkten Lehrling (1604 Einsätze), Donnerbüchse (413) und Mondpriesterin (392) keine einzige Fähigkeit, Waldläuferin 2-mal (617), Erzmagier 1-mal (345). Das bestätigt die Beobachtung aus B0c3b und erklärt, warum Mondpriesterin und Lehrling ★1 über Werte schwer ins Ziel kommen. Die Mana-Regel ist nicht [TUNING], deshalb Frage **F66**.
+
+### Messung nach der Änderung
+
+`npm run calibrate -- --battles 3000 --budget 6,10,15 --same-count --seeds 1-5`
+
+| Karte | ★ | Vorher (P19) | Nachher | 95-%-Bereich | Bewertung |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Erzmagier | 1 | 62.7 % | 51.8 % | 49.1–54.5 % | ok |
+| Donnerbüchse | 1 | 57.5 % | 50.2 % | 47.9–52.5 % | ok |
+| Donnerbüchse | 2 | 58.4 % | 50.0 % | 43.9–56.1 % | unsicher (502 Kämpfe) |
+| Klingentänzerin | 2 | 58.9 % | 64.4 % | 58.4–69.9 % | zu stark (528 Kämpfe) |
+| Lehrling | 1 | 43.5 % | 43.2 % | 41.7–44.7 % | zu schwach (vorher knapp unsicher) |
+| Funkenreiter | 2 | 40.7 % | 43.7 % | 41.2–46.3 % | unsicher |
+
+| Ø ★2 gegen ★1 mit dreifachen Kosten | Vorher | Nachher | 95-%-Bereich | Bewertung (50–65 %) |
+| --- | ---: | ---: | ---: | --- |
+| Zweikampf 1 Gold | 86.9 % | 86.9 % | 85.9–87.8 % | zu stark (zählt nicht, F65) |
+| Zweikampf 2 Gold | 51.0 % | 59.4 % | 56.6–62.1 % | ok |
+| Tauschprobe 1 Gold | 59.4 % | 59.4 % | 58.5–60.2 % | ok |
+| **Tauschprobe 2 Gold** | 46.7 % | **56.2 %** | 54.4–57.9 % | **ok** |
+
+Tauschprobe 2 Gold je ersetzter Karte: Erzmagier 41,0 → 60,1 % (Goblin-Plänkler 56,7, Söldner 60,7, Funkenreiter 63,0 %), Champion der Arena 52,4 → 52,2 % (unverändert im Rahmen der Messung).
+
+Bewertungen gesamt: ok 9 → 11, zu stark 10 → 9, zu schwach 9 → 9, unsicher 18 → 17 (2 × zu wenig Daten).
+
+**Für die nächsten Schritte:**
+
+- **B0c3c3b:** ★2 der 1- und 2-Gold-Karten weiter sicher zu stark: Totengräber 62,8 %, Taschendieb 60,2 %, Schildknappe 58,4 %, Goblin-Plänkler 63,6 %, Söldner 63,1 %. Die Tauschprobe 2 Gold liegt jetzt bei 56,2 %; wird ★2 der 2-Gold-Karten schwächer, sinkt sie wieder. Taschendieb ★1 ist zugleich zu schwach (42,8 %).
+- **B0c3c3c:** Seelenhirte ★2 (67,7 %), Klingentänzerin ★2 (64,4 %), Meisterdieb ★2 (Wirkung außerhalb des Kampfes) mit längerer Messung prüfen (je nur 300–530 Kämpfe).
+- **B0c4:** Lehrling ★1 ist jetzt „zu schwach“ (43,2 %). Wird der Funkenreiter stärker, steigt die Tauschprobe 2 Gold gegen den Erzmagier (jetzt schon 63,0 %).
