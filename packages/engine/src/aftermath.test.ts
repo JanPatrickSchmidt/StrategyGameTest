@@ -158,15 +158,20 @@ describe("Vorgemerkte Kampf-Effekte (E10b, R-10.3)", () => {
       expect.objectContaining({ player: 0, unitId: champion, stat: "attack", amount: 1, total: 2 }),
     ]);
     const init = fighterForUnit(state, data, state.units[champion] as Unit, { col: 0, row: 0 });
-    expect(init.stats.attack).toBe(7); // 5 + 2 (Angriff 5 seit B0c2)
+    const championCard = data.cards.get("arena_champion");
+    expect(init.stats.attack).toBe((championCard?.type === "unit" ? championCard.stats.attack : Number.NaN) + 2);
   });
 
   it("E10b: dauerhafte Buffs kommen nach dem Sternfaktor als fester Zuschlag hinzu (F31)", () => {
     const state = emptyBoard();
     const id = placeUnit(state, 0, front("right", 0, 0), "arena_champion", { stars: 2, permanentBuffs: { attack: 3, hp: 2 } });
     const init = fighterForUnit(state, data, state.units[id] as Unit, { col: 0, row: 0 });
-    expect(init.stats.attack).toBe(10 + 3); // 5 × 2,0 = 10 (B0c1, B0c2)
-    expect(init.stats.hp).toBe(12 + 2); // 6 × 2,0 = 12 (B0c1, B0c3c1)
+    // ★2-Wert aus Kartendaten und Sternfaktor (R-15.2), der Buff kommt danach unverändert hinzu (P21).
+    const champion = data.cards.get("arena_champion");
+    if (champion?.type !== "unit") throw new Error("arena_champion fehlt");
+    const star2 = (base: number): number => Math.floor(base * data.config.starMultiplier["2"]);
+    expect(init.stats.attack).toBe(star2(champion.stats.attack) + 3);
+    expect(init.stats.hp).toBe(star2(champion.stats.hp) + 2);
   });
 
   it("R-15.1: beim Verschmelzen addieren sich die dauerhaften Buffs der drei Einheiten (F31)", () => {

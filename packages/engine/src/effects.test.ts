@@ -19,8 +19,15 @@ import { runFrontCombats } from "./fronts";
 import { advance } from "./round";
 import { createGame, defaultLeaders } from "./setup";
 import { type GameEvent, getPlayer, PLAYER_INDICES, type Unit } from "./state";
+import { withUnitStats } from "./testData";
 
-const data = loadGameData();
+/** Feste Testwerte für Karten, deren Zahlen die Tests nachrechnen, unabhängig vom Balancing (P21). */
+const data = withUnitStats(loadGameData(), {
+  ancestor_pole: { attack: 0 },
+  goblin_skirmisher: { attack: 2 },
+  thunder_gun: { attack: 3 },
+  ranger: { attack: 3 },
+});
 const config = data.config;
 const SIZE = frontArenaSize(config.arenas.frontZone);
 

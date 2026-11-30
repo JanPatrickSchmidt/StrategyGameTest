@@ -9,8 +9,10 @@ import { advance, submitPlanning } from "./round";
 import { createGame, defaultLeaders } from "./setup";
 import { type GameEvent, type GameState, getPlayer, PLAYER_INDICES, type PlayerIndex, type Unit, type UnitId, type UnitLocation } from "./state";
 import { globalHexKey, ownLocationOfHex, unitArenaHex } from "./targets";
+import { withUnitStats } from "./testData";
 
-const data = loadGameData();
+/** Geist-Token mit festen Testwerten 2/2, unabhängig vom Balancing (P21); Stufen mit statOverride setzen eigene Werte. */
+const data = withUnitStats(loadGameData(), { spirit: { attack: 2, hp: 2 } });
 const config = data.config;
 const EMPTY: Planning = { play: [], buy: [], position: [] };
 // Standard-Anführer: 0 Brann, 1 Ilyra, 2 Vex, 3 Morgra. Morgras rechte Frontarena ist `front:3-0`, die linke `front:2-3`.

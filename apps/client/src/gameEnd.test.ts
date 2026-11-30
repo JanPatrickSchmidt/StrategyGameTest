@@ -1,27 +1,51 @@
 import { describe, expect, it } from "vitest";
 import { advance, createGame, defaultLeaders, loadGameData, playerView, submitPlanning, type PlayerView } from "@game/engine";
 import { GameSession, HUMAN } from "./session";
-import { eliminationRounds, gameEndMessage, gameEndSummary, headlineText, outcomeText, placementText, resultReveal } from "./gameEnd";
+import { eliminationRounds, type GameEndSummary, gameEndMessage, gameEndSummary, headlineText, outcomeText, placementText, resultReveal } from "./gameEnd";
 
 const data = loadGameData();
 
+const finishedCache = new Map<number, GameSession>();
+
 function finished(seed: number): GameSession {
+  const cached = finishedCache.get(seed);
+  if (cached) return cached;
   const session = new GameSession(data, { seed });
   session.autopilotToEnd();
+  finishedCache.set(seed, session);
   return session;
 }
+
+/** Seeds, in denen ein Szenario gesucht wird (P21: kein von Hand gewählter Seed, der mit jedem Tuning wandert). */
+const SEED_RANGE = { from: 1, to: 60 } as const;
+
+/**
+ * Erster Seed im festen Bereich, dessen Partie (Autopilot bis zum Ende) das Szenario zeigt. Schlägt mit klarer
+ * Meldung fehl, wenn keiner passt – dann hat das Balancing die Bot-Partien so verändert, dass das Szenario nicht
+ * mehr vorkommt, und der Bereich oder das Szenario muss überprüft werden.
+ */
+function findFinished(scenario: string, matches: (summary: GameEndSummary, session: GameSession) => boolean): { seed: number; session: GameSession; summary: GameEndSummary } {
+  for (let seed = SEED_RANGE.from; seed <= SEED_RANGE.to; seed++) {
+    const session = finished(seed);
+    const summary = gameEndSummary(data, session.view());
+    if (summary && matches(summary, session)) return { seed, session, summary };
+  }
+  throw new Error(`Kein Seed von ${SEED_RANGE.from} bis ${SEED_RANGE.to} zeigt das Szenario: ${scenario}`);
+}
+
+const viewerRow = (summary: GameEndSummary) => summary.rows.find((r) => r.isViewer);
 
 describe("C6b: Spielende", () => {
   it("C6b: während der Partie gibt es kein Ergebnis", () => {
     expect(gameEndSummary(data, new GameSession(data, { seed: 1 }).view())).toBeNull();
   });
 
-  it("R-13.3: Machtsieg – Sieger, Siegart und Platzierung aller vier Spieler (Seed 14)", () => {
-    const session = finished(14);
+  it("R-13.3: Machtsieg – Sieger, Siegart und Platzierung aller vier Spieler (gesuchter Seed)", () => {
+    const { session, summary } = findFinished(
+      "Machtsieg des Menschen ohne geteilte Plätze",
+      (s) => s.reason === "power" && s.winners.length === 1 && s.winners[0] === HUMAN && s.rows.every((r) => !r.shared),
+    );
     const view = session.view();
-    const summary = gameEndSummary(data, view);
-    expect(summary).not.toBeNull();
-    if (!summary) return;
     expect(summary.reason).toBe("power");
     expect(summary.winners).toEqual([HUMAN]);
     expect(summary.headline).toBe("Du gewinnst!");
@@ -37,7 +61,8 @@ describe("C6b: Spielende", () => {
   });
 
   it("R-13.1: Runde des Ausscheidens je Spieler aus player_eliminated", () => {
-    const view = finished(1).view();
+    const { session } = findFinished("mindestens ein Spieler scheidet aus", (s) => s.rows.some((r) => r.eliminatedRound !== null));
+    const view = session.view();
     const rounds = eliminationRounds(view.log);
     const summary = gameEndSummary(data, view);
     for (const row of summary?.rows ?? []) {
@@ -53,11 +78,12 @@ describe("C6b: Spielende", () => {
     for (const o of out) for (const i of inGame) expect(o.placement).toBeGreaterThan(i.placement);
   });
 
-  it("R-13.4: letzter Spieler gewinnt; der Mensch ist vorher ausgeschieden, die Bots spielen zu Ende (Seed 4)", () => {
-    const session = finished(4);
+  it("R-13.4: letzter Spieler gewinnt; der Mensch ist vorher ausgeschieden, die Bots spielen zu Ende (gesuchter Seed)", () => {
+    const { session, summary } = findFinished(
+      "Bot 4 gewinnt als letzter Spieler, der Mensch schied vor der letzten Runde aus",
+      (s) => s.reason === "lastPlayer" && s.winners.length === 1 && s.winners[0] === 3 && (viewerRow(s)?.eliminatedRound ?? s.round) < s.round,
+    );
     expect(session.status).toBe("gameOver");
-    const summary = gameEndSummary(data, session.view());
-    if (!summary) throw new Error("kein Ergebnis");
     expect(summary.reason).toBe("lastPlayer");
     expect(summary.winners).toEqual([3]);
     expect(summary.headline).toBe("Bot 4 gewinnt.");
@@ -84,9 +110,20 @@ describe("C6b: Spielende", () => {
     expect(summary?.rows.find((r) => r.isViewer)?.eliminatedRound).not.toBeNull();
   });
 
-  it("R-13.2: geteilte Plätze bei gleichzeitigem Ausscheiden werden als geteilt angezeigt (Seed 10)", () => {
-    const summary = gameEndSummary(data, finished(10).view());
+  it("R-13.2: geteilte Plätze bei gleichzeitigem Ausscheiden werden als geteilt angezeigt", () => {
+    // Gleichzeitiges Ausscheiden ist in Bot-Partien selten und hängt am Balancing (P21). Deshalb hergestellt:
+    // Bot 3 und Bot 4 beginnen mit 0 Leben und scheiden in der Kampfauswertung von Runde 1 gemeinsam aus
+    // (gleiches Leben vorher, gleiche Macht → geteilter Platz, R-13.2); die übrigen spielen per Autopilot zu Ende.
+    const session = new GameSession(data, { seed: 1 });
+    for (const player of [2, 3]) {
+      const p = session.state.players[player];
+      if (!p) throw new Error(`Spieler ${player} fehlt`);
+      p.life = 0;
+    }
+    session.autopilotToEnd();
+    const summary = gameEndSummary(data, session.view());
     if (!summary) throw new Error("kein Ergebnis");
+    expect(summary.rows.filter((r) => r.player >= 2).map((r) => r.eliminatedRound)).toEqual([1, 1]);
     const shared = summary.rows.filter((r) => r.shared);
     expect(shared.length).toBe(2);
     expect(shared[0]?.placement).toBe(shared[1]?.placement);
@@ -124,9 +161,10 @@ describe("C6b: Spielende", () => {
   });
 
   it("C6b: scheidet der Mensch in der letzten Runde aus, entfällt der Hinweis aufs Zu-Ende-Spielen", () => {
-    const view = finished(13).view(); // Mensch scheidet in Runde 8 aus, Ende in Runde 9
-    const summary = gameEndSummary(data, view);
-    if (!summary) throw new Error("kein Ergebnis");
+    const { summary } = findFinished(
+      "Bot 4 gewinnt, der Mensch ist ausgeschieden",
+      (s) => s.winners.length === 1 && s.winners[0] === 3 && viewerRow(s)?.eliminatedRound != null,
+    );
     const lastRound = { ...summary, round: summary.rows.find((r) => r.isViewer)?.eliminatedRound ?? 0 };
     expect(gameEndMessage(lastRound)).toMatch(/^Die Partie ist beendet: Bot 4 gewinnt\. Du belegst Platz \d\.$/);
   });

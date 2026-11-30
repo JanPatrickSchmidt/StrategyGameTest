@@ -79,10 +79,15 @@ describe("Kämpfer aus den Spieldaten", () => {
     const init = fighterFromData(data, { id: 1, team: 0, kind: "card", sourceId: "recruit", stars: 2, pos: { col: 0, row: 0 } });
     const sim = createCombat(config, SIZE, [init]);
     const f = get(sim, 1);
-    expect(f.attack).toBe(4); // 2 × 2,0 = 4 (B0c1)
-    expect(f.hp).toBe(4); // 2 × 2,0 = 4 (B0c1, Leben 2 seit B0c3a)
-    expect(f.range).toBe(1);
-    expect(f.armor).toBe(0);
+    // Erwartung aus Kartendaten und Sternfaktor (R-15.2: abgerundet), nicht aus festen Balancing-Zahlen (P21).
+    const recruit = data.cards.get("recruit");
+    if (recruit?.type !== "unit") throw new Error("recruit fehlt");
+    const star2 = (base: number): number => Math.floor(base * config.starMultiplier["2"]);
+    expect(f.attack).toBe(star2(recruit.stats.attack));
+    expect(f.hp).toBe(star2(recruit.stats.hp));
+    expect(f.maxHp).toBe(f.hp);
+    expect(f.range).toBe(recruit.stats.range);
+    expect(f.armor).toBe(recruit.stats.armor ?? 0);
     expect(f.attackInterval).toBe(config.combat.defaultAttackInterval);
     expect(f.moveInterval).toBe(config.combat.defaultMoveInterval);
     expect(f.manaMax).toBe(config.combat.defaultManaMax);

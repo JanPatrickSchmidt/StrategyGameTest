@@ -19,9 +19,15 @@ import {
   type UnitId,
   type UnitLocation,
 } from "./state";
+import { withUnitStats } from "./testData";
 import { unitArenaHex } from "./targets";
 
-const data = loadGameData();
+/** Feste Testwerte der benutzten Karten, unabhängig vom Balancing (P21). */
+const data = withUnitStats(loadGameData(), {
+  shieldwall_veteran: { attack: 1, hp: 6, armor: 1 },
+  squire: { attack: 1, hp: 3, armor: 0 },
+  recruit: { attack: 2, hp: 2, armor: 0 },
+});
 const config = data.config;
 const SIZE = frontArenaSize(config.arenas.frontZone);
 const EMPTY: Planning = { play: [], buy: [], position: [] };
@@ -108,7 +114,7 @@ describe("E11b3: Feuerball – Schaden vor dem Kampf (R-14.2)", () => {
     const ball = setPre(state, 0, "fireball", hexOfUnit(state, center, "right"));
     resolvePreCombatSpells(state, data);
     expect(eventsOf(state, "spell_resolved")).toEqual([expect.objectContaining({ cardId: "fireball", player: 0, tempo: 2 })]);
-    // Schildwall-Veteran: 6 LP (seit B0c2), Panzer 1 → 5 Schaden = 4 LP Verlust, 2 Schaden = 1 LP Verlust.
+    // Schildwall-Veteran (Testwerte): 6 LP, Panzer 1 → 5 Schaden = 4 LP Verlust, 2 Schaden = 1 LP Verlust.
     expect(eventsOf(state, "unit_damaged")).toEqual([
       expect.objectContaining({ type: "unit_damaged", player: 1, unitId: center, amount: 5, absorbed: 0, hpLoss: 4, hp: 2, cardId: "fireball" }),
       expect.objectContaining({ type: "unit_damaged", player: 1, unitId: neighbor, amount: 2, absorbed: 0, hpLoss: 1, hp: 5, cardId: "fireball" }),

@@ -1,12 +1,24 @@
 import { describe, expect, it } from "vitest";
 import { fighterFromData } from "./combat";
 import { loadGameData } from "./data";
+import { withUnitStats } from "./testData";
 import { fighterForUnit, frontArenaId, frontPairings, frontPairingsFor, frontParticipants, runFrontCombats, unitBaseStats } from "./fronts";
 import { advance, submitPlanning } from "./round";
 import { createGame, defaultLeaders } from "./setup";
 import { type GameEvent, type GameState, getPlayer, PLAYER_INDICES, type PlayerIndex, type Unit, type UnitId, type UnitLocation } from "./state";
 
-const data = loadGameData();
+/** Feste Testwerte der benutzten Karten, unabhängig vom Balancing (P21). */
+const data = withUnitStats(loadGameData(), {
+  recruit: { attack: 2, hp: 2, breakthrough: 1, range: 1 },
+  bounty_hunter: { attack: 5, hp: 4, breakthrough: 4, range: 1 },
+  apprentice: { attack: 1, hp: 2, breakthrough: 0, range: 3 },
+  blade_dancer: { attack: 3, hp: 4, breakthrough: 3, range: 1 },
+  pickpocket: { attack: 2, hp: 2, breakthrough: 2, range: 1 },
+  ranger: { attack: 3, hp: 2, breakthrough: 1, range: 4 },
+  shieldwall_veteran: { attack: 1, hp: 6, breakthrough: 0, range: 1, armor: 1 },
+  goblin_token: { attack: 1, hp: 1, breakthrough: 1, range: 1 },
+  spirit: { attack: 2, hp: 2, breakthrough: 1, range: 1 },
+});
 
 const front = (zone: "left" | "right", col: number, row: number): UnitLocation => ({ zone, cell: { col, row } });
 

@@ -161,8 +161,17 @@ describe("C4b: Wirkungsschritte in echten Bot-Partien", () => {
   const logs = [3, 5, 8, 11].map((seed) => playedLog(seed, 10));
 
   it("R-19.2: jede sichtbare Vorkampf- und Nachkampf-Wirkung des Protokolls erscheint genau einmal (auch nach JSON)", () => {
+    // Die Partien sollen Anführer-Fähigkeiten, Vorkampf- und Nachkampf-Zauber, Durchbruch, Auslöser und XP nach den
+    // Kämpfen abdecken. Welche Seeds das tun, hängt am Balancing; deshalb werden ab den festen Seeds weitere Seeds
+    // geprüft, bis alle Arten vorkamen (P21). Jede geprüfte Partie muss alle Prüfungen bestehen.
+    const expectedKinds = ["combat:survivorXp", "combat:unitTrigger", "combatResolution:breakthrough", "leaderAbilities:leader", "postCombatSpells:spell", "preCombatSpells:spell"];
     const kinds = new Set<string>();
-    for (const log of logs) {
+    const covered = (): boolean => expectedKinds.every((k) => kinds.has(k));
+    const MAX_SEED = 40;
+    const seeds = [3, 5, 8, 11, ...Array.from({ length: MAX_SEED }, (_, i) => i + 1).filter((s) => ![3, 5, 8, 11].includes(s))];
+    for (const [index, seed] of seeds.entries()) {
+      if (index >= logs.length && covered()) break;
+      const log = logs[index] ?? playedLog(seed, 10);
       const rounds = [...new Set(log.map((e) => e.round))];
       for (const round of rounds) {
         const replay = roundReplay(data, log, round);
@@ -192,8 +201,7 @@ describe("C4b: Wirkungsschritte in echten Bot-Partien", () => {
         for (const g of [...replay.preCombat, ...replay.postCombat]) kinds.add(`${g.phase}:${g.source.kind}`);
       }
     }
-    // Die Partien decken Anführer-Fähigkeiten, Vorkampf- und Nachkampf-Zauber, Durchbruch, Auslöser und XP nach den Kämpfen ab.
-    expect([...kinds].sort()).toEqual(["combat:survivorXp", "combat:unitTrigger", "combatResolution:breakthrough", "leaderAbilities:leader", "postCombatSpells:spell", "preCombatSpells:spell"]);
+    expect([...kinds].sort(), `Seeds 1–${MAX_SEED} decken nicht alle Arten von Wirkungsgruppen ab`).toEqual(expectedKinds);
   });
 
   it("R-10.1: Durchbruch-Gruppen nennen dieselbe Arena wie ein Kampf bzw. Frontergebnis dieser Runde", () => {

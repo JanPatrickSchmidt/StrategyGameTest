@@ -13,6 +13,9 @@ const ev = (phase: string, payload: Record<string, unknown>, round = R): GameEve
 const at = (index: number, fraction: number): RoundCursor => ({ index, tick: 0, fraction, clock: null });
 /** Die Planungsansicht kennt die neue Einheit nicht (beim Gegner verdeckt, R-18). */
 const nowhere: Locate = () => null;
+/** Leben aus den Kartendaten, damit die Tests nicht an Balancing-Werten hängen (P21). */
+const RECRUIT_HP = unitStats(data, { kind: "card", sourceId: "recruit", stars: 1 }).hp;
+const SPIRIT_HP = unitStats(data, { kind: "token", sourceId: "spirit", stars: 1 }).hp;
 
 const PLAYED = { zone: "left", cell: { col: 1, row: 0 } } as const;
 const MOVED = { zone: "left", cell: { col: 2, row: 1 } } as const;
@@ -27,7 +30,7 @@ function handLog(): GameEvent[] {
     ev("reveal", { type: "unit_played", player: 2, unitId: 50, cardInstanceId: 7, sourceId: "recruit", location: PLAYED, paidFromRoundGold: 1, paidFromTreasury: 0, altCost: false }),
     ev("reveal", { type: "unit_moved", player: 2, unitId: 50, from: PLAYED, to: MOVED }),
     ev("leaderAbilities", { type: "leader_ability_resolved", player: 1, leaderId: "ilyra", category: "damage", level: 2, branchId: null }),
-    ev("leaderAbilities", { type: "unit_damaged", player: 2, unitId: 50, amount: 2, absorbed: 0, hpLoss: 2, hp: 0, cardId: "ilyra" }),
+    ev("leaderAbilities", { type: "unit_damaged", player: 2, unitId: 50, amount: RECRUIT_HP, absorbed: 0, hpLoss: RECRUIT_HP, hp: 0, cardId: "ilyra" }),
     ev("leaderAbilities", { type: "unit_defeated", player: 2, unitId: 50, cardId: "ilyra" }),
     ev("postCombatSpells", { type: "unit_moved", player: 2, unitId: 50, from: MOVED, to: PLAYED }),
   ];
@@ -41,7 +44,7 @@ describe("P16: Figuren ohne Kampf aus Ereignissen", () => {
     ];
     const placements = roundPlacements(data, log, R);
     expect([...placements.keys()]).toEqual([50, 60]);
-    expect(placements.get(50)).toEqual({ unit: 50, owner: 2, sourceId: "recruit", kind: "card", shape: "melee", stars: 1, hp: 2, location: MOVED });
+    expect(placements.get(50)).toEqual({ unit: 50, owner: 2, sourceId: "recruit", kind: "card", shape: "melee", stars: 1, hp: RECRUIT_HP, location: MOVED });
     expect(placements.get(60)).toMatchObject({ owner: 1, kind: "token", shape: "token", hp: 5, location: { zone: "reserve", slot: 0 } });
     expect(roundPlacements(data, log, R - 1).get(49)?.location).toEqual(PLAYED);
   });
@@ -55,7 +58,7 @@ describe("P16: Figuren ohne Kampf aus Ereignissen", () => {
     expect(where).not.toBeNull();
     const before = roundFrame(layout, s, at(0, HIT_AT - 0.01), nowhere, player.placements);
     expect(before.boardUnits).toEqual([]);
-    expect(before.newUnits).toEqual([{ unit: 50, owner: 2, shape: "melee", position: where, hp: 2, shield: 0, opacity: 1 }]);
+    expect(before.newUnits).toEqual([{ unit: 50, owner: 2, shape: "melee", position: where, hp: RECRUIT_HP, shield: 0, opacity: 1 }]);
     // Der Strahl von Ilyras Säule geht zur neuen Figur, der Schaden steigt dort auf.
     expect(before.effects.lines.map((l) => l.to)).toEqual([where]);
     const hit = roundFrame(layout, s, at(0, HIT_AT + 0.2), nowhere, player.placements);
@@ -78,7 +81,7 @@ describe("P16: Figuren ohne Kampf aus Ereignissen", () => {
     const s = roundSegments(roundReplay(data, log, R));
     expect(roundFrame(layout, s, at(0, HIT_AT - 0.01), nowhere, placements).newUnits).toEqual([]);
     const shown = roundFrame(layout, s, at(0, 0.9), nowhere, placements).newUnits;
-    expect(shown.map((b) => [b.unit, b.opacity, b.hp])).toEqual([[60, 1, 2]]);
+    expect(shown.map((b) => [b.unit, b.opacity, b.hp])).toEqual([[60, 1, SPIRIT_HP]]);
     expect(shown[0]?.position).toEqual(locationPosition(layout, 1, { zone: "reserve", slot: 0 }));
   });
 

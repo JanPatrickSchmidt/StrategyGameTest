@@ -7,9 +7,14 @@ import { resolveLeaderAbilities } from "./leaderAbilities";
 import { advance, submitPlanning } from "./round";
 import { createGame, defaultLeaders } from "./setup";
 import { type GameEvent, type GameState, getPlayer, PLAYER_INDICES, type PlayerIndex, type Unit, type UnitId, type UnitLocation } from "./state";
+import { withUnitStats } from "./testData";
 import { unitArenaHex } from "./targets";
 
-const data = loadGameData();
+/** Feste Testwerte der benutzten Karten, unabhängig vom Balancing (P21). */
+const data = withUnitStats(loadGameData(), {
+  shieldwall_veteran: { attack: 1, hp: 6, armor: 1 },
+  recruit: { attack: 2, hp: 2, armor: 0 },
+});
 const config = data.config;
 const EMPTY: Planning = { play: [], buy: [], position: [] };
 // Standard-Anführer: 0 Brann, 1 Ilyra, 2 Vex, 3 Morgra. Ilyras rechte Frontarena = linke Zone von Spieler 2,
@@ -89,7 +94,7 @@ describe("E11c2: Ilyras Blitzschlag – Kategorie damage (R-8.2, R-14.2)", () =>
     expect(eventsOf(state, "leader_ability_resolved", from)).toMatchObject([
       { type: "leader_ability_resolved", player: ILYRA, leaderId: "ilyra", category: "damage", level: 1, branchId: null },
     ]);
-    // Schildwall-Veteran: 6 LP (seit B0c2), Panzer 1 → 3 LP Verlust.
+    // Schildwall-Veteran (Testwerte): 6 LP, Panzer 1 → 3 LP Verlust.
     expect(eventsOf(state, "unit_damaged", from)).toMatchObject([
       { type: "unit_damaged", player: RIGHT_FOE, unitId: a, amount: 4, absorbed: 0, hpLoss: 3, hp: 3, cardId: "ilyra" },
     ]);
@@ -191,7 +196,7 @@ describe("E11c2: Ilyras Blitzschlag – Kategorie damage (R-8.2, R-14.2)", () =>
       [4, 14],
     ] as const) {
       const state = emptyBoard();
-      // Rekrut: 3 LP → besiegt und verwundet.
+      // Rekrut (Testwerte): 2 LP → besiegt und verwundet.
       const recruit = placeUnit(state, RIGHT_FOE, front("left", 1, 1), "recruit");
       setLeader(state, ILYRA, level, "might", hexes(hexOf(state, recruit, "right")));
       const from = state.log.length;
@@ -265,7 +270,7 @@ describe("E11c2: Ilyras Blitzschlag – Kategorie damage (R-8.2, R-14.2)", () =>
 
   it("R-8.2: Kategorie damage nach buff – Branns Standhaft-Leben schützt vor Ilyras Blitzschlag", () => {
     const state = emptyBoard();
-    // Ilyras linke Frontarena = rechte Zone von Brann (Spieler 0). Rekrut 2 LP, +4 Leben durch Standhaft.
+    // Ilyras linke Frontarena = rechte Zone von Brann (Spieler 0). Rekrut (Testwerte) 2 LP, +4 Leben durch Standhaft.
     const recruit = placeUnit(state, 0, front("right", 1, 1), "recruit");
     setLeader(state, 0, 2, "steadfast", { kind: "zone", arenas: ["right"] });
     setLeader(state, ILYRA, 1, null, hexes(hexOf(state, recruit, "left")));
