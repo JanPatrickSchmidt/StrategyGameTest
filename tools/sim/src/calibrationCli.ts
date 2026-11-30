@@ -1,12 +1,12 @@
 /**
  * Befehlszeile der Kampf-Kalibrierung (B0). Aufruf über `npm run calibrate -- --battles 2000 --budget 6,10,15`.
- * Schreibt `karten.csv` und `zweikampf.csv` (Vorgabe `sim-output/kalibrierung-<seed>-<budget>/`) und eine
+ * Schreibt `karten.csv`, `zweikampf.csv`, `tauschprobe.csv` (Vorgabe `sim-output/kalibrierung-<seed>-<budget>/`) und eine
  * Zusammenfassung als Markdown auf stdout.
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { loadGameData } from "@game/engine";
-import { cardsCsv, duelsCsv, parseCalibrationArgs, runCalibrationSeeds, summarizeCalibration } from "./calibration";
+import { cardsCsv, duelsCsv, parseCalibrationArgs, runCalibrationSeeds, summarizeCalibration, swapsCsv } from "./calibration";
 
 function main(argv: readonly string[]): number {
   const data = loadGameData();
@@ -16,7 +16,7 @@ function main(argv: readonly string[]): number {
   } catch (error) {
     process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
     process.stderr.write(
-      "Aufruf: npm run calibrate -- [--battles 2000] [--seed 1 | --seeds 1-5] [--budget 10 | 6,10,15] [--max-units 5] [--no-star2] [--same-count] [--duel-repeats 40] [--out ordner]\n",
+      "Aufruf: npm run calibrate -- [--battles 2000] [--seed 1 | --seeds 1-5] [--budget 10 | 6,10,15] [--max-units 5] [--no-star2] [--same-count] [--duel-repeats 40] [--swap-repeats 100] [--out ordner]\n",
     );
     return 2;
   }
@@ -29,6 +29,7 @@ function main(argv: readonly string[]): number {
   mkdirSync(dir, { recursive: true });
   writeFileSync(resolve(dir, "karten.csv"), cardsCsv(result));
   writeFileSync(resolve(dir, "zweikampf.csv"), duelsCsv(result));
+  writeFileSync(resolve(dir, "tauschprobe.csv"), swapsCsv(result));
   process.stdout.write(`${summarizeCalibration(result)}\n`);
   process.stderr.write(`CSV geschrieben: ${dir}\nDauer: ${seconds.toFixed(1)} s\n`);
   return 0;

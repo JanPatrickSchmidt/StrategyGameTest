@@ -16,6 +16,10 @@
  * - Zweikampf ★2 gegen dreifache Kosten: die ★2-Einheit einer Karte mit Kosten k gegen jede ★1-Karte mit
  *   Kosten 3·k; gibt es keine, gegen die teuersten ★1-Karten unter 3·k, aufgefüllt mit zufälligen ★1-Karten
  *   bis 3·k Gold. Ziel nach B-3: 50–65 %.
+ * - Tauschprobe ★2 gegen dreifache Kosten (B0c3c2): dieselbe Frage im Armee-Kontext. Beide Armeen haben
+ *   dieselbe zufällige Begleitung auf denselben Feldern; der einzige Unterschied ist ein Platz mit der ★2-Einheit
+ *   (Kosten k) bzw. einer ★1-Karte mit genau 3·k Gold. Nur für Karten, zu denen es eine solche ★1-Karte gibt (F63).
+ *   Gemessen wird, ob der Tausch die Armee stärker macht; Ziel wie beim Zweikampf 50–65 %.
  *
  * Nicht berücksichtigt: Rassen-Resonanz (R-17), Anführer, Zauber und Wirkungen außerhalb des Kampfes
  * (z. B. Gold bei Frontsieg); Karten mit solchen Wirkungen werden gekennzeichnet.
@@ -61,6 +65,8 @@ export interface CalibrationOptions {
   allowStar2: boolean;
   /** Wiederholungen je Paarung im Zweikampf ★2 gegen dreifache Kosten (je Gegner, je Seite). */
   duelRepeats: number;
+  /** Wiederholungen je Paarung in der Tauschprobe ★2 gegen dreifache Kosten (je Gegner; jede mit beiden Seiten). */
+  swapRepeats: number;
   /**
    * Beide Armeen einer Paarung haben gleich viele Einheiten (B0b): Armee B wird mit genau der Einheitenzahl
    * von Armee A gezogen. Ohne diese Option entscheidet die Einheitenzahl einen Großteil der Kämpfe.
@@ -74,6 +80,7 @@ export const DEFAULT_CALIBRATION_OPTIONS: Omit<CalibrationOptions, "maxUnits"> =
   budgets: [10],
   allowStar2: true,
   duelRepeats: 40,
+  swapRepeats: 100,
   sameUnitCount: false,
 };
 
@@ -257,6 +264,8 @@ export interface DuelRow {
   /** Gegner: Karten-ID der ★1-Hauptkarte (genau 3·k Gold oder teuerste darunter, dann mit ★1-Auffüllung). */
   opponent: string;
   opponentName: string;
+  /** Kosten der ★1-Hauptkarte des Gegners (gleich 3·k, wenn es eine passende Karte gibt). */
+  opponentCost: number;
   /** Aus Sicht der ★2-Einheit. */
   tally: Tally;
 }
@@ -267,6 +276,8 @@ export interface CalibrationResult {
   seeds: number[];
   cards: CardRow[];
   duels: DuelRow[];
+  /** Tauschprobe ★2 gegen ★1 mit genau dreifachen Kosten in sonst gleichen Armeen (B0c3c2). */
+  swaps: DuelRow[];
   /** Anteil Unentschieden aller Armee-Kämpfe. */
   drawShare: number;
   armyFights: number;
@@ -387,6 +398,7 @@ export function runCalibration(data: GameData, options: CalibrationOptions): Cal
     seeds: [options.seed],
     cards: cardRows,
     duels: runDuels(data, cards, options),
+    swaps: runSwapTests(data, cards, options),
     drawShare: fights === 0 ? 0 : draws / fights,
     armyFights: fights,
     unitDiff: [...diffTallies.entries()].sort(([a], [b]) => a - b).map(([diff, tally]) => ({ diff, tally })),
@@ -412,6 +424,7 @@ export function combineCalibrationResults(results: readonly CalibrationResult[])
     seeds: [...first.seeds],
     cards: first.cards.map((r) => ({ ...r, tally: copy(r.tally) })),
     duels: first.duels.map((r) => ({ ...r, tally: copy(r.tally) })),
+    swaps: first.swaps.map((r) => ({ ...r, tally: copy(r.tally) })),
     drawShare: first.drawShare * first.armyFights,
     armyFights: first.armyFights,
     unitDiff: first.unitDiff.map((r) => ({ ...r, tally: copy(r.tally) })),
@@ -426,11 +439,17 @@ export function combineCalibrationResults(results: readonly CalibrationResult[])
       mergeTally(target.tally, row.tally);
       target.mirrorFights += row.mirrorFights;
     });
-    r.duels.forEach((row, i) => {
-      const target = combined.duels[i];
-      if (target?.cardId !== row.cardId || target.opponent !== row.opponent) throw new Error("Läufe passen nicht zusammen");
-      mergeTally(target.tally, row.tally);
-    });
+    for (const [rows, into] of [
+      [r.duels, combined.duels],
+      [r.swaps, combined.swaps],
+    ] as const) {
+      if (rows.length !== into.length) throw new Error("Läufe passen nicht zusammen");
+      rows.forEach((row, i) => {
+        const target = into[i];
+        if (target?.cardId !== row.cardId || target.opponent !== row.opponent) throw new Error("Läufe passen nicht zusammen");
+        mergeTally(target.tally, row.tally);
+      });
+    }
     for (const row of r.unitDiff) {
       const target = combined.unitDiff.find((d) => d.diff === row.diff);
       if (target) mergeTally(target.tally, row.tally);
@@ -455,12 +474,13 @@ export function runDuels(data: GameData, cards: readonly UnitCard[], options: Ca
     const bestBelow = Math.max(...below.map((c) => c.cost));
     // Ohne Karte mit genau 3·k: die teuersten ★1-Karten unter 3·k, aufgefüllt mit zufälligen ★1-Karten bis 3·k.
     const opponents = exact.length > 0 ? exact : below.filter((c) => c.cost === bestBelow);
-    const matchups: { opponent: string; opponentName: string; army: () => ArmyUnit[] }[] = opponents.map((o) => {
+    const matchups: { opponent: string; opponentName: string; opponentCost: number; army: () => ArmyUnit[] }[] = opponents.map((o) => {
       const filler = target - o.cost;
       const main: ArmyUnit = { cardId: o.id, stars: 1, value: o.cost };
       return {
         opponent: o.id,
         opponentName: filler === 0 ? o.name : `${o.name} + ${filler} Gold ★1`,
+        opponentCost: o.cost,
         army: () => (filler === 0 ? [main] : [main, ...randomArmy(rng, cards, filler, options.maxUnits - 1, false)]),
       };
     });
@@ -473,10 +493,94 @@ export function runDuels(data: GameData, cards: readonly UnitCard[], options: Ca
         for (const aSide of ["first", "second"] as const) addScore(tally, fightArmies(data, rng, a, b, aSide));
         tally.pairs += 1;
       }
-      rows.push({ cardId: card.id, name: card.name, cost: card.cost, opponent: m.opponent, opponentName: m.opponentName, tally });
+      rows.push({
+        cardId: card.id,
+        name: card.name,
+        cost: card.cost,
+        opponent: m.opponent,
+        opponentName: m.opponentName,
+        opponentCost: m.opponentCost,
+        tally,
+      });
     }
   }
   return rows;
+}
+
+/**
+ * Eine Paarung der Tauschprobe (B0c3c2, B-1): gleiche zufällige Begleitung mit `escortBudget` Gold und höchstens
+ * `maxUnits − 1` Einheiten, gleiche Felder; Armee A hat zusätzlich `star2` als ★2, Armee B `opponent` als ★1.
+ */
+export function swapPairing(
+  rng: RngState,
+  cards: readonly UnitCard[],
+  zone: GridSize,
+  star2: UnitCard,
+  opponent: UnitCard,
+  escortBudget: number,
+  maxUnits: number,
+  allowStar2: boolean,
+): { a: PlacedArmy; b: PlacedArmy } {
+  const escort = escortBudget > 0 ? randomArmy(rng, cards, escortBudget, maxUnits - 1, allowStar2) : [];
+  const cells = randomPlacement(rng, zone, escort.length + 1);
+  return {
+    a: { units: [...escort, { cardId: star2.id, stars: 2, value: star2.cost * 3 }], cells },
+    b: { units: [...escort, { cardId: opponent.id, stars: 1, value: opponent.cost }], cells },
+  };
+}
+
+/**
+ * Tauschprobe ★2 (Kosten k) gegen ★1 mit genau 3·k Gold im Armee-Kontext (B0c3c2, B-1, B-3). Begleitbudget je
+ * Wiederholung: der Reihe nach jedes Budget aus `budgets`, das größer als 3·k ist, minus 3·k. Karten ohne
+ * ★1-Gegenstück mit genau 3·k Gold (F63) und Budgets ohne Platz für Begleitung fallen weg.
+ */
+export function runSwapTests(data: GameData, cards: readonly UnitCard[], options: CalibrationOptions): DuelRow[] {
+  const zone = data.config.arenas.frontZone;
+  const rng = createRngState(options.seed + 2_000_003);
+  const rows: DuelRow[] = [];
+  if (options.maxUnits < 2) return rows;
+  for (const card of cards) {
+    const target = card.cost * 3;
+    const escortBudgets = options.budgets.filter((b) => b > target).map((b) => b - target);
+    if (escortBudgets.length === 0) continue;
+    for (const opponent of cards.filter((c) => c.cost === target)) {
+      const tally = emptyTally();
+      for (let r = 0; r < options.swapRepeats; r++) {
+        const escortBudget = escortBudgets[r % escortBudgets.length] as number;
+        const { a, b } = swapPairing(rng, cards, zone, card, opponent, escortBudget, options.maxUnits, options.allowStar2);
+        for (const aSide of ["first", "second"] as const) addScore(tally, fightArmies(data, rng, a, b, aSide));
+        tally.pairs += 1;
+      }
+      rows.push({
+        cardId: card.id,
+        name: card.name,
+        cost: card.cost,
+        opponent: opponent.id,
+        opponentName: opponent.name,
+        opponentCost: opponent.cost,
+        tally,
+      });
+    }
+  }
+  return rows;
+}
+
+/**
+ * Durchschnitt je Kostenstufe k über alle Gegner mit genau 3·k Gold (B-1, F63): Zählwerke aller Zeilen dieser
+ * Stufe summiert. Zeilen mit aufgefüllten Gegnern (keine Karte mit 3·k Gold) zählen nicht.
+ */
+export function averageByCost(rows: readonly DuelRow[]): { cost: number; tally: Tally }[] {
+  const byCost = new Map<number, Tally>();
+  for (const r of rows) {
+    if (r.opponentCost !== r.cost * 3) continue;
+    let t = byCost.get(r.cost);
+    if (!t) {
+      t = emptyTally();
+      byCost.set(r.cost, t);
+    }
+    mergeTally(t, r.tally);
+  }
+  return [...byCost].sort((a, b) => a[0] - b[0]).map(([cost, tally]) => ({ cost, tally }));
 }
 
 /** B-3: Zielbereiche. */
@@ -568,8 +672,17 @@ export function cardsCsv(result: CalibrationResult): string {
 
 /** CSV der Zweikämpfe ★2 gegen dreifache Kosten. */
 export function duelsCsv(result: CalibrationResult): string {
+  return matchupCsv(result.duels);
+}
+
+/** CSV der Tauschprobe ★2 gegen dreifache Kosten (B0c3c2); gleiche Spalten wie die Zweikämpfe. */
+export function swapsCsv(result: CalibrationResult): string {
+  return matchupCsv(result.swaps);
+}
+
+function matchupCsv(rows: readonly DuelRow[]): string {
   const lines = ["card,name,cost,opponent,opponent_name,fights,pairs,wins,draws,losses,win_rate_pct,ci95_low_pct,ci95_high_pct,verdict"];
-  for (const r of result.duels) {
+  for (const r of rows) {
     lines.push(
       [
         r.cardId,
@@ -633,12 +746,41 @@ export function summarizeCalibration(result: CalibrationResult): string {
       `| ${r.name} | ${r.cost * 3} | ${r.opponentName} | ${r.tally.fights} | ${pct(winRate(r.tally))} % | ${ciText(r.tally)} | ${verdict(r.tally, DUEL_TARGET)} |`,
     );
   }
+  if (result.swaps.length > 0) {
+    out.push("");
+    out.push("Tauschprobe: gleiche Begleitung auf gleichen Feldern, nur ★2-Einheit gegen ★1-Karte mit genau dreifachen Kosten.");
+    out.push("");
+    out.push("| ★2-Einheit | Kosten ×3 | statt ★1 | Kämpfe | Siegquote ★2 | 95-%-Bereich | Bewertung (50–65 %) |");
+    out.push("| --- | ---: | --- | ---: | ---: | ---: | --- |");
+    for (const r of result.swaps) {
+      out.push(
+        `| ${r.name} | ${r.cost * 3} | ${r.opponentName} | ${r.tally.fights} | ${pct(winRate(r.tally))} % | ${ciText(r.tally)} | ${verdict(r.tally, DUEL_TARGET)} |`,
+      );
+    }
+  }
+  const duelAvg = averageByCost(result.duels);
+  const swapAvg = averageByCost(result.swaps);
+  if (duelAvg.length + swapAvg.length > 0) {
+    out.push("");
+    out.push("| Ø ★2 gegen ★1 mit dreifachen Kosten | Kosten ×3 | Kämpfe | Siegquote ★2 | 95-%-Bereich | Bewertung (50–65 %) |");
+    out.push("| --- | ---: | ---: | ---: | ---: | --- |");
+    for (const [label, rows] of [
+      ["Zweikampf", duelAvg],
+      ["Tauschprobe", swapAvg],
+    ] as const) {
+      for (const r of rows) {
+        out.push(
+          `| ${label} ${r.cost} Gold | ${r.cost * 3} | ${r.tally.fights} | ${pct(winRate(r.tally))} % | ${ciText(r.tally)} | ${verdict(r.tally, DUEL_TARGET)} |`,
+        );
+      }
+    }
+  }
   return out.join("\n");
 }
 
 /**
  * Befehlszeilen-Optionen: `--battles`, `--seed`, `--seeds`, `--budget`, `--max-units`, `--no-star2`, `--same-count`,
- * `--duel-repeats`, `--out`.
+ * `--duel-repeats`, `--swap-repeats`, `--out`.
  */
 export interface CalibrationCliOptions extends CalibrationOptions {
   /** Ordner für die CSVs. */
@@ -688,6 +830,9 @@ export function parseCalibrationArgs(argv: readonly string[], boardCapacity: num
         break;
       case "--duel-repeats":
         options.duelRepeats = intArg(arg, argv[++i], 1);
+        break;
+      case "--swap-repeats":
+        options.swapRepeats = intArg(arg, argv[++i], 0);
         break;
       case "--no-star2":
         options.allowStar2 = false;

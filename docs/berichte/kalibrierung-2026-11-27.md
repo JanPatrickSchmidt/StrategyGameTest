@@ -665,3 +665,60 @@ Die Zweikämpfe haben keine Spiegel und sind unverändert (gleiche Zahlen wie be
 - **Sicher zu schwach** (ganzer Bereich unter 45 %): Taschendieb ★1, Funkenreiter ★1/★2, Hehler¹, Kesselflicker ★2, Ahnenpfahl ★2, Mondpriesterin ★1/★2. Lehrling ★1 ist mit 42,0–45,1 % nur knapp „unsicher“.
 
 **Ausgangspunkt für B0c3c2 und B0c3c3:** diese Tabelle (ohne Spiegel, mit Bereich) statt der B0c3c1-Tabelle. B0c3c2 (Zweikampf 1 Gold 86,9 %) ist unverändert nötig. Für B0c3c3 sind die „sicher zu stark“-Einträge die Kandidaten; Karten mit „unsicher“ sollten erst nach einer längeren Messung angepasst werden.
+
+## B0c3c2: Zweikampf 1 Gold und neue Tauschprobe (2026-11-30)
+
+**Ergebnis in einem Satz:** Der Zweikampf 1 Gold (86,9 %) lässt sich über Kartenwerte nicht ins Ziel 50–65 % bringen, ohne andere Karten aus ihrem Ziel zu schieben; misst man dieselbe Frage (B-1) im Armee-Kontext, liegt die ★2-Einheit einer 1-Gold-Karte mit **59,4 %** im Ziel. Keine Datenänderung; neue Frage **F65**.
+
+### Warum der Zweikampf allein irreführt
+
+Im Zweikampf steht eine einzelne ★2-Einheit gegen eine einzelne 3-Gold-Karte. Die 3-Gold-Karten ziehen ihren Wert aber zum großen Teil aus Wirkungen, die erst mit Verbündeten zählen (B-2): die Aura des Bannerträgers (+1 Angriff für Verbündete), der Flächenschaden der Waldläuferin (3 Ziele), das Gold des Hehlers (außerhalb des Kampfes). Allein zählen nur Angriff und Leben, und da ist eine ★2 mit doppelten Werten überlegen. Einzelne Zweikämpfe gehen fast immer 0:100 aus (Stand B0c3c1, Reihenfolge der Gegner Bannerträger / Hehler / Waldläuferin / Veteran / Kesselflicker):
+
+| ★2-Einheit | Zweikampf je Gegner (%) |
+| --- | --- |
+| Lehrling | 98 / 100 / 100 / 0 / 100 |
+| Totengräber | 98 / 100 / 84 / 100 / 100 |
+| Taschendieb | 100 / 100 / 100 / 100 / 100 |
+| Rekrut | 100 / 100 / 46 / 100 / 100 |
+| Schildknappe | 50 / 100 / 47 / 51 / 100 |
+
+### Geprüfte Varianten (nur im Speicher, 5 Seeds × 3000 Paarungen, `--same-count`)
+
+| Variante | Zweikampf 1 Gold | ohne Hehler | Zweikampf 2 Gold | Nebenwirkung in Armeen (★1 / ★2) |
+| --- | ---: | ---: | ---: | --- |
+| Stand B0c3c1 | 86.9 % | 83.6 % | 51.0 % | – |
+| Sternfaktor ★2 1,9 (oder 1,8) | 31.7 % | 17.1 % | 19.4 % | Abrundung: aus 2 wird 3 statt 4, ★2 bricht überall ein |
+| Kesselflicker Leben 4 → 5 | 82.0 % | 77.5 % | 51.0 % | Kesselflicker 57,2 / 44,2 % |
+| Kesselflicker Leben 4 → 6 | 82.0 % | 77.5 % | 51.0 % | Kesselflicker 60,0 / 49,6 % |
+| Waldläuferin Leben 2 → 3 | 79.3 % | 74.1 % | 51.0 % | Waldläuferin 62,3 / 72,0 % |
+| Kesselflicker 6 und Waldläuferin 3 | 74.4 % | 68.0 % | 51.0 % | beide über 55 % |
+| Kesselflicker 6 und Totengräber Leben 3 → 2 | 75.8 % | 69.8 % | 51.0 % | Totengräber ★1 41,7 % |
+| Schildwall-Veteran Leben 6 → 7 | 80.9 % | 76.1 % | 51.0 % | Veteran 61,5 / 59,0 % |
+
+- Der **Sternfaktor** ist kein Hebel: Wegen der Abrundung (R-15.2, `Math.floor`) wirkt jeder Wert unter 2,0 wie 1,5 auf die kleinen Werte der 1-Gold-Karten; 2,0 ist der einzige Wert, der sie genau verdoppelt.
+- **Gegner stärken** hilft nur wenig je Schritt und schiebt die 3-Gold-Karten in Armeen über 55 %. Die beste Mischung (74 %) liegt noch weit über dem Ziel.
+- **1-Gold-Karten schwächen** trifft auch ★1, und die liegen schon bei 43–48 % (Taschendieb ★1 sogar zu schwach, ★2 zu stark: das lässt sich über Werte nicht gleichzeitig lösen).
+- Hehler und Kesselflicker verlieren jeden Zweikampf (10 von 25 Paarungen). Selbst wenn die ★2-Einheiten alle übrigen Zweikämpfe nur zur Hälfte gewännen, lägen sie bei 70 %.
+
+### Neu im Werkzeug: Tauschprobe
+
+`tools/sim/src/calibration.ts` (`runSwapTests`, `swapPairing`, `averageByCost`): Beide Armeen bekommen **dieselbe zufällige Begleitung auf denselben Feldern** (Budget minus 3·k Gold, höchstens 4 Einheiten, ★2 erlaubt); der einzige Unterschied ist ein Platz mit der ★2-Einheit (Kosten k) bzw. der ★1-Karte mit genau 3·k Gold. Jede Paarung wird mit getauschten Seiten gespielt. Gemessen wird also genau die Frage von B-1: Macht der Tausch die Armee stärker? Nur für Karten mit einem ★1-Gegenstück mit genau dreifachen Kosten (1 und 2 Gold, F63). Ausgabe als eigene Tabelle, als `tauschprobe.csv` und in der neuen Tabelle „Ø ★2 gegen ★1 mit dreifachen Kosten“ (Durchschnitt je Kostenstufe mit Vertrauensbereich, für Zweikampf und Tauschprobe). Wiederholungen je Gegner: `--swap-repeats` (Vorgabe 100). Die übrigen Messungen bleiben unverändert (eigener Zufallsstrom; geprüft: `karten.csv` und `zweikampf.csv` identisch mit vorher).
+
+Messung: `npm run calibrate -- --battles 3000 --budget 6,10,15 --same-count --seeds 1-5` (jetzt etwa 20 s).
+
+| Ø ★2 gegen ★1 mit dreifachen Kosten | Kämpfe | Siegquote ★2 | 95-%-Bereich | Bewertung (50–65 %) |
+| --- | ---: | ---: | ---: | --- |
+| Zweikampf 1 Gold | 10000 | 86.9 % | 85.9–87.8 % | zu stark |
+| Zweikampf 2 Gold | 2400 | 51.0 % | 48.2–53.8 % | unsicher |
+| **Tauschprobe 1 Gold** | 25000 | **59.4 %** | 58.5–60.2 % | **ok** |
+| **Tauschprobe 2 Gold** | 6000 | **46.7 %** | 44.9–48.5 % | **zu schwach** |
+
+Tauschprobe 1 Gold je ★2-Einheit: Lehrling 55,3 %, Totengräber 66,2 %, Taschendieb 64,0 %, Rekrut 55,1 %, Schildknappe 56,2 %. Je ersetzter Karte: Bannerträger 41,0 % (die Aura ist mehr wert als eine ★2, passt zu F64), Hehler 87,4 % (Wirkung außerhalb des Kampfes), Waldläuferin 57,1 %, Veteran 50,7 %, Kesselflicker 60,6 %. Ohne Hehler: 52,4 %.
+
+Tauschprobe 2 Gold je ★2-Einheit: Goblin-Plänkler 49,0 %, Söldner 51,2 %, Funkenreiter 39,8 %; je ersetzter Karte: Erzmagier 41,0 %, Champion der Arena 52,4 %. Die Zeile liegt unter dem Ziel, weil der Erzmagier zu stark (62,7 %, B0c3c3) und der Funkenreiter zu schwach ist (40 %, B0c4). Sie wird nach diesen Schritten erneut geprüft.
+
+### Folgerung
+
+- Für B-1 („★2 etwas stärker als ★1 mit dreifachen Kosten“) wird bis zu Jans Antwort die **Tauschprobe** bewertet; der Zweikampf wird weiter ausgegeben, zählt aber nicht für die Abnahme (**F65**).
+- Keine Kartenwerte geändert: Keine geprüfte Variante bringt den Zweikampf ins Ziel, alle verschlechtern Armee-Quoten.
+- Für B0c3c3 und B0c4: Tauschprobe 2 Gold (46,7 %) im Blick behalten; Totengräber ★2 und Taschendieb ★2 liegen auch in der Tauschprobe am oberen Rand (64–66 %).

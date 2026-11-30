@@ -23,7 +23,11 @@ import {
   randomArmy,
   randomPlacement,
   runCalibration,
+  averageByCost,
+  runSwapTests,
   summarizeCalibration,
+  swapPairing,
+  swapsCsv,
   verdict,
   winRate,
 } from "./calibration";
@@ -37,7 +41,7 @@ function tally(fights: number, wins: number, draws = 0): Tally {
 const zone = data.config.arenas.frontZone;
 
 function options(overrides: Partial<CalibrationOptions> = {}): CalibrationOptions {
-  return { ...DEFAULT_CALIBRATION_OPTIONS, maxUnits: data.config.boardCapacity, battles: 40, duelRepeats: 2, ...overrides };
+  return { ...DEFAULT_CALIBRATION_OPTIONS, maxUnits: data.config.boardCapacity, battles: 40, duelRepeats: 2, swapRepeats: 2, ...overrides };
 }
 
 describe("Kampf-Kalibrierung (B0a)", () => {
@@ -320,5 +324,94 @@ describe("Kampf-Kalibrierung: Spiegel und Unsicherheit (P19)", () => {
     expect(parseCalibrationArgs(["--seeds", "1-5"], 5).seeds).toEqual([1, 2, 3, 4, 5]);
     expect(parseCalibrationArgs(["--seeds", "2,7"], 5)).toMatchObject({ seeds: [2, 7], seed: 2 });
     expect(() => parseCalibrationArgs(["--seeds", "5-2"], 5)).toThrow();
+  });
+});
+
+describe("Kampf-Kalibrierung: Tauschprobe (B0c3c2)", () => {
+  const cards = calibrationCards(data);
+  const card = (id: string): (typeof cards)[number] => {
+    const c = cards.find((x) => x.id === id);
+    if (!c) throw new Error(`Karte ${id} fehlt`);
+    return c;
+  };
+
+  it("B-1: Tauschprobe – beide Armeen haben dieselbe Begleitung auf denselben Feldern, nur ★2 gegen ★1 mit dreifachen Kosten unterscheidet sich", () => {
+    const rng = createRngState(11);
+    for (let i = 0; i < 30; i++) {
+      const { a, b } = swapPairing(rng, cards, zone, card("recruit"), card("ranger"), 7, 5, true);
+      expect(a.cells).toBe(b.cells);
+      expect(a.units).toHaveLength(b.units.length);
+      expect(a.units.length).toBeLessThanOrEqual(5);
+      expect(a.units.slice(0, -1)).toEqual(b.units.slice(0, -1));
+      expect(a.units.at(-1)).toEqual({ cardId: "recruit", stars: 2, value: 3 });
+      expect(b.units.at(-1)).toEqual({ cardId: "ranger", stars: 1, value: 3 });
+      // Gleicher Goldwert: Begleitung 7 + 3 Gold je Armee.
+      const value = (units: readonly ArmyUnit[]): number => units.reduce((s, u) => s + u.value, 0);
+      expect(value(a.units)).toBe(10);
+      expect(value(b.units)).toBe(10);
+      expect(new Set(a.cells.map((c) => `${c.col},${c.row}`)).size).toBe(a.cells.length);
+    }
+  });
+
+  it("B-1/F63: Tauschprobe nur gegen ★1-Karten mit genau dreifachen Kosten und nur mit Budgets, die Platz für Begleitung lassen", () => {
+    const rows = runSwapTests(data, cards, options({ budgets: [6, 10], swapRepeats: 3 }));
+    expect(rows.length).toBeGreaterThan(0);
+    for (const r of rows) {
+      expect(r.opponentCost).toBe(r.cost * 3);
+      expect(data.cards.get(r.opponent)?.cost).toBe(r.cost * 3);
+      expect(r.tally.fights).toBe(6);
+      expect(r.tally.pairs).toBe(3);
+    }
+    // 1 Gold → alle 3-Gold-Karten; 2 Gold → alle 6-Gold-Karten; ab 3 Gold gibt es kein Gegenstück.
+    const threeGold = cards.filter((c) => c.cost === 3).length;
+    expect(rows.filter((r) => r.cardId === "recruit")).toHaveLength(threeGold);
+    expect(rows.filter((r) => r.cardId === "mercenary").every((r) => r.opponentCost === 6)).toBe(true);
+    expect(rows.some((r) => r.cost >= 3)).toBe(false);
+    // Budget 6 lässt bei 2-Gold-Karten (★2 = 6 Gold) keinen Platz für Begleitung: mit nur Budget 6 fallen sie weg.
+    expect(runSwapTests(data, cards, options({ budgets: [6], swapRepeats: 1 })).some((r) => r.cost === 2)).toBe(false);
+    expect(runSwapTests(data, cards, options({ maxUnits: 1 }))).toEqual([]);
+    expect(runSwapTests(data, cards, options({ swapRepeats: 0 })).every((r) => r.tally.fights === 0)).toBe(true);
+  });
+
+  it("B-1: Durchschnitt je Kostenstufe summiert alle Gegner mit genau dreifachen Kosten, aufgefüllte Gegner zählen nicht", () => {
+    const row = (cost: number, opponentCost: number, t: Tally) => ({
+      cardId: "x",
+      name: "X",
+      cost,
+      opponent: "y",
+      opponentName: "Y",
+      opponentCost,
+      tally: t,
+    });
+    const avg = averageByCost([row(1, 3, tally(10, 10)), row(1, 3, tally(10, 0)), row(2, 6, tally(4, 3)), row(3, 6, tally(10, 10))]);
+    expect(avg.map((a) => a.cost)).toEqual([1, 2]);
+    expect(winRate(avg[0]?.tally ?? tally(0, 0))).toBe(0.5);
+    expect(avg[0]?.tally.pairs).toBe(10);
+    expect(winRate(avg[1]?.tally ?? tally(0, 0))).toBe(0.75);
+  });
+
+  it("B-3: Tauschprobe ist deterministisch, verändert die übrigen Messungen nicht und erscheint in CSV, Zusammenfassung und Seed-Zusammenfassung", () => {
+    const a = runCalibration(data, options({ seed: 4, budgets: [6, 10] }));
+    const b = runCalibration(data, options({ seed: 4, budgets: [6, 10] }));
+    expect(swapsCsv(a)).toBe(swapsCsv(b));
+    const without = runCalibration(data, options({ seed: 4, budgets: [6, 10], swapRepeats: 0 }));
+    expect(cardsCsv(without)).toBe(cardsCsv(a));
+    expect(duelsCsv(without)).toBe(duelsCsv(a));
+    const lines = swapsCsv(a).trimEnd().split("\n");
+    expect(lines[0]).toBe(duelsCsv(a).split("\n")[0]);
+    expect(lines).toHaveLength(1 + a.swaps.length);
+    const summary = summarizeCalibration(a);
+    expect(summary).toContain("Tauschprobe: gleiche Begleitung");
+    expect(summary).toContain("| Zweikampf 1 Gold | 3 |");
+    expect(summary).toContain("| Tauschprobe 1 Gold | 3 |");
+    expect(summary).toContain("| Tauschprobe 2 Gold | 6 |");
+    const combined = runCalibrationSeeds(data, options({ budgets: [6, 10] }), [1, 2]);
+    const singles = [1, 2].map((seed) => runCalibration(data, options({ seed, budgets: [6, 10] })));
+    combined.swaps.forEach((row, i) => {
+      expect(row.tally.fights).toBe(singles.reduce((s, r) => s + (r.swaps[i]?.tally.fights ?? 0), 0));
+    });
+    expect(parseCalibrationArgs(["--swap-repeats", "7"], 5).swapRepeats).toBe(7);
+    expect(parseCalibrationArgs([], 5).swapRepeats).toBe(100);
+    expect(() => parseCalibrationArgs(["--swap-repeats", "-1"], 5)).toThrow();
   });
 });
