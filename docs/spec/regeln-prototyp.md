@@ -127,7 +127,7 @@ Vor Tick 1 werden alle Effekte „zu Kampfbeginn“ in aufsteigender Einheiten-I
 - Hat in der Mitte höchstens ein Spieler Einheiten, gewinnt dieser ohne Simulation; hat keiner Einheiten, gibt es keinen Halter.
 
 ### R-9.2 Einheitenwerte im Kampf
-Aus Kartendaten plus Sternfaktor (R-15.2): `attack`, `hp`, `range` (1 = Nahkampf), `breakthrough`, `armor`, `attackInterval` (Standard 10 Ticks), `moveInterval` (Standard 6 Ticks), `manaMax` (Standard 100, nur bei Einheiten mit Mana-Fähigkeit), `startMana` (0, plus Boni).
+Aus Kartendaten plus Sternfaktor (R-15.2): `attack`, `hp`, `range` (1 = Nahkampf), `breakthrough`, `armor`, `attackInterval` (Standard 10 Ticks), `moveInterval` (Standard 6 Ticks), `manaMax` (Standard 30 [TUNING], bis 2026-12-01: 100; nur bei Einheiten mit Mana-Fähigkeit), `startMana` (0, plus Boni).
 
 ### R-9.3 Tick-Ablauf
 Ein Kampf läuft höchstens **300 Ticks** [TUNING]. In jedem Tick werden die lebenden Einheiten in fester Reihenfolge abgearbeitet: zuerst Einheiten mit `firstStrike`, dann alle anderen; innerhalb dieser Gruppen nach aufsteigender Einheiten-ID. Für jede Einheit:

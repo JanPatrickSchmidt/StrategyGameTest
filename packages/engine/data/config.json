@@ -31,7 +31,7 @@
     "maxTicks": 300,
     "defaultAttackInterval": 10,
     "defaultMoveInterval": 6,
-    "defaultManaMax": 100,
+    "defaultManaMax": 30,
     "manaPerAttack": 10,
     "manaPerHitTaken": 5,
     "warriorTargetingBonus": 1,

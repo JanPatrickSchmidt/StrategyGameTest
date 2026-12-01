@@ -53,6 +53,14 @@ function dummy(id: number, team: number, pos: OffsetCoord, stats: Partial<UnitSt
   };
 }
 
+/** Schaden der ersten Mana-Fähigkeit einer Karte laut Daten (★1, P21: Regeltests ohne feste Kartenwerte). */
+function abilityDamage(cardId: string): number {
+  const card = data.cards.get(cardId);
+  const effect = card?.type === "unit" ? card.abilities?.[0]?.effects[0] : undefined;
+  if (effect?.op !== "damage" || typeof effect.amount !== "number") throw new Error(`${cardId}: Schaden als Zahl erwartet`);
+  return effect.amount;
+}
+
 function setup(inits: FighterInit[], firstSummonId?: number): { sim: CombatSim; fx: EffectHooks } {
   const fx = effectHooks(data);
   return { sim: createCombat(config, SIZE, inits, fx.hooks, firstSummonId), fx };
@@ -200,7 +208,7 @@ describe("Mana-Fähigkeiten (R-9.3 Schritt 3, R-9.5)", () => {
     expect(caster.mana).toBe(0);
   });
 
-  it("R-9.3: Waldläuferin trifft die 3 nächsten Gegner mit je 2 Schaden", () => {
+  it("R-9.3: Waldläuferin trifft die 3 nächsten Gegner mit dem Schaden aus den Daten", () => {
     const pos = at(2, 0);
     const foes = [at(2, 2), at(1, 3), at(3, 4), at(0, 5)];
     const { sim } = setup([unit(1, 0, "ranger", pos, { startMana: 100 }), ...foes.map((c, i) => dummy(10 + i, 1, c))]);
@@ -213,7 +221,7 @@ describe("Mana-Fähigkeiten (R-9.3 Schritt 3, R-9.5)", () => {
       .sort((a, b) => a - b);
     const hit = ofType(sim.events, "combat_damage").filter((e) => e.source === 1);
     expect(hit.map((e) => e.target)).toEqual(nearest);
-    expect(hit.every((e) => e.amount === 2)).toBe(true);
+    expect(hit.every((e) => e.amount === abilityDamage("ranger"))).toBe(true);
   });
 
   it("R-14.3: Mondpriesterin gibt dem Verbündeten mit den wenigsten Lebenspunkten 6 Schild", () => {
@@ -237,13 +245,14 @@ describe("Mana-Fähigkeiten (R-9.3 Schritt 3, R-9.5)", () => {
     expect(get(sim, 1).shield).toBe(8);
   });
 
-  it("R-9.3: Erzmagier trifft Ziel und dessen Nachbarn mit 6 Schaden", () => {
+  it("R-9.3: Erzmagier trifft Ziel und dessen Nachbarn mit dem Schaden aus den Daten", () => {
     const { sim } = setup([unit(1, 0, "archmage", at(2, 0), { startMana: 100 }), dummy(2, 1, at(2, 5)), dummy(3, 1, at(1, 5))]);
     stepCombat(sim);
     const hit = ofType(sim.events, "combat_damage").filter((e) => e.source === 1);
+    const amount = abilityDamage("archmage");
     expect(hit.map((e) => [e.target, e.amount])).toEqual([
-      [2, 6],
-      [3, 6],
+      [2, amount],
+      [3, amount],
     ]);
   });
 });

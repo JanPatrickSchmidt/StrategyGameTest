@@ -773,3 +773,65 @@ Bewertungen gesamt: ok 9 → 11, zu stark 10 → 9, zu schwach 9 → 9, unsicher
 - **B0c3c3b:** ★2 der 1- und 2-Gold-Karten weiter sicher zu stark: Totengräber 62,8 %, Taschendieb 60,2 %, Schildknappe 58,4 %, Goblin-Plänkler 63,6 %, Söldner 63,1 %. Die Tauschprobe 2 Gold liegt jetzt bei 56,2 %; wird ★2 der 2-Gold-Karten schwächer, sinkt sie wieder. Taschendieb ★1 ist zugleich zu schwach (42,8 %).
 - **B0c3c3c:** Seelenhirte ★2 (67,7 %), Klingentänzerin ★2 (64,4 %), Meisterdieb ★2 (Wirkung außerhalb des Kampfes) mit längerer Messung prüfen (je nur 300–530 Kämpfe).
 - **B0c4:** Lehrling ★1 ist jetzt „zu schwach“ (43,2 %). Wird der Funkenreiter stärker, steigt die Tauschprobe 2 Gold gegen den Erzmagier (jetzt schon 63,0 %).
+
+## F66: Mana-Regel `manaMax` 30 (umgesetzt am 2026-12-01)
+
+Jan hat F66 freigegeben („Alles ist zur Änderung freigegeben“). Ziel: Mana-Fähigkeiten sollen in den kurzen Frontkämpfen (Ø 23 Ticks) tatsächlich wirken.
+
+### Wie oft wirkt eine Fähigkeit? (2000 zufällige Kämpfe, Budget 6/10/15, Wirkungen je Einsatz der Karte)
+
+| `manaMax` | Lehrling | Waldläuferin | Donnerbüchse | Mondpriesterin | Erzmagier |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 100 (bisher) | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 |
+| 50 | 0.06 | 0.04 | 0.08 | 0.18 | 0.11 |
+| 40 | 0.11 | 0.08 | 0.15 | 0.46 | 0.23 |
+| **30** | **0.25** | **0.21** | **0.27** | **1.34** | **0.43** |
+| 20 | 0.51 | 0.45 | 0.60 | 2.03 | 0.74 |
+| 100, aber +25 je Angriff / +10 je Treffer | 0.07 | 0.04 | 0.06 | 0.27 | 0.14 |
+
+Mehr Mana je Angriff wirkt kaum, weil die meisten Einheiten nur 1–3-mal angreifen. Bei 20 werden die Magier zu stark (Erzmagier ★1 74 %, Donnerbüchse ★2 68 %, Waldläuferin ★2 73 %, Mondpriesterin ★1 64 %). **Gewählt: 30.**
+
+### Nachkalibrierung bei `manaMax` 30 (im Speicher, 5 Seeds × 3000 Paarungen, `--same-count`)
+
+| Variante | Erzmagier ★1 | Waldläuferin ★1 / ★2 | Tauschprobe 2 Gold |
+| --- | ---: | ---: | ---: |
+| nur `manaMax` 30 | 63.9 % | 55.1 / 65.5 % | 46.4 % |
+| + Erzmagier Schaden 4 | 61.2 % | 55.1 / 65.5 % | 48.2 % |
+| + Waldläuferin Schaden 1 | 61.5 % | 52.7 / 59.3 % | 48.2 % |
+| Erzmagier Leben 5, Waldläuferin 2 Ziele | 57.7 % | 54.6 / 64.0 % | 48.5 % |
+| Erzmagier Leben 5 / Schaden 4, Waldläuferin Schaden 1 | 55.3 % | 52.7 / 59.3 % | 50.2 % |
+| **Erzmagier Leben 5 / Schaden 3, Waldläuferin Schaden 1** | **53.4 %** | **52.7 / 59.4 %** | **51.8 %** |
+| Erzmagier Leben 4 / Schaden 5, Waldläuferin Schaden 1 | 43.6 % | 52.9 / 59.4 % | 53.8 % |
+
+### Messung nach der Änderung
+
+`npm run calibrate -- --battles 3000 --budget 6,10,15 --same-count --seeds 1-5`
+
+| Karte | ★ | Vorher (B0c3c3a) | Nachher | 95-%-Bereich | Bewertung |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Lehrling | 1 | 43.2 % | 46.6 % | 45.1–48.2 % | ok |
+| Lehrling | 2 | 52.4 % | 58.2 % | 56.1–60.4 % | zu stark |
+| Waldläuferin | 1 | 53.1 % | 52.7 % | 50.5–54.9 % | ok |
+| Waldläuferin | 2 | 57.8 % | 59.4 % | 55.9–62.9 % | zu stark |
+| Donnerbüchse | 1 | 50.2 % | 54.5 % | 52.2–56.8 % | unsicher |
+| Donnerbüchse | 2 | 50.0 % | 59.6 % | 53.4–65.4 % | unsicher |
+| Mondpriesterin | 1 | 37.6 % | 54.5 % | 52.1–56.9 % | unsicher |
+| Mondpriesterin | 2 | 17.1 % | 17.1 % | 12.1–23.6 % | zu schwach |
+| Erzmagier | 1 | 51.8 % | 53.4 % | 50.7–56.0 % | unsicher |
+| Totengräber | 2 | 62.8 % | 61.5 % | 59.4–63.6 % | zu stark |
+| Schildknappe | 2 | 58.4 % | 55.7 % | 53.5–57.9 % | unsicher |
+| Goblin-Plänkler | 2 | 63.6 % | 60.9 % | 58.3–63.4 % | zu stark |
+| Söldner | 2 | 63.1 % | 60.3 % | 57.8–62.8 % | zu stark |
+
+| Ø ★2 gegen ★1 mit dreifachen Kosten | Vorher | Nachher | 95-%-Bereich | Bewertung |
+| --- | ---: | ---: | ---: | --- |
+| Zweikampf 1 Gold | 86.9 % | 90.9 % | 90.1–91.7 % | zu stark (zählt nicht, F65) |
+| Zweikampf 2 Gold | 59.4 % | 59.4 % | 56.6–62.1 % | ok |
+| Tauschprobe 1 Gold | 59.4 % | 61.1 % | 60.2–61.9 % | ok |
+| Tauschprobe 2 Gold | 56.2 % | 51.8 % | 50.0–53.6 % | ok |
+
+Bewertungen gesamt: ok 9, unsicher 21, zu stark 10, zu schwach 6, zu wenig Daten 2 (vorher 11 / 17 / 9 / 9). Weniger „ok“, weil mehrere Karten mit Mana-Fähigkeit jetzt knapp über 55 % liegen (Donnerbüchse, Mondpriesterin, Erzmagier „unsicher“) und Lehrling ★2 auf „zu stark“ steigt.
+
+Mondpriesterin ★2 bleibt bei 17 % mit nur 328 Kämpfen: Bei Budget 15 steht sie als einzige ★2 (15 Gold) allein gegen bis zu 5 Einheiten; ihr Schild hilft dann niemandem. Das gehört zu B0c4/B0c5.
+
+**Partien** (`npm run sim -- --games 300 --seed 1`, GreedyBot): Siegquote je Anführer vorher/nachher Brann 38,0/29,7 %, Ilyra 17,0/20,3 %, Morgra 43,0/45,0 %, Vex 2,0/5,3 %; Runden im Schnitt 9,8 → 9,6. Die Anführer-Fähigkeiten (Schildstoß, Arkanbolzen, Rückenstich, Lebensband) wirken jetzt ebenfalls öfter; Anführer-Balancing folgt mit B1.

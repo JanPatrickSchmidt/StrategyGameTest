@@ -78,7 +78,10 @@ describe("C2b Einheiten-Figuren", () => {
     let reserveSeen = 0;
     let rangedSeen = 0;
     let meleeSeen = 0;
-    for (const seed of [2, 5, 9]) {
+    // Mindestens die Seeds 2, 5, 9; weitere, bis Nah-, Fernkampf- und Reserve-Figuren vorkamen (P21: unabhängig von Kartenwerten).
+    const seeds = [2, 5, 9, ...Array.from({ length: 30 }, (_, i) => 10 + i)];
+    for (const seed of seeds) {
+      if (seed > 9 && meleeSeen > 0 && rangedSeen > 0 && reserveSeen > 0) break;
       for (const view of viewsOfGame(seed)) {
         const layout = layoutFor(view);
         const figures = unitFigures(data, view, layout);

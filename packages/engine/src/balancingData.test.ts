@@ -61,9 +61,20 @@ describe("B-3: Kartenwerte nach der Kampf-Kalibrierung", () => {
     expect(statsOf("soul_shepherd")).toEqual({ attack: 3, hp: 6, breakthrough: 1 });
   });
 
-  it("B-3: B0c3c3a – Erzmagier Leben 6, Donnerbüchse Leben 3 (★1 sicher zu stark)", () => {
+  it("B-3: B0c3c3a – Donnerbüchse Leben 3 (★1 sicher zu stark)", () => {
     // B0c3b: Donnerbüchse Leben 5 → 4; B0c3c3a: Erzmagier Leben 8 → 6, Donnerbüchse Leben 4 → 3.
-    expect(statsOf("archmage")).toEqual({ attack: 3, hp: 6, breakthrough: 1 });
     expect(statsOf("thunder_gun")).toEqual({ attack: 3, hp: 3, breakthrough: 1 });
+  });
+
+  it("F66: manaMax 30, Erzmagier Leben 5 und Zauberschaden 3, Waldläuferin Zauberschaden 1 (Mana-Fähigkeiten wirken)", () => {
+    // F66 (Jan, 2026-12-01): Standard-manaMax 100 → 30; danach Erzmagier Leben 6 → 5, Schaden 6 → 3; Waldläuferin Schaden 2 → 1.
+    expect(data.config.combat.defaultManaMax).toBe(30);
+    expect(statsOf("archmage")).toEqual({ attack: 3, hp: 5, breakthrough: 1 });
+    const damageOf = (id: string): unknown => {
+      const card = data.cards.get(id);
+      return card?.type === "unit" ? card.abilities?.[0]?.effects[0] : undefined;
+    };
+    expect(damageOf("archmage")).toMatchObject({ op: "damage", amount: 3 });
+    expect(damageOf("ranger")).toMatchObject({ op: "damage", amount: 1 });
   });
 });
