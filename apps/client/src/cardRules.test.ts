@@ -56,7 +56,7 @@ describe("C5b2 Kartentexte aus den Effekt-Bausteinen", () => {
     expect(lines("Lehrling")).toContain("Bei vollem Mana: 1 Schaden am aktuellen Ziel.");
     expect(lines("Kesselflicker")).toContain("Zu Kampfbeginn: beschwört Goblin (1/1) auf ein freies Nachbarfeld.");
     expect(lines("Waldläuferin")).toContain("Bei vollem Mana: 1 Schaden an den 3 nächsten Gegnern.");
-    expect(lines("Mondpriesterin")).toContain("Bei vollem Mana: Schild 6 beim schwächsten Verbündeten (wenigste Leben).");
+    expect(lines("Mondpriesterin")).toContain("Bei vollem Mana: Schild 3 beim schwächsten Verbündeten (wenigste Leben).");
     expect(lines("Champion der Arena")).toContain("Wenn sie eine gegnerische Einheit besiegt: +1 Angriff dauerhaft für sich selbst.");
     expect(lines("Totengräber")).toContain("Wenn eine verbündete Einheit in derselben Arena stirbt: +10 Mana bei allen Verbündeten.");
   });

@@ -1003,3 +1003,67 @@ Bewertungen gesamt (12 000 Paarungen): ok 15 → 15, unsicher 13 → 15, zu star
 - **B0c4:** Mondpriesterin ★2 (15,6 %) ist der Hebel für Seelenhirte ★2 und Meisterdieb ★2; danach beide neu prüfen. Mondpriesterin ★1 liegt knapp über 55 % – eine Änderung sollte ★2 stärker treffen als ★1 (z. B. Fähigkeitszahl statt Leben).
 - Erzmagier ★1 (56,0 %) und Donnerbüchse ★1 (55,9 %) stehen knapp über dem Ziel, aber im unsicheren Bereich; nach B0c4 erneut ansehen.
 - Für ★2 der 4- und 5-Gold-Karten künftig den direkten Vergleich (Kreuztabelle oben) mit heranziehen; die Armee-Quote allein ist dort eine Rangfolge in einer kleinen Gruppe.
+
+## B0c4a: Mondpriesterin (umgesetzt am 2026-12-01)
+
+**Ergebnis in einem Satz:** Mit Leben 6 → 7 und Schild 6 → 3 liegt die Mondpriesterin ★1 im Ziel (56,5 → 53,6 %) und ★2 nicht mehr zu schwach (15,6 → 54,3 %); unter den 5-Gold-★2 entsteht dadurch aber ein Kreis (Mondpriesterin schlägt Seelenhirte, Meisterdieb schlägt Mondpriesterin), sodass jetzt der Seelenhirte ★2 als zu schwach gilt (30,8 %).
+
+**Änderung** (`packages/engine/data/cards.json`, beide innerhalb ±50 % der Startwerte): Mondpriesterin Leben 6 → **7** (Startwert 6, +17 %), Schild 6 → **3** (Startwert 6, −50 %, damit an der Grenze).
+
+### Warum ★2 so schwach war
+
+★2 einer 5-Gold-Karte kostet 15 Gold und steht mit `--same-count` immer allein gegen eine andere teure ★2. Diese Zweikämpfe gehen fast immer gleich aus (0 oder 100 %): Mondpriesterin ★2 (4 Angriff, 12 Leben) stirbt gegen Seelenhirte ★2 (6 Angriff) und Meisterdieb ★2 (8 Angriff) nach zwei Treffern, bevor ihr Mana voll ist; ihr Schild wirkt im Zweikampf also nie. Ein größerer Schild hilft deshalb nicht (Schild 9: ★2 unverändert 15,6 %, ★1 64,3 %). Was hilft, ist ein dritter überlebter Treffer (Leben 7 → 14 als ★2) oder ein schnellerer Sieg (Angriff 3).
+
+### Varianten (im Speicher, 5 Seeds × 12 000 Paarungen, `--same-count`)
+
+| Variante | ★1 | ★2 | Seelenhirte ★2 | Meisterdieb ★2 | Bemerkung |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Stand B0c3c3c (2/6, Schild 6) | 56.5 % | 15.6 % | 68.9 % | 64.5 % | – |
+| Leben 8 | 70.5 % | 54.3 % | 30.8 % | 64.5 % | ★1 viel zu stark |
+| Schild 9 | 64.3 % | 15.6 % | 68.9 % | 64.5 % | wirkt bei ★2 nicht |
+| Angriff 3 | 71.0 % | 48.8 % | 50.1 % | 48.9 % | 5-Gold-★2 ausgeglichen, ★1 viel zu stark |
+| Angriff 3, Schild 3 | 64.6 % | 48.8 % | 50.1 % | 48.9 % | ★1 zu stark |
+| Angriff 3, Leben 5 | 63.9 % | 33.2 % | 50.1 % | 48.9 % | ★2 verliert gegen Kopfgeldjäger |
+| Angriff 3, Leben 4 | 50.5 % | 19.2 % | 50.1 % | 64.5 % | ★2 zu schwach |
+| Angriff 1, Leben 9 | 53.4 % | 38.7 % | 30.8 % | 64.5 % | – |
+| Leben 7, Schild 5 | 61.9 % | 54.3 % | 30.8 % | 64.5 % | – |
+| Leben 7, Schild 4 | 58.4 % | 54.3 % | 30.8 % | 64.5 % | – |
+| **Leben 7, Schild 3** | **53.6 %** | **54.3 %** | 30.8 % | 64.5 % | **gewählt** |
+| Leben 8, Schild 3 | 58.4 % | 54.3 % | 30.8 % | 64.5 % | – |
+| Leben 9, Schild 3 | 63.2 % | 54.3 % | 30.8 % | 64.5 % | – |
+| Mana-Maximum 20 (nur Mondpriesterin) | 70.9 % | 15.6 % | 68.9 % | 64.5 % | wirkt bei ★2 nicht |
+| Angriff 3, Schild 3, Mana-Maximum 45 | 59.5 % | 48.8 % | 50.1 % | 48.9 % | ★1 zu stark; eigenes Mana-Maximum je Karte wäre ein neuer Kartenwert, nicht verwendet |
+
+Nur mit Angriff 3 werden die vier 5-Gold-★2 untereinander ausgeglichen (jede Paarung 47–52 %), weil dann alle einander in zwei Treffern besiegen und die Aufstellung entscheidet. Angriff 3 macht die Mondpriesterin ★1 in Armeen aber mit jedem erlaubten Ausgleich zu stark (mindestens 63,9 %, ohne neues Mana-Maximum je Karte). Gewählt ist deshalb die Variante, die beide Sternstufen der Mondpriesterin ins Ziel bringt; ★1 ist im Spiel deutlich häufiger als eine ★2 für 15 Gold.
+
+### Direkter Vergleich 5 Gold nach der Änderung (★2 allein gegen ★2 allein, je 400 Paarungen mit beiden Seiten; Zeile gegen Spalte)
+
+| 5 Gold | Kopfgeldjäger | Meisterdieb | Mondpriesterin | Seelenhirte |
+| --- | ---: | ---: | ---: | ---: |
+| Kopfgeldjäger | – | 51.9 | 49.6 | 51.1 |
+| Meisterdieb | 51.2 | – | 100.0 | 48.0 |
+| Mondpriesterin | 46.9 | 0.0 | – | 100.0 |
+| Seelenhirte | 50.7 | 46.6 | 0.0 | – |
+
+Vorher schlugen Meisterdieb und Seelenhirte die Mondpriesterin immer; jetzt schlägt die Mondpriesterin den Seelenhirten immer. Meisterdieb ★2 bleibt aus demselben Grund wie vorher bei 64,5 %, der Seelenhirte ★2 fällt auf 30,8 %. Das ist dieselbe Messeigenart wie in B0c3c3c: Für ★2 der 5-Gold-Karten misst die Armee-Quote nur Zweikämpfe mit festem Ausgang.
+
+### Messung nach der Änderung (5 Seeds × 12 000 Paarungen, `--same-count`)
+
+| Karte | ★ | Vorher | Nachher | 95-%-Bereich | Bewertung |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Mondpriesterin | 1 | 56.5 % | 53.6 % | 52.4–54.8 % | ok |
+| Mondpriesterin | 2 | 15.6 % | 54.3 % | 50.5–58.1 % | unsicher |
+| Seelenhirte | 2 | 68.9 % | 30.8 % | 27.4–34.3 % | zu schwach (Messeigenart, siehe oben) |
+| Meisterdieb | 2 | 64.5 % | 64.5 % | 60.6–68.2 % | zu stark (Messeigenart, siehe oben) |
+| Kopfgeldjäger | 2 | 52.2 % | 52.2 % | 48.3–56.0 % | unsicher |
+| Seelenhirte | 1 | 55.1 % | 55.3 % | 54.1–56.5 % | unsicher |
+| Meisterdieb | 1 | 55.5 % | 55.6 % | 54.4–56.8 % | unsicher |
+
+Tauschprobe 1/2 Gold 56,0/50,7 % (unverändert). Bewertungen gesamt: ok 15 → 16, unsicher 15 → 16, zu stark 8 → 6, zu schwach 8 → 8, zu wenig Daten 2.
+
+**Partien** (`npm run sim -- --games 300 --seed 1`): unverändert (Brann 32,7 %, Ilyra 19,7 %, Morgra 44,7 %, Vex 3,0 %; Runden im Schnitt 9,5) – die GreedyBots kaufen die Mondpriesterin in diesen Partien kaum.
+
+**Für die nächsten Schritte:**
+
+- **B0c4b:** ★2 der 5-Gold-Karten (Seelenhirte ★2 30,8 %, Meisterdieb ★2 64,5 %) nicht über Kartenwerte, sondern über die Messung angehen: ein zusätzliches Budget (z. B. 18 oder 20 Gold), damit eine 15-Gold-★2 Begleitung hat und nicht nur Zweikämpfe mit festem Ausgang zählen; dann neu bewerten.
+- **B0c4c/B0c4d:** übrige zu schwache Karten: Funkenreiter ★1 (41 %), Totengräber ★1 (44 %), Kesselflicker ★2 (34 %), Runenschmied ★2 (41 %), Ahnenpfahl ★2 (7 %). Taschendieb gilt seit B0c3c3b nicht mehr als zu schwach.

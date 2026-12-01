@@ -22,6 +22,7 @@ const startValues: Record<string, { attack: number; hp: number; breakthrough: nu
   bounty_hunter: { attack: 5, hp: 5, breakthrough: 4 },
   soul_shepherd: { attack: 3, hp: 7, breakthrough: 1 },
   archmage: { attack: 3, hp: 8, breakthrough: 1 },
+  moon_priestess: { attack: 2, hp: 6, breakthrough: 0 },
 };
 
 function statsOf(id: string): { attack: number; hp: number; breakthrough: number } {
@@ -100,9 +101,20 @@ describe("B-3: Kartenwerte nach der Kampf-Kalibrierung", () => {
     });
   });
 
+  it("B-3: B0c4a – Mondpriesterin Leben 7, Schild 3 (★2 zu schwach, ★1 knapp zu stark)", () => {
+    // B0c4a: Mondpriesterin Leben 6 → 7 (★2 überlebt zwei Treffer des Seelenhirten ★2), Schild 6 → 3 (gleicht ★1 aus).
+    expect(statsOf("moon_priestess")).toEqual({ attack: 2, hp: 7, breakthrough: 0 });
+    const priestess = data.cards.get("moon_priestess");
+    expect(priestess?.type === "unit" ? priestess.abilities?.[0]?.effects[0] : undefined).toMatchObject({
+      op: "shield",
+      amount: 3,
+      target: "weakestAlly",
+    });
+  });
+
   it("B-3: geänderte Fähigkeitszahlen bleiben innerhalb ±50 % der Startwerte", () => {
-    // Startwerte des Mini-Sets: Lehrling 2, Waldläuferin 2, Erzmagier 6, Donnerbüchse 3 Zauberschaden.
-    const startAmounts: Record<string, number> = { apprentice: 2, ranger: 2, archmage: 6, thunder_gun: 3 };
+    // Startwerte des Mini-Sets: Lehrling 2, Waldläuferin 2, Erzmagier 6, Donnerbüchse 3 Zauberschaden, Mondpriesterin 6 Schild.
+    const startAmounts: Record<string, number> = { apprentice: 2, ranger: 2, archmage: 6, thunder_gun: 3, moon_priestess: 6 };
     for (const [id, start] of Object.entries(startAmounts)) {
       const card = data.cards.get(id);
       const effect = card?.type === "unit" ? card.abilities?.[0]?.effects[0] : undefined;

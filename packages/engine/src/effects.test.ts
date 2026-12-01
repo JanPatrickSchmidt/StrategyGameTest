@@ -24,19 +24,19 @@ import { withAbilityAmount, withUnitStats } from "./testData";
 /** Feste Testwerte für Karten, deren Zahlen die Tests nachrechnen, unabhängig vom Balancing (P21). */
 // Lehrling-Schaden fest 2 (B0c3c3b: Kartenwert jetzt 1), damit die Regeltests unten Schild und Panzer zeigen.
 // Donnerbüchse-Schaden fest 3 (B0c3c3c: Kartenwert jetzt 2).
-const data = withAbilityAmount(
-  withAbilityAmount(
-    withUnitStats(loadGameData(), {
-      ancestor_pole: { attack: 0 },
-      goblin_skirmisher: { attack: 2 },
-      thunder_gun: { attack: 3 },
-      ranger: { attack: 3 },
-    }),
-    "apprentice",
-    2,
-  ),
-  "thunder_gun",
-  3,
+// Mondpriesterin-Schild fest 6 (B0c4a: Kartenwert jetzt 3).
+const data = [
+  ["apprentice", 2],
+  ["thunder_gun", 3],
+  ["moon_priestess", 6],
+].reduce(
+  (d, [id, amount]) => withAbilityAmount(d, id as string, amount as number),
+  withUnitStats(loadGameData(), {
+    ancestor_pole: { attack: 0 },
+    goblin_skirmisher: { attack: 2 },
+    thunder_gun: { attack: 3 },
+    ranger: { attack: 3 },
+  }),
 );
 const config = data.config;
 const SIZE = frontArenaSize(config.arenas.frontZone);

@@ -56,8 +56,8 @@
       "stats": { "attack": 3, "hp": 3, "breakthrough": 3, "range": 1 },
       "keywords": ["firstStrike"] },
     { "id": "moon_priestess", "name": "Mondpriesterin", "type": "unit", "cost": 5, "race": "elf", "class": "shaman", "pool": "kingdom",
-      "stats": { "attack": 2, "hp": 6, "breakthrough": 0, "range": 2 },
-      "abilities": [{ "trigger": "onManaFull", "effects": [{ "op": "shield", "amount": 6, "target": "weakestAlly" }] }] },
+      "stats": { "attack": 2, "hp": 7, "breakthrough": 0, "range": 2 },
+      "abilities": [{ "trigger": "onManaFull", "effects": [{ "op": "shield", "amount": 3, "target": "weakestAlly" }] }] },
     {
       "id": "fireball", "name": "Feuerball", "type": "spell", "slot": "pre", "tempo": 2, "cost": 4, "pool": "kingdom",
       "target": { "kind": "hex", "arenas": "participating" },
