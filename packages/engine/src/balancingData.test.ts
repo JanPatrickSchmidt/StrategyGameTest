@@ -56,8 +56,8 @@ describe("B-3: Kartenwerte nach der Kampf-Kalibrierung", () => {
 
   it("B-3: B0c3b – Lehrling, Waldläuferin, Klingentänzerin, Donnerbüchse, Kopfgeldjäger, Seelenhirte schwächer (V5)", () => {
     expect(statsOf("apprentice")).toEqual({ attack: 1, hp: 2, breakthrough: 0 });
-    // Waldläuferin seit B0c3c3b 2/3 (siehe unten).
-    expect(statsOf("blade_dancer")).toEqual({ attack: 3, hp: 4, breakthrough: 3 });
+    // Waldläuferin seit B0c3c3b 2/3, Klingentänzerin seit B0c3c3c Leben 3 (siehe unten).
+    expect(statsOf("blade_dancer").attack).toBe(3);
     expect(statsOf("thunder_gun").attack).toBe(3);
     expect(statsOf("bounty_hunter")).toEqual({ attack: 5, hp: 4, breakthrough: 4 });
     expect(statsOf("soul_shepherd")).toEqual({ attack: 3, hp: 6, breakthrough: 1 });
@@ -89,9 +89,20 @@ describe("B-3: Kartenwerte nach der Kampf-Kalibrierung", () => {
     expect(apprentice?.type === "unit" ? apprentice.abilities?.[0]?.effects[0] : undefined).toMatchObject({ op: "damage", amount: 1 });
   });
 
+  it("B-3: B0c3c3c – Klingentänzerin Leben 3, Donnerbüchse Zauberschaden 2 (★1 sicher zu stark)", () => {
+    // B0c3b: Klingentänzerin Angriff 4 → 3; B0c3c3c: Klingentänzerin Leben 4 → 3, Donnerbüchse Zauberschaden 3 → 2.
+    expect(statsOf("blade_dancer")).toEqual({ attack: 3, hp: 3, breakthrough: 3 });
+    const thunderGun = data.cards.get("thunder_gun");
+    expect(thunderGun?.type === "unit" ? thunderGun.abilities?.[0]?.effects[0] : undefined).toMatchObject({
+      op: "damage",
+      amount: 2,
+      target: "currentTargetAndNeighbors",
+    });
+  });
+
   it("B-3: geänderte Fähigkeitszahlen bleiben innerhalb ±50 % der Startwerte", () => {
-    // Startwerte des Mini-Sets: Lehrling 2, Waldläuferin 2, Erzmagier 6 Zauberschaden.
-    const startAmounts: Record<string, number> = { apprentice: 2, ranger: 2, archmage: 6 };
+    // Startwerte des Mini-Sets: Lehrling 2, Waldläuferin 2, Erzmagier 6, Donnerbüchse 3 Zauberschaden.
+    const startAmounts: Record<string, number> = { apprentice: 2, ranger: 2, archmage: 6, thunder_gun: 3 };
     for (const [id, start] of Object.entries(startAmounts)) {
       const card = data.cards.get(id);
       const effect = card?.type === "unit" ? card.abilities?.[0]?.effects[0] : undefined;

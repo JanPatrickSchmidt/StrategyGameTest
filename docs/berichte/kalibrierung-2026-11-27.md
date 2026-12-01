@@ -916,3 +916,90 @@ Bewertungen gesamt: ok 9 → 11, unsicher 21 → 22, zu stark 10 → 7, zu schwa
 - **B0c3c3c:** zusätzlich Klingentänzerin ★1 (57,5 %, jetzt sicher zu stark; steigt, wenn billige Karten schwächer werden) und Donnerbüchse ★1 (57,1 %) prüfen.
 - **B0c4:** Totengräber ★1 (44,6 %) und Taschendieb ★1 (45,8 %) liegen am unteren Rand; Funkenreiter ★1 40,7 % (zu schwach). Ein stärkerer Funkenreiter hebt die Tauschprobe 2 Gold.
 - **F67:** Goblin-Plänkler/Söldner ★2 bis zur Antwort als begründete Ausnahme für B0c5 vormerken.
+
+## B0c3c3c: ★2 mit wenigen Kämpfen, Klingentänzerin und Donnerbüchse (umgesetzt am 2026-12-01)
+
+**Ergebnis in einem Satz:** Die lange Messung bestätigt Klingentänzerin (★1 und ★2) und Donnerbüchse ★1 als zu stark; mit Klingentänzerin Leben 4 → 3 und Donnerbüchse Zauberschaden 3 → 2 sind beide nicht mehr „sicher zu stark“. Seelenhirte ★2 und Meisterdieb ★2 bleiben unverändert, weil ihr Wert allein aus Siegen gegen die zu schwache Mondpriesterin ★2 kommt.
+
+**Änderung** (`packages/engine/data/cards.json`, beide innerhalb ±50 % der Startwerte): Klingentänzerin Leben 4 → **3** (Startwert 4, −25 %), Donnerbüchse Zauberschaden 3 → **2** (Startwert 3, −33 %).
+
+### Lange Messung vor der Änderung
+
+`npm run calibrate -- --battles 12000 --budget 6,10,15 --same-count --seeds 1-5` (60 000 Paarungen, etwa 40 Sekunden). Die Bereiche sind etwa halb so breit wie bei 3000 Paarungen; die Werte bestätigen die kurze Messung:
+
+| Karte | ★ | 3000 Paarungen | 12 000 Paarungen | 95-%-Bereich | Bewertung |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Seelenhirte | 2 | 67.7 % | 68.9 % | 65.4–72.3 % | zu stark |
+| Klingentänzerin | 2 | 65.0 % | 68.5 % | 65.7–71.2 % | zu stark |
+| Meisterdieb | 2 | 63.4 % | 64.5 % | 60.6–68.2 % | zu stark |
+| Klingentänzerin | 1 | 57.5 % | 56.7 % | 55.6–57.9 % | zu stark |
+| Donnerbüchse | 1 | 57.1 % | 57.4 % | 56.3–58.5 % | zu stark |
+| Donnerbüchse | 2 | – | 58.5 % | 55.6–61.5 % | zu stark |
+
+Nebenbefund: Mit dem engeren Bereich gelten Rekrut ★2 (56,8 %) und Lehrling ★2 (56,1–56,3 %) knapp als „zu stark“; ihre Tauschprobe liegt im Ziel (F67, B-1 gegen B-3).
+
+### Warum ★2 der 4- und 5-Gold-Karten anders zu lesen ist
+
+★2 einer 5-Gold-Karte kostet 15 Gold und steht mit `--same-count` allein; Gegner ist immer eine andere 5-Gold-★2. ★2 einer 4-Gold-Karte (12 Gold) trifft fast nur auf andere teure ★2. Die Quote ist also vor allem eine Rangfolge innerhalb dieser kleinen Gruppe. Direkter Vergleich (★2 allein gegen ★2 allein, zufällige Felder, je 400 Paarungen mit beiden Seiten; Zeile gegen Spalte):
+
+| 5 Gold | Kopfgeldjäger | Meisterdieb | Mondpriesterin | Seelenhirte | Ø |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Kopfgeldjäger | – | 51.6 | 51.1 | 47.4 | 50.0 |
+| Meisterdieb | 50.4 | – | 100.0 | 51.1 | 67.2 |
+| Mondpriesterin | 52.3 | 0.0 | – | 0.0 | 17.4 |
+| Seelenhirte | 51.4 | 52.3 | 100.0 | – | 67.9 |
+
+Kopfgeldjäger, Meisterdieb und Seelenhirte sind untereinander ausgeglichen (47–52 %). Meisterdieb und Seelenhirte schlagen die Mondpriesterin ★2 immer, der Kopfgeldjäger nur zur Hälfte – daher 64–69 % gegen 52 %. Ohne Mondpriesterin lägen beide bei rund 51 %. Eine Abschwächung würde sie nur hinter den Kopfgeldjäger schieben (wie in B0c3b gesehen). **Hebel ist Mondpriesterin ★2 (15,6 %, B0c4)**; danach neu prüfen.
+
+| 4 Gold | Ahnenpfahl | Klingentänzerin | Fluchweber | Runenschmied | Donnerbüchse | Ø |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Ahnenpfahl | – | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 |
+| Klingentänzerin | 100.0 | – | 100.0 | 100.0 | 100.0 | 100.0 |
+| Fluchweber | 100.0 | 0.0 | – | 97.5 | 47.9 | 61.3 |
+| Runenschmied | 100.0 | 0.0 | 2.0 | – | 2.9 | 26.2 |
+| Donnerbüchse | 100.0 | 0.0 | 51.5 | 97.6 | – | 62.3 |
+
+Allein gegen allein gewinnt die Klingentänzerin ★2 dank Erstschlag immer, auch mit Leben 3 (6 Leben als ★2). In Armeen mit Begleitung fällt das weniger ins Gewicht; dort zählt die Abschwächung (siehe unten).
+
+### Varianten (im Speicher, 5 Seeds × 12 000 Paarungen, `--same-count`; ★1 / ★2)
+
+| Variante | Klingentänzerin | Donnerbüchse | Bemerkung |
+| --- | ---: | ---: | --- |
+| Stand B0c3c3b | 56.7 / 68.5 % | 57.4 / 58.5 % | – |
+| Klingentänzerin Leben 3 | 48.8 / 56.1 % | 57.9 / 61.2 % | gewählt |
+| Klingentänzerin Angriff 2 | 40.6 / 35.3 % | 58.8 / 62.6 % | zu schwach |
+| Donnerbüchse Angriff 2 | 56.7 / 68.6 % | 45.3 / 40.1 % | ★2 zu schwach |
+| Donnerbüchse Zauberschaden 2 | 56.7 / 68.5 % | 55.5 / 54.6 % | gewählt (Leben 3 ist schon die Untergrenze) |
+| **beide gewählten** | 48.8 / 56.2 % | 55.9 / 57.2 % | – |
+
+Seit F66 (`manaMax` 30) ist der Zauberschaden ein wirksamer Hebel; in B0c3c3a war er es noch nicht.
+
+### Messung nach der Änderung (5 Seeds × 12 000 Paarungen, `--same-count`)
+
+| Karte | ★ | Vorher | Nachher | 95-%-Bereich | Bewertung |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Klingentänzerin | 1 | 56.7 % | 48.8 % | 47.7–50.0 % | ok |
+| Klingentänzerin | 2 | 68.5 % | 56.2 % | 53.2–59.1 % | unsicher |
+| Donnerbüchse | 1 | 57.4 % | 55.9 % | 54.7–57.0 % | unsicher |
+| Donnerbüchse | 2 | 58.5 % | 57.2 % | 54.3–60.2 % | unsicher |
+| Seelenhirte | 2 | 68.9 % | 68.9 % | 65.4–72.3 % | zu stark (Messeffekt, siehe oben) |
+| Meisterdieb | 2 | 64.5 % | 64.5 % | 60.6–68.2 % | zu stark (Messeffekt, siehe oben) |
+| Mondpriesterin | 1 | 55.9 % | 56.5 % | 55.3–57.7 % | zu stark (knapp, neu) |
+| Erzmagier | 1 | 54.7 % | 56.0 % | 54.6–57.2 % | unsicher |
+| Seelenhirte | 1 | 53.5 % | 55.1 % | 53.9–56.3 % | unsicher |
+| Bannerträger | 1 | 67.5 % | 68.3 % | 67.3–69.3 % | zu stark (F64) |
+
+| Ø ★2 gegen ★1 mit dreifachen Kosten | Vorher | Nachher | Bewertung |
+| --- | ---: | ---: | --- |
+| Tauschprobe 1 Gold | 56.2 % | 56.1 % | ok |
+| Tauschprobe 2 Gold | 50.8 % | 50.7 % | unsicher |
+
+Bewertungen gesamt (12 000 Paarungen): ok 15 → 15, unsicher 13 → 15, zu stark 10 → 8, zu schwach 8 → 8, zu wenig Daten 2.
+
+**Partien** (`npm run sim -- --games 300 --seed 1`): Brann 32,7 → 32,7 %, Ilyra 20,3 → 19,7 %, Morgra 44,0 → 44,7 %, Vex 3,0 → 3,0 %; Runden im Schnitt 9,5.
+
+**Für die nächsten Schritte:**
+
+- **B0c4:** Mondpriesterin ★2 (15,6 %) ist der Hebel für Seelenhirte ★2 und Meisterdieb ★2; danach beide neu prüfen. Mondpriesterin ★1 liegt knapp über 55 % – eine Änderung sollte ★2 stärker treffen als ★1 (z. B. Fähigkeitszahl statt Leben).
+- Erzmagier ★1 (56,0 %) und Donnerbüchse ★1 (55,9 %) stehen knapp über dem Ziel, aber im unsicheren Bereich; nach B0c4 erneut ansehen.
+- Für ★2 der 4- und 5-Gold-Karten künftig den direkten Vergleich (Kreuztabelle oben) mit heranziehen; die Armee-Quote allein ist dort eine Rangfolge in einer kleinen Gruppe.
