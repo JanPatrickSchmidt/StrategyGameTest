@@ -835,3 +835,84 @@ Bewertungen gesamt: ok 9, unsicher 21, zu stark 10, zu schwach 6, zu wenig Daten
 Mondpriesterin ★2 bleibt bei 17 % mit nur 328 Kämpfen: Bei Budget 15 steht sie als einzige ★2 (15 Gold) allein gegen bis zu 5 Einheiten; ihr Schild hilft dann niemandem. Das gehört zu B0c4/B0c5.
 
 **Partien** (`npm run sim -- --games 300 --seed 1`, GreedyBot): Siegquote je Anführer vorher/nachher Brann 38,0/29,7 %, Ilyra 17,0/20,3 %, Morgra 43,0/45,0 %, Vex 2,0/5,3 %; Runden im Schnitt 9,8 → 9,6. Die Anführer-Fähigkeiten (Schildstoß, Arkanbolzen, Rückenstich, Lebensband) wirken jetzt ebenfalls öfter; Anführer-Balancing folgt mit B1.
+
+## B0c3c3b: ★2 der 1-Gold-Karten und Waldläuferin (umgesetzt am 2026-12-01)
+
+**Ergebnis in einem Satz:** Totengräber, Taschendieb, Lehrling und Waldläuferin sind als ★2 nicht mehr „sicher zu stark“, ohne dass ihre ★1 aus dem Ziel fallen; Goblin-Plänkler und Söldner bleiben unverändert, weil jede Abschwächung ihrer ★2 die Tauschprobe (B-1) unter 50 % drückt (Frage **F67**).
+
+**Änderung** (`packages/engine/data/cards.json`, alle innerhalb ±50 % der Startwerte): Taschendieb 2/2 → **1/3**, Totengräber Leben 3 → **2**, Lehrling Zauberschaden 2 → **1**, Waldläuferin Angriff 3 → **2** und Leben 2 → **3** (Startwert).
+
+### Warum ★2 billiger Karten schwer zu treffen ist
+
+★2 verdoppelt Angriff, Leben und Fähigkeitsschaden (R-15.2, Faktor 2,0). Bei gleichem Verhältnis Angriff/Leben liegt ★2 deshalb immer etwa gleich weit über ★1 (bei 1-Gold-Karten 10–16 Punkte). Hebel, die ★2 stärker treffen als ★1, gibt es nur über die Aufteilung von Angriff und Leben (Schwellen: wie viele Treffer braucht ein Gegner?) und über Fähigkeitszahlen, die mit dem Stern wachsen. Nicht skalierte Zahlen (Mana des Totengräbers, Zahl der Ziele der Waldläuferin) wirken auf beide Sterne gleich.
+
+### Varianten (im Speicher, 5 Seeds × 3000 Paarungen, `--same-count`; ★1 / ★2, Tauschprobe je Karte)
+
+| Variante | ★1 | ★2 | Tauschprobe der Karte | Bemerkung |
+| --- | ---: | ---: | ---: | --- |
+| Stand F66 Totengräber 1/3 | 49.6 % | 61.5 % | 67.5 % | – |
+| **Totengräber Leben 2** | 43.9 % | 50.3 % | 53.3 % | gewählt |
+| Totengräber Leben 2, Mana 15 | 44.1 % | 50.3 % | 53.2 % | Mana hilft ★1 nicht |
+| Totengräber 2/1 | 52.4 % | 52.9 % | 55.1 % | beste Werte, aber Angriff +100 %, Leben −67 % (nicht erlaubt) |
+| Totengräber 2/2 | 56.5 % | 70.0 % | 73.9 % | zu stark |
+| Stand F66 Taschendieb 2/2 | 43.6 % | 59.6 % | 64.1 % | – |
+| **Taschendieb 1/3** | 44.0 % | 53.1 % | 58.3 % | gewählt |
+| Taschendieb Leben 1 | 37.9 % | 38.0 % | 39.1 % | zu schwach |
+| Stand F66 Lehrling Schaden 2 | 46.6 % | 58.2 % | 63.2 % | – |
+| **Lehrling Schaden 1** | 45.4 % | 54.9 % | 59.3 % | gewählt (Leben 2 ist schon die Untergrenze) |
+| Stand F66 Goblin-Plänkler 2/4 | 53.4 % | 60.9 % | 48.7 % | – |
+| Goblin 2/3 | 46.4 % | 44.7 % | 33.1 % | ★2 bricht ein |
+| Goblin 3/3 | 51.7 % | 55.9 % | 47.2 % | Leben 3: Angriff-3-Karten besiegen ihn mit einem Treffer |
+| Goblin 1/6 | 53.0 % | 50.1 % | 42.1 % | ★2 im Ziel, Tauschprobe zu schwach |
+| Goblin 1/5 | 49.2 % | 41.6 % | 33.7 % | zu schwach |
+| Söldner 2/3 | 47.2 % | 44.0 % | 35.3 % | ★2 bricht ein |
+| Söldner 3/3 | 52.1 % | 55.1 % | 49.4 % | wie Goblin 3/3 |
+| Söldner 1/6 | 53.5 % | 49.1 % | 43.9 % | ★2 im Ziel, Tauschprobe zu schwach |
+| Stand F66 Waldläuferin 3/2 | 52.7 % | 59.4 % | – | – |
+| Waldläuferin Angriff 2 | 42.3 % | 39.1 % | – | zu schwach |
+| Waldläuferin 2 Ziele statt 3 | 52.5 % | 59.0 % | – | kaum Wirkung |
+| **Waldläuferin 2/3** (mit den drei 1-Gold-Änderungen) | 51.0 % | 56.0 % | – | gewählt |
+
+Kombinationen mit allen sechs Karten (Goblin und Söldner je 1/6 oder 3/3) bringen ★2 von Goblin/Söldner auf 51–56 %, aber die Tauschprobe 2 Gold auf 46,0 % (1/6) bzw. 50,5 % mit Klingentänzerin ★1 62,1 % und Donnerbüchse ★1 58,2 % (3/3, weil beide mit Angriff 3 die Goblins und Söldner mit einem Treffer besiegen). Deshalb bleiben Goblin-Plänkler und Söldner bei 2/4 (F67).
+
+### Messung nach der Änderung
+
+`npm run calibrate -- --battles 3000 --budget 6,10,15 --same-count --seeds 1-5`
+
+| Karte | ★ | Vorher (F66) | Nachher | 95-%-Bereich | Bewertung |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Lehrling | 1 | 46.6 % | 47.5 % | 46.0–49.1 % | ok |
+| Lehrling | 2 | 58.2 % | 56.4 % | 54.2–58.6 % | unsicher |
+| Totengräber | 1 | 49.6 % | 44.6 % | 43.0–46.1 % | unsicher |
+| Totengräber | 2 | 61.5 % | 49.3 % | 47.1–51.5 % | ok |
+| Taschendieb | 1 | 43.6 % | 45.8 % | 44.3–47.4 % | unsicher |
+| Taschendieb | 2 | 59.6 % | 54.3 % | 52.1–56.4 % | unsicher |
+| Waldläuferin | 1 | 52.7 % | 51.0 % | 48.8–53.2 % | ok |
+| Waldläuferin | 2 | 59.4 % | 56.0 % | 52.4–59.5 % | unsicher |
+| Goblin-Plänkler | 2 | 60.9 % | 61.4 % | 58.8–63.9 % | zu stark (F67) |
+| Söldner | 2 | 60.3 % | 61.0 % | 58.5–63.5 % | zu stark (F67) |
+| Rekrut | 2 | 54.6 % | 55.9 % | 53.7–58.0 % | unsicher |
+| Schildknappe | 2 | 55.7 % | 56.6 % | 54.3–58.7 % | unsicher |
+| Klingentänzerin | 1 | 55.2 % | 57.5 % | 55.2–59.8 % | **zu stark** (neu) |
+| Klingentänzerin | 2 | 61.9 % | 65.0 % | 59.0–70.5 % | zu stark |
+| Donnerbüchse | 1 | 54.5 % | 57.1 % | 54.8–59.4 % | unsicher |
+| Bannerträger | 1 | 63.5 % | 67.4 % | 65.3–69.4 % | zu stark (F64) |
+
+| Ø ★2 gegen ★1 mit dreifachen Kosten | Vorher | Nachher | 95-%-Bereich | Bewertung |
+| --- | ---: | ---: | ---: | --- |
+| Zweikampf 1 Gold | 90.9 % | 74.6 % | 73.4–75.8 % | zu stark (zählt nicht, F65) |
+| Zweikampf 2 Gold | 59.4 % | 59.4 % | 56.6–62.1 % | ok |
+| Tauschprobe 1 Gold | 61.1 % | 56.2 % | 55.3–57.0 % | ok |
+| Tauschprobe 2 Gold | 51.8 % | 50.8 % | 49.0–52.5 % | unsicher |
+
+Tauschprobe je ★2-Einheit (Durchschnitt über die ersetzten Karten): Lehrling 59,2 %, Totengräber 51,9 %, Taschendieb 57,4 %, Rekrut 56,6 %, Schildknappe 55,8 % (alle 50–65 %); Goblin-Plänkler 47,8 %, Söldner 49,4 %, Funkenreiter 55,1 %. Die Tauschprobe 2 Gold hängt an Goblin und Söldner gegen Erzmagier/Champion und hat sich durch diese Änderung nicht verschoben (Unterschied im Rahmen des Rauschens).
+
+Bewertungen gesamt: ok 9 → 11, unsicher 21 → 22, zu stark 10 → 7, zu schwach 6 → 6, zu wenig Daten 2.
+
+**Partien** (`npm run sim -- --games 300 --seed 1`): Brann 29,7 → 32,7 %, Ilyra 20,3 → 20,3 %, Morgra 45,0 → 44,0 %, Vex 5,3 → 3,0 % (Taschendieb ist die Startkarte der Schurken); Runden im Schnitt 9,6 → 9,5.
+
+**Für die nächsten Schritte:**
+
+- **B0c3c3c:** zusätzlich Klingentänzerin ★1 (57,5 %, jetzt sicher zu stark; steigt, wenn billige Karten schwächer werden) und Donnerbüchse ★1 (57,1 %) prüfen.
+- **B0c4:** Totengräber ★1 (44,6 %) und Taschendieb ★1 (45,8 %) liegen am unteren Rand; Funkenreiter ★1 40,7 % (zu schwach). Ein stärkerer Funkenreiter hebt die Tauschprobe 2 Gold.
+- **F67:** Goblin-Plänkler/Söldner ★2 bis zur Antwort als begründete Ausnahme für B0c5 vormerken.

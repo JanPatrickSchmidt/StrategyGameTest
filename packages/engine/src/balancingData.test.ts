@@ -14,6 +14,8 @@ const startValues: Record<string, { attack: number; hp: number; breakthrough: nu
   recruit: { attack: 2, hp: 3, breakthrough: 1 },
   squire: { attack: 1, hp: 5, breakthrough: 0 },
   apprentice: { attack: 1, hp: 3, breakthrough: 0 },
+  pickpocket: { attack: 2, hp: 2, breakthrough: 2 },
+  gravedigger: { attack: 1, hp: 3, breakthrough: 0 },
   ranger: { attack: 3, hp: 3, breakthrough: 1 },
   blade_dancer: { attack: 4, hp: 4, breakthrough: 3 },
   thunder_gun: { attack: 3, hp: 5, breakthrough: 1 },
@@ -54,7 +56,7 @@ describe("B-3: Kartenwerte nach der Kampf-Kalibrierung", () => {
 
   it("B-3: B0c3b – Lehrling, Waldläuferin, Klingentänzerin, Donnerbüchse, Kopfgeldjäger, Seelenhirte schwächer (V5)", () => {
     expect(statsOf("apprentice")).toEqual({ attack: 1, hp: 2, breakthrough: 0 });
-    expect(statsOf("ranger")).toEqual({ attack: 3, hp: 2, breakthrough: 1 });
+    // Waldläuferin seit B0c3c3b 2/3 (siehe unten).
     expect(statsOf("blade_dancer")).toEqual({ attack: 3, hp: 4, breakthrough: 3 });
     expect(statsOf("thunder_gun").attack).toBe(3);
     expect(statsOf("bounty_hunter")).toEqual({ attack: 5, hp: 4, breakthrough: 4 });
@@ -76,5 +78,27 @@ describe("B-3: Kartenwerte nach der Kampf-Kalibrierung", () => {
     };
     expect(damageOf("archmage")).toMatchObject({ op: "damage", amount: 3 });
     expect(damageOf("ranger")).toMatchObject({ op: "damage", amount: 1 });
+  });
+
+  it("B-3: B0c3c3b – ★2 der 1-Gold-Karten und Waldläuferin ★2 schwächer: Taschendieb 1/3, Totengräber Leben 2, Lehrling Schaden 1, Waldläuferin 2/3", () => {
+    // Taschendieb 2/2 → 1/3, Totengräber Leben 3 → 2, Lehrling Zauberschaden 2 → 1, Waldläuferin Angriff 3 → 2 und Leben 2 → 3.
+    expect(statsOf("pickpocket")).toEqual({ attack: 1, hp: 3, breakthrough: 2 });
+    expect(statsOf("gravedigger")).toEqual({ attack: 1, hp: 2, breakthrough: 0 });
+    expect(statsOf("ranger")).toEqual({ attack: 2, hp: 3, breakthrough: 1 });
+    const apprentice = data.cards.get("apprentice");
+    expect(apprentice?.type === "unit" ? apprentice.abilities?.[0]?.effects[0] : undefined).toMatchObject({ op: "damage", amount: 1 });
+  });
+
+  it("B-3: geänderte Fähigkeitszahlen bleiben innerhalb ±50 % der Startwerte", () => {
+    // Startwerte des Mini-Sets: Lehrling 2, Waldläuferin 2, Erzmagier 6 Zauberschaden.
+    const startAmounts: Record<string, number> = { apprentice: 2, ranger: 2, archmage: 6 };
+    for (const [id, start] of Object.entries(startAmounts)) {
+      const card = data.cards.get(id);
+      const effect = card?.type === "unit" ? card.abilities?.[0]?.effects[0] : undefined;
+      const amount = effect && "amount" in effect ? effect.amount : undefined;
+      if (typeof amount !== "number") throw new Error(`${id}: Fähigkeitszahl erwartet`);
+      expect(amount, id).toBeGreaterThanOrEqual(Math.ceil(start * 0.5));
+      expect(amount, id).toBeLessThanOrEqual(Math.floor(start * 1.5));
+    }
   });
 });

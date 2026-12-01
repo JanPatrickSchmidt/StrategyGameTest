@@ -8,8 +8,10 @@ import { frontArenaSize, type OffsetCoord } from "./hex";
 import { advance } from "./round";
 import { createGame, defaultLeaders } from "./setup";
 import { getPlayer, type Unit } from "./state";
+import { withAbilityAmount } from "./testData";
 
-const data = loadGameData();
+// Lehrling-Schaden fest 2 (B0c3c3b: Kartenwert jetzt 1), damit die Abrundung bei ★3 sichtbar bleibt (2 × 3,2 = 6,4 → 6).
+const data = withAbilityAmount(loadGameData(), "apprentice", 2);
 const SIZE = frontArenaSize(data.config.arenas.frontZone);
 const at = (col: number, row: number): OffsetCoord => ({ col, row });
 
