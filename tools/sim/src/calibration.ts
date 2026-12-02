@@ -74,6 +74,13 @@ export interface CalibrationOptions {
   sameUnitCount: boolean;
 }
 
+/**
+ * Empfohlene Budgets für die Messung (B0c4b): 18 und 20 Gold geben ★2-Einheiten der 5- und 6-Gold-Karten (15 bzw.
+ * 18 Gold) Begleitung bzw. überhaupt Daten; mit höchstens 15 Gold zählen für 5-Gold-★2 nur Zweikämpfe mit festem Ausgang.
+ * Auf der Befehlszeile: `--budget empfohlen`.
+ */
+export const RECOMMENDED_BUDGETS: readonly number[] = [6, 10, 15, 18, 20];
+
 export const DEFAULT_CALIBRATION_OPTIONS: Omit<CalibrationOptions, "maxUnits"> = {
   battles: 2000,
   seed: 1,
@@ -822,6 +829,10 @@ export function parseCalibrationArgs(argv: readonly string[], boardCapacity: num
       }
       case "--budget": {
         const value = argv[++i];
+        if (value === "empfohlen") {
+          options.budgets = [...RECOMMENDED_BUDGETS];
+          break;
+        }
         options.budgets = (value ?? "").split(",").map((part) => intArg(arg, part, 1));
         break;
       }

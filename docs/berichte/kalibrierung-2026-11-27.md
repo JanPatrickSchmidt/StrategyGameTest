@@ -1067,3 +1067,47 @@ Tauschprobe 1/2 Gold 56,0/50,7 % (unverändert). Bewertungen gesamt: ok 15 → 1
 
 - **B0c4b:** ★2 der 5-Gold-Karten (Seelenhirte ★2 30,8 %, Meisterdieb ★2 64,5 %) nicht über Kartenwerte, sondern über die Messung angehen: ein zusätzliches Budget (z. B. 18 oder 20 Gold), damit eine 15-Gold-★2 Begleitung hat und nicht nur Zweikämpfe mit festem Ausgang zählen; dann neu bewerten.
 - **B0c4c/B0c4d:** übrige zu schwache Karten: Funkenreiter ★1 (41 %), Totengräber ★1 (44 %), Kesselflicker ★2 (34 %), Runenschmied ★2 (41 %), Ahnenpfahl ★2 (7 %). Taschendieb gilt seit B0c3c3b nicht mehr als zu schwach.
+
+## B0c4b: ★2 der 5-Gold-Karten mit Begleitung (gemessen am 2026-12-02)
+
+**Ergebnis in einem Satz:** Mit zusätzlichen Budgets von 18 und 20 Gold bekommt eine 15-Gold-★2 Begleitung, und die Messeigenart aus B0c4a verschwindet: Seelenhirte ★2 30,8 → 47,3 % (ok), Meisterdieb ★2 64,5 → 53,2 % (unsicher), Mondpriesterin ★2 54,3 → 50,6 % (ok) – **keine Änderung an Kartenwerten nötig**.
+
+**Änderung** (nur Messwerkzeug, `tools/sim/src/calibration.ts`): neue empfohlene Budgets `RECOMMENDED_BUDGETS` = 6/10/15/18/20 Gold, auf der Befehlszeile `--budget empfohlen`. Empfohlene Messung ab jetzt:
+`npm run calibrate -- --battles 12000 --budget empfohlen --same-count --seeds 1-5` (etwa 100 Sekunden).
+
+### Warum 18 und 20 Gold
+
+Mit höchstens 15 Gold steht eine 15-Gold-★2 immer allein gegen eine andere teure ★2-Einheit (`--same-count`), und diese Zweikämpfe gehen fast immer 0:100 aus. Mit 20 Gold kämpft sie mit 5 Gold Begleitung (eine 5-Gold-Karte oder mehrere billige), mit 18 Gold mit 3 Gold. 18 Gold gibt außerdem den ★2 der 6-Gold-Karten (Erzmagier, Champion der Arena) erstmals Daten. Jedes Budget bekommt gleich viele Paarungen (Paarung i nutzt Budget i mod 5).
+
+### Vergleich der Budgets (5 Seeds × 12 000 Paarungen, `--same-count`)
+
+| Karte | ★ | 6/10/15 | 6/10/15/18 | 6/10/15/20 | **6/10/15/18/20** | Bewertung (empfohlen) |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| Seelenhirte | 2 | 30.8 % | 46.6 % | 43.5 % | **47.3 %** | ok |
+| Meisterdieb | 2 | 64.5 % | 60.3 % | 52.4 % | **53.2 %** | unsicher (Wirkung auch außerhalb des Kampfes) |
+| Mondpriesterin | 2 | 54.3 % | 54.6 % | 47.4 % | **50.6 %** | ok |
+| Kopfgeldjäger | 2 | 52.2 % | 48.0 % | 44.8 % | **46.7 %** | unsicher |
+| Erzmagier | 2 | – | 53.9 % | 47.5 % | **50.6 %** | ok |
+| Champion der Arena | 2 | – | 46.1 % | 51.3 % | **50.2 %** | ok |
+| Seelenhirte | 1 | 55.3 % | 55.7 % | 55.5 % | **56.1 %** | zu stark |
+| Erzmagier | 1 | 55.8 % | 57.5 % | 57.5 % | **57.7 %** | zu stark |
+| Ahnenpfahl | 2 | 7.0 % | 15.3 % | 20.9 % | **21.6 %** | zu schwach |
+| Kesselflicker | 2 | 34.7 % | 36.7 % | 38.7 % | **38.9 %** | zu schwach |
+| Runenschmied | 2 | 40.9 % | 39.5 % | 42.3 % | **43.0 %** | zu schwach |
+| Funkenreiter | 1 | 40.9 % | 41.1 % | 41.2 % | **40.7 %** | zu schwach |
+| Totengräber | 1 | 43.8 % | 43.0 % | 43.6 % | **43.4 %** | zu schwach |
+| Taschendieb | 1 | 45.8 % | 44.5 % | 44.6 % | **44.2 %** | zu schwach (knapp) |
+| Klingentänzerin | 2 | 55.4 % | 50.6 % | 50.0 % | **49.7 %** | ok |
+| Waldläuferin | 2 | 55.5 % | 56.1 % | 58.0 % | **56.9 %** | zu stark |
+
+Bewertungen gesamt (48 Zeilen): 6/10/15: ok 16, unsicher 16, zu schwach 8, zu stark 6, zu wenig Daten 2 → **6/10/15/18/20: ok 19, unsicher 14, zu schwach 8, zu stark 7, zu wenig Daten 0**. Tauschprobe 1/2 Gold 56,0/50,7 → 53,1/51,6 % (mehr Begleitbudgets); Zweikampf 1/2 Gold unverändert 74,6/59,4 %.
+
+Die 4- und 5-Gold-★2 bleiben mit wenigen Tausend Kämpfen meist „unsicher“; der Mittelwert liegt bei allen fünf 5-Gold-★2 (außer Kopfgeldjäger 46,7 %) im Ziel. Der Kreis unter den 5-Gold-★2 aus B0c4a spielt mit Begleitung keine große Rolle mehr.
+
+**Neu oder verschoben durch die breitere Messung** (für die nächsten Schritte):
+
+- Seelenhirte ★1 56,1 % und Erzmagier ★1 57,7 % jetzt knapp zu stark (vorher unsicher); Waldläuferin ★2 56,9 % zu stark.
+- Ahnenpfahl ★2 7 → 21,6 % (weiter zu schwach, aber weniger extrem), Kesselflicker ★2 38,9 %, Runenschmied ★2 43,0 %.
+- Funkenreiter ★1 40,7 %, Totengräber ★1 43,4 % und Taschendieb ★1 44,2 % (knapp) zu schwach.
+- Unverändert zu stark: Bannerträger ★1 69,4 % (F64), Lehrling ★2 57,5 %, Goblin-Plänkler ★2 61,1 %, Söldner ★2 60,3 % (F67).
+

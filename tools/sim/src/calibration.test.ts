@@ -22,6 +22,7 @@ import {
   parseCalibrationArgs,
   randomArmy,
   randomPlacement,
+  RECOMMENDED_BUDGETS,
   runCalibration,
   averageByCost,
   runSwapTests,
@@ -229,6 +230,48 @@ describe("Kampf-Kalibrierung: Messaufbau (B0b)", () => {
       expect(mirror?.tally.draws).toBe(r.tally.draws);
     }
     expect(summarizeCalibration(result)).toContain("| Einheiten-Differenz | Kämpfe | Siegquote |");
+  });
+});
+
+describe("Kampf-Kalibrierung: empfohlene Budgets (B0c4b)", () => {
+  it("B-3 (B0c4b): `--budget empfohlen` misst mit 6/10/15/18/20 Gold", () => {
+    expect(RECOMMENDED_BUDGETS).toEqual([6, 10, 15, 18, 20]);
+    expect(parseCalibrationArgs(["--budget", "empfohlen"], 5).budgets).toEqual([6, 10, 15, 18, 20]);
+    // Eigene Kopie: Änderungen an den Optionen ändern die Empfehlung nicht.
+    const o = parseCalibrationArgs(["--budget", "empfohlen"], 5);
+    o.budgets.push(99);
+    expect(RECOMMENDED_BUDGETS).toHaveLength(5);
+  });
+
+  it("B-3 (B0c4b): mit 20 Gold und gleicher Einheitenzahl kämpft eine 15-Gold-★2 nie allein", () => {
+    const cards = calibrationCards(data);
+    const rng = createRngState(11);
+    let seen = 0;
+    for (let i = 0; i < 400; i++) {
+      const army = randomArmy(rng, cards, 20, 5, true);
+      const fiveStar2 = army.filter((u) => u.stars === 2 && u.value === 15);
+      if (fiveStar2.length === 0) continue;
+      seen++;
+      expect(army.length).toBeGreaterThanOrEqual(2);
+      const partner = randomArmy(rng, cards, 20, 5, true, army.length);
+      expect(partner).toHaveLength(army.length);
+    }
+    expect(seen).toBeGreaterThan(0);
+  });
+
+  it("B-3 (B0c4b): mit den empfohlenen Budgets haben ★2 der 5- und 6-Gold-Karten Kämpfe, mit 6/10/15 die 6-Gold-★2 keine", () => {
+    const fightsOf = (budgets: number[], cardId: string): number =>
+      runCalibration(data, options({ battles: 150, budgets, sameUnitCount: true })).cards.find(
+        (r) => r.cardId === cardId && r.stars === 2,
+      )?.tally.fights ?? 0;
+    for (const cardId of ["archmage", "arena_champion"]) {
+      expect(fightsOf([6, 10, 15], cardId)).toBe(0);
+    }
+    const recommended = runCalibration(data, options({ battles: 300, budgets: [...RECOMMENDED_BUDGETS], sameUnitCount: true }));
+    const sixGoldStar2 = recommended.cards.filter((r) => r.cost === 6 && r.stars === 2);
+    expect(sixGoldStar2.reduce((s, r) => s + r.tally.fights, 0)).toBeGreaterThan(0);
+    const fiveGoldStar2 = recommended.cards.filter((r) => r.cost === 5 && r.stars === 2);
+    expect(fiveGoldStar2.every((r) => r.tally.fights > 0)).toBe(true);
   });
 });
 

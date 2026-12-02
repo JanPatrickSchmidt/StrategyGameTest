@@ -16,7 +16,7 @@ function main(argv: readonly string[]): number {
   } catch (error) {
     process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
     process.stderr.write(
-      "Aufruf: npm run calibrate -- [--battles 2000] [--seed 1 | --seeds 1-5] [--budget 10 | 6,10,15] [--max-units 5] [--no-star2] [--same-count] [--duel-repeats 40] [--swap-repeats 100] [--out ordner]\n",
+      "Aufruf: npm run calibrate -- [--battles 2000] [--seed 1 | --seeds 1-5] [--budget 10 | 6,10,15 | empfohlen] [--max-units 5] [--no-star2] [--same-count] [--duel-repeats 40] [--swap-repeats 100] [--out ordner]\n",
     );
     return 2;
   }
