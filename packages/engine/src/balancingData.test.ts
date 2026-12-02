@@ -24,6 +24,7 @@ const startValues: Record<string, { attack: number; hp: number; breakthrough: nu
   soul_shepherd: { attack: 3, hp: 7, breakthrough: 1 },
   archmage: { attack: 3, hp: 8, breakthrough: 1 },
   moon_priestess: { attack: 2, hp: 6, breakthrough: 0 },
+  runesmith: { attack: 2, hp: 6, breakthrough: 0 },
 };
 
 function statsOf(id: string): { attack: number; hp: number; breakthrough: number } {
@@ -124,6 +125,22 @@ describe("B-3: Kartenwerte nach der Kampf-Kalibrierung", () => {
       amount: 10,
       target: "allAllies",
     });
+  });
+
+  it("B-3: B0c4d – Runenschmied 3/4 (★2 zu schwach); Kesselflicker und Ahnenpfahl unverändert (★2-Ausnahme, F69)", () => {
+    // B0c4d: Runenschmied Angriff 2 → 3, Leben 6 → 4 (★1 51,9 → 50,2 %, ★2 42,8 → 44,4 %).
+    // Kesselflicker (nur Leben ist innerhalb ±50 % frei) und Ahnenpfahl (Angriff 0) bleiben auf den Startwerten:
+    // ihre Fähigkeit wächst mit dem Stern nicht mit, jede Wertänderung schiebt ★1 über 55 % (F69).
+    expect(statsOf("runesmith")).toEqual({ attack: 3, hp: 4, breakthrough: 0 });
+    const runesmith = data.cards.get("runesmith");
+    expect(runesmith?.type === "unit" ? runesmith.abilities?.[0]?.effects[0] : undefined).toMatchObject({
+      op: "buff",
+      stat: "armor",
+      amount: 1,
+      target: "adjacentAllies",
+    });
+    expect(statsOf("tinker")).toEqual({ attack: 1, hp: 4, breakthrough: 0 });
+    expect(statsOf("ancestor_pole")).toEqual({ attack: 0, hp: 10, breakthrough: 0 });
   });
 
   it("B-3: geänderte Fähigkeitszahlen bleiben innerhalb ±50 % der Startwerte", () => {

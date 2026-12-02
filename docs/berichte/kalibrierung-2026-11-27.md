@@ -1159,3 +1159,61 @@ Tauschprobe 1 Gold 53,1 → 55,9 % (ok), 2 Gold 51,6 → 51,2 % (unsicher, Rausc
 Partien (300, Seed 1, `npm run sim -- --games 300 --seed 1`): Brann 32,7 → 37,3 %, Ilyra 19,7 → 18,7 %, Morgra 44,7 → 41,7 %, Vex 3,0 → 2,7 %; Runden im Schnitt 9,5 → 9,7.
 
 **Beobachtung:** Die ★1 der 1-Gold-Karten liegen alle knapp unter 50 % (43–46 %); wird eine davon stärker, sinken die anderen. Lehrling ★1 (43,1 %) steht bei der Fähigkeitszahl schon an der Grenze (1 = −50 %), nur Leben 2 → 3 (Startwert) wäre noch frei – aber genau das hatte B0c3b wegen ★2 gesenkt. Vorschlag: im Rahmen von B0c5 zusammen mit F68 prüfen.
+
+## B0c4d: Kesselflicker ★2, Runenschmied ★2, Ahnenpfahl ★2 (gemessen am 2026-12-02)
+
+**Ergebnis in einem Satz:** Runenschmied Angriff 2 → 3 und Leben 6 → 4 bringt ★2 aus „zu schwach“ heraus (42,8 → 44,4 %, unsicher) und lässt ★1 im Ziel (51,9 → 50,2 %); Kesselflicker und Ahnenpfahl bleiben unverändert, weil ihre Fähigkeit mit dem Stern nicht mitwächst und jede Änderung innerhalb ±50 % zuerst ★1 zu stark macht (Frage **F69**).
+
+Messung: `npm run calibrate -- --battles 12000 --budget empfohlen --same-count --seeds 1-5` (5 Seeds × 12 000 Paarungen, Budgets 6/10/15/18/20, etwa 35 Sekunden). Startwerte: Kesselflicker 1/4 (Fernkampf, ruft zu Kampfbeginn einen Goblin 1/1), Runenschmied 2/6 (Nachbarn +1 Panzer), Ahnenpfahl 0/10 (Verbündete im Umkreis 2 erhalten +1 Angriff je eigener Rasse in der Arena).
+
+### Warum ★2 hier schwach ist
+
+R-15.2 verdoppelt bei ★2 Angriff, Leben, Durchbruch und Schadens-/Schildzahlen. Die drei Karten beziehen ihre Stärke aber aus Fähigkeiten, die nicht mitwachsen: Kesselflicker ★2 ruft weiter genau einen ★1-Goblin, der Panzer-Buff des Runenschmieds bleibt +1, der Ahnenpfahl gibt weiter +1 Angriff je Rasse und hat selbst Angriff 0. Eine ★2 kostet dreimal so viel Gold, liefert aber nur bei den Grundwerten das Doppelte.
+
+### Geprüfte Varianten (je gegenüber dem Stand nach B0c4c)
+
+| Variante | Kesselflicker ★1/★2 | Runenschmied ★1/★2 | Ahnenpfahl ★1/★2 | ok / unsicher / zu schwach / zu stark |
+| --- | ---: | ---: | ---: | --- |
+| Ausgang (B0c4c) | 52,6 / 38,6 % | 51,9 / 42,8 % | 55,5 / 22,0 % | 18 / 16 / 7 / 7 |
+| Kesselflicker Leben 4 → 5 | **57,1** / 44,0 % | 51,8 / 41,7 % | 55,4 / 21,9 % | 20 / 14 / 6 / 8 |
+| Kesselflicker Leben 4 → 6 | **58,8** / 49,2 % | 51,5 / 41,6 % | 55,4 / 21,7 % | 22 / 14 / 6 / 6 |
+| Runenschmied Angriff 2 → 3 | 52,4 / 37,9 % | **62,6 / 63,9 %** | 55,0 / 21,4 % | 21 / 13 / 7 / 7 |
+| Runenschmied Leben 6 → 7 | 52,2 / 38,1 % | **56,9** / 51,5 % | 55,4 / 21,7 % | 19 / 15 / 7 / 7 |
+| Runenschmied Leben 6 → 8 | 52,1 / 37,5 % | **59,4** / 57,7 % | 55,3 / 21,3 % | 18 / 16 / 7 / 7 |
+| Runenschmied 3/5 | 52,7 / 38,3 % | **57,9** / 55,1 % | 55,0 / 21,8 % | 23 / 13 / 6 / 6 |
+| **Runenschmied 3/4 (übernommen)** | 52,8 / 39,2 % | **50,2 / 44,4 %** | 55,4 / 22,4 % | 20 / 15 / 6 / 7 |
+| Runenschmied 3/4 + Kesselflicker Leben 5 | **57,2** / 44,4 % | 50,0 / 44,2 % | 55,3 / 22,3 % | 20 / 16 / 5 / 7 |
+| Ahnenpfahl Leben 10 → 12 | 52,4 / 38,5 % | 51,7 / 42,6 % | **58,6** / 25,2 % | 18 / 15 / 7 / 8 |
+| Ahnenpfahl Leben 10 → 15 | 52,2 / 38,2 % | 51,4 / 42,0 % | **63,2** / 30,3 % | 19 / 15 / 7 / 7 |
+
+Fett: ★1 über dem Ziel, ★1/★2 beide zu stark bzw. die übernommenen Werte. Kesselflicker Angriff 2 (67,3/69,2 %) wurde nur zur Einordnung gemessen; es liegt über +50 % vom Startwert 1 und ist deshalb nicht erlaubt.
+
+- **Runenschmied:** Mehr Leben oder mehr Angriff allein hebt ★1 mindestens so stark wie ★2. Angriff 3 bei weniger Leben verschiebt die Stärke zu den Grundwerten, die bei ★2 verdoppelt werden: ★1 bleibt bei 50 %, ★2 steigt auf 44,4 % (Bereich 42,6–46,2 %, „unsicher“). Leben 5 statt 4 brächte ★2 auf 55 %, aber ★1 auf 58 %.
+- **Kesselflicker:** Angriff (1) und Beschwörungszahl (1) sind innerhalb ±50 % nicht veränderbar, die Goblin-Werte (1/1/1) ebenso. Mit Leben steigt ★1 schneller als ★2 aus dem Ziel; die beste Variante (Leben 5) läge mit ★1 57 % und ★2 44 % an beiden Rändern daneben. Unverändert gelassen, damit die häufig gespielte ★1 im Ziel bleibt.
+- **Ahnenpfahl:** Angriff 0 lässt sich nicht prozentual ändern, die Buff-Zahl ist berechnet. Mehr Leben macht ★1 deutlich zu stark und ★2 bleibt unter 31 %. Unverändert.
+
+### Stand danach (alle Zeilen mit Änderung ab 0,5 Prozentpunkten oder neuer Bewertung)
+
+| Karte | ★ | vorher | nachher | Bewertung |
+| --- | ---: | ---: | ---: | --- |
+| Runenschmied | 1 | 51,9 % | 50,2 % | ok |
+| Runenschmied | 2 | 42,8 % | **44,4 %** | zu schwach → unsicher |
+| Kesselflicker | 2 | 38,6 % | 39,2 % | zu schwach (F69) |
+| Ahnenpfahl | 2 | 22,0 % | 22,4 % | zu schwach (F69) |
+| Funkenreiter | 1 | 45,4 % | 45,9 % | unsicher → ok |
+| Rekrut | 2 | 54,6 % | 55,2 % | unsicher |
+| Bannerträger | 1 | 69,1 % | 68,5 % | zu stark (F64) |
+| Bannerträger | 2 | 54,4 % | 53,9 % | unsicher |
+| Fluchweber | 2 | 44,1 % | 45,0 % | unsicher |
+| Donnerbüchse | 2 | 55,5 % | 54,6 % | unsicher |
+| Kopfgeldjäger | 1 | 49,8 % | 50,4 % | ok |
+| Kopfgeldjäger | 2 | 46,6 % | 47,3 % | unsicher |
+| Meisterdieb | 2 | 53,1 % | 53,6 % | unsicher |
+| Erzmagier | 1 | 57,8 % | 57,3 % | zu stark (B0c4e) |
+| Erzmagier | 2 | 51,6 % | 50,9 % | unsicher → ok |
+
+Bewertungen ok / unsicher / zu schwach / zu stark: 18 / 16 / 7 / 7 → 20 / 15 / 6 / 7. Tauschprobe 1 Gold 55,9 → 55,8 % (ok), 2 Gold 51,2 → 51,4 % (unsicher, Rauschen).
+
+Partien (300, Seed 1, `npm run sim -- --games 300 --seed 1`): unverändert gegenüber B0c4c (Brann 37,3 %, Ilyra 18,7 %, Morgra 41,7 %, Vex 2,7 %; Runden im Schnitt 9,7).
+
+**Noch zu schwach:** Kesselflicker ★2 und Ahnenpfahl ★2 (F69), Taschendieb ★1 und Lehrling ★1 (F68), Hehler ★1/★2 (Wirkung außerhalb des Kampfes). **Noch zu stark:** Bannerträger ★1 (F64), Totengräber/Goblin-Plänkler/Söldner ★2 (F67), Waldläuferin ★2, Seelenhirte ★1, Erzmagier ★1 (B0c4e).

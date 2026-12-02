@@ -44,7 +44,7 @@
     { "id": "shieldwall_veteran", "name": "Schildwall-Veteran", "type": "unit", "cost": 3, "race": "dwarf", "class": "warrior", "pool": "kingdom",
       "stats": { "attack": 1, "hp": 6, "breakthrough": 0, "range": 1, "armor": 1 } },
     { "id": "runesmith", "name": "Runenschmied", "type": "unit", "cost": 4, "race": "dwarf", "class": "shaman", "pool": "kingdom",
-      "stats": { "attack": 2, "hp": 6, "breakthrough": 0, "range": 1 },
+      "stats": { "attack": 3, "hp": 4, "breakthrough": 0, "range": 1 },
       "abilities": [{ "trigger": "onCombatStart", "effects": [{ "op": "buff", "stat": "armor", "amount": 1, "duration": "combat", "target": "adjacentAllies" }] }] },
     { "id": "thunder_gun", "name": "Donnerbüchse", "type": "unit", "cost": 4, "race": "dwarf", "class": "mage", "pool": "kingdom",
       "stats": { "attack": 3, "hp": 3, "breakthrough": 1, "range": 3 },
