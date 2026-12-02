@@ -16,6 +16,7 @@ const startValues: Record<string, { attack: number; hp: number; breakthrough: nu
   apprentice: { attack: 1, hp: 3, breakthrough: 0 },
   pickpocket: { attack: 2, hp: 2, breakthrough: 2 },
   gravedigger: { attack: 1, hp: 3, breakthrough: 0 },
+  spark_rider: { attack: 3, hp: 2, breakthrough: 3 },
   ranger: { attack: 3, hp: 3, breakthrough: 1 },
   blade_dancer: { attack: 4, hp: 4, breakthrough: 3 },
   thunder_gun: { attack: 3, hp: 5, breakthrough: 1 },
@@ -84,7 +85,7 @@ describe("B-3: Kartenwerte nach der Kampf-Kalibrierung", () => {
   it("B-3: B0c3c3b – ★2 der 1-Gold-Karten und Waldläuferin ★2 schwächer: Taschendieb 1/3, Totengräber Leben 2, Lehrling Schaden 1, Waldläuferin 2/3", () => {
     // Taschendieb 2/2 → 1/3, Totengräber Leben 3 → 2, Lehrling Zauberschaden 2 → 1, Waldläuferin Angriff 3 → 2 und Leben 2 → 3.
     expect(statsOf("pickpocket")).toEqual({ attack: 1, hp: 3, breakthrough: 2 });
-    expect(statsOf("gravedigger")).toEqual({ attack: 1, hp: 2, breakthrough: 0 });
+    // Totengräber seit B0c4c wieder Leben 3 (siehe unten).
     expect(statsOf("ranger")).toEqual({ attack: 2, hp: 3, breakthrough: 1 });
     const apprentice = data.cards.get("apprentice");
     expect(apprentice?.type === "unit" ? apprentice.abilities?.[0]?.effects[0] : undefined).toMatchObject({ op: "damage", amount: 1 });
@@ -109,6 +110,19 @@ describe("B-3: Kartenwerte nach der Kampf-Kalibrierung", () => {
       op: "shield",
       amount: 3,
       target: "weakestAlly",
+    });
+  });
+
+  it("B-3: B0c4c – Funkenreiter Angriff 4, Totengräber Leben 3 (★1 zu schwach)", () => {
+    // B0c4c: Funkenreiter Angriff 3 → 4 (★1 40,7 → 45,4 %), Totengräber Leben 2 → 3 (Startwert, ★1 43,4 → 48,8 %;
+    // ★2 59,7 % in Armeen und 63,2 % in der Tauschprobe, nach F67 hingenommen).
+    expect(statsOf("spark_rider")).toEqual({ attack: 4, hp: 2, breakthrough: 3 });
+    expect(statsOf("gravedigger")).toEqual({ attack: 1, hp: 3, breakthrough: 0 });
+    const gravedigger = data.cards.get("gravedigger");
+    expect(gravedigger?.type === "unit" ? gravedigger.abilities?.[0]?.effects[0] : undefined).toMatchObject({
+      op: "gainMana",
+      amount: 10,
+      target: "allAllies",
     });
   });
 

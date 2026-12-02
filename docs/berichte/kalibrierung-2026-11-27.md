@@ -1111,3 +1111,51 @@ Die 4- und 5-Gold-★2 bleiben mit wenigen Tausend Kämpfen meist „unsicher“
 - Funkenreiter ★1 40,7 %, Totengräber ★1 43,4 % und Taschendieb ★1 44,2 % (knapp) zu schwach.
 - Unverändert zu stark: Bannerträger ★1 69,4 % (F64), Lehrling ★2 57,5 %, Goblin-Plänkler ★2 61,1 %, Söldner ★2 60,3 % (F67).
 
+
+## B0c4c: Funkenreiter ★1 und Totengräber ★1 (gemessen am 2026-12-02)
+
+**Ergebnis in einem Satz:** Funkenreiter Angriff 3 → 4 und Totengräber Leben 2 → 3 (zurück auf den Startwert) bringen beide ★1 aus „zu schwach“ heraus (40,7 → 45,4 % bzw. 43,4 → 48,8 %); Taschendieb ★1 lässt sich innerhalb ±50 % nicht weiter stärken (Frage **F68**).
+
+Messung: `npm run calibrate -- --battles 12000 --budget empfohlen --same-count --seeds 1-5` (5 Seeds × 12 000 Paarungen, Budgets 6/10/15/18/20). Tauschprobe je Karte = Durchschnitt über alle 3- bzw. 6-Gold-Gegner aus `tauschprobe.csv`.
+
+### Geprüfte Varianten (je eine Änderung gegenüber dem Stand nach B0c4b)
+
+| Variante | Funkenreiter ★1/★2 | Totengräber ★1/★2 | Taschendieb ★1/★2 | Lehrling ★1 | Tauschprobe 1/2 Gold | ok / unsicher / zu schwach / zu stark |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| Ausgang (B0c4b) | 40,7 / 47,7 % | 43,4 / 50,4 % | 44,2 / 55,0 % | 44,3 % | 53,1 / 51,6 % | 19 / 14 / 8 / 7 |
+| Funkenreiter Leben 2 → 3 | 52,3 / **67,3 %** | 42,6 / 48,8 % | 43,7 / 54,1 % | 43,6 % | 52,7 / 58,2 % | 19 / 14 / 9 / 6 |
+| Funkenreiter Angriff 3 → 4 | 46,2 / 54,0 % | 43,1 / 49,8 % | 43,7 / 54,5 % | 44,0 % | 53,0 / 51,7 % | 21 / 12 / 8 / 7 |
+| Totengräber Mana 10 → 15 | 40,6 / 47,7 % | 43,3 / 50,6 % | 44,2 / 55,0 % | 44,3 % | – | 19 / 14 / 8 / 7 (keine Wirkung) |
+| Totengräber Leben 2 → 3 | 40,3 / 47,9 % | 49,0 / 59,7 % | 43,5 / 53,1 % | 43,5 % | 55,9 / 51,0 % | 19 / 14 / 7 / 8 |
+| **Beide (übernommen)** | **45,4 / 54,1 %** | **48,8 / 59,7 %** | 43,1 / 52,7 % | 43,1 % | 55,9 / 51,2 % | 18 / 16 / 7 / 7 |
+| zusätzlich Taschendieb Angriff 1 → 2 | 45,1 / 53,4 % | 46,9 / 58,5 % | 50,2 / **72,2 %** | 41,3 % | 60,0 / 51,7 % | verworfen (Tauschprobe Taschendieb 74,1 %) |
+
+- **Funkenreiter:** Leben 3 macht ★2 (6/6) viel zu stark (67,3 %, Tauschprobe gegen Erzmagier 74 %); Angriff 4 (★2 8/4) trifft beide Sterne. Tauschprobe Funkenreiter 53,0 % (ok).
+- **Totengräber:** Die Mana-Zahl wirkt fast nicht, weil sie nur Einheiten mit Mana-Fähigkeit füllt und erst bei Toden auslöst. Leben 3 ist der Startwert, der in B0c3c3b wegen ★2 61,5 % und Tauschprobe 67,5 % auf 2 gesenkt wurde. Mit den Budgets aus B0c4b liegt ★2 jetzt bei 59,7 % in Armeen und 63,2 % in der Tauschprobe – beides innerhalb dessen, was F67 für ★2 der 1- und 2-Gold-Karten hinnimmt (Armeen bis etwa 62 %, Tauschprobe 50–65 %).
+- **Taschendieb:** steht schon an beiden Grenzen (Angriff 1 = −50 %, Leben 3 = +50 % vom Startwert 2/2); Durchbruch zählt im Kampf nicht. Angriff zurück auf 2 macht ★2 viel zu stark. Deshalb F68.
+
+### Stand danach (alle Zeilen mit Änderung ab 1 Prozentpunkt oder neuer Bewertung)
+
+| Karte | ★ | vorher | nachher | Bewertung |
+| --- | ---: | ---: | ---: | --- |
+| Funkenreiter | 1 | 40,7 % | **45,4 %** | zu schwach → unsicher |
+| Funkenreiter | 2 | 47,7 % | 54,1 % | ok → unsicher |
+| Totengräber | 1 | 43,4 % | **48,8 %** | zu schwach → ok |
+| Totengräber | 2 | 50,4 % | 59,7 % | ok → zu stark (F67: hingenommen) |
+| Taschendieb | 1 | 44,2 % | 43,1 % | zu schwach (F68) |
+| Taschendieb | 2 | 55,0 % | 52,7 % | unsicher → ok |
+| Lehrling | 1 | 44,3 % | 43,1 % | unsicher → zu schwach |
+| Lehrling | 2 | 57,5 % | 55,6 % | zu stark → unsicher |
+| Rekrut | 1 | 46,5 % | 45,3 % | ok → unsicher |
+| Schildknappe | 1 | 46,8 % | 45,7 % | ok → unsicher |
+| Schildknappe | 2 | 53,9 % | 53,0 % | unsicher → ok |
+| Goblin-Plänkler | 2 | 61,1 % | 59,0 % | zu stark (F67) |
+| Söldner | 2 | 60,3 % | 58,4 % | zu stark (F67) |
+| Mondpriesterin | 1 | 54,6 % | 53,3 % | unsicher → ok |
+| Erzmagier | 2 | 50,6 % | 51,6 % | ok → unsicher |
+
+Tauschprobe 1 Gold 53,1 → 55,9 % (ok), 2 Gold 51,6 → 51,2 % (unsicher, Rauschen); je Karte 1 Gold: Lehrling 56,3, Totengräber 63,2, Taschendieb 52,8, Rekrut 53,8, Schildknappe 53,4 %; 2 Gold: Goblin-Plänkler 51,6, Söldner 49,1, Funkenreiter 53,0 %.
+
+Partien (300, Seed 1, `npm run sim -- --games 300 --seed 1`): Brann 32,7 → 37,3 %, Ilyra 19,7 → 18,7 %, Morgra 44,7 → 41,7 %, Vex 3,0 → 2,7 %; Runden im Schnitt 9,5 → 9,7.
+
+**Beobachtung:** Die ★1 der 1-Gold-Karten liegen alle knapp unter 50 % (43–46 %); wird eine davon stärker, sinken die anderen. Lehrling ★1 (43,1 %) steht bei der Fähigkeitszahl schon an der Grenze (1 = −50 %), nur Leben 2 → 3 (Startwert) wäre noch frei – aber genau das hatte B0c3b wegen ★2 gesenkt. Vorschlag: im Rahmen von B0c5 zusammen mit F68 prüfen.

@@ -21,11 +21,11 @@
     { "id": "pickpocket", "name": "Taschendieb", "type": "unit", "cost": 1, "race": null, "class": "rogue", "pool": "starter", "starterFor": "rogue",
       "stats": { "attack": 1, "hp": 3, "breakthrough": 2, "range": 1 } },
     { "id": "gravedigger", "name": "Totengräber", "type": "unit", "cost": 1, "race": null, "class": "shaman", "pool": "starter", "starterFor": "shaman",
-      "stats": { "attack": 1, "hp": 2, "breakthrough": 0, "range": 2 },
+      "stats": { "attack": 1, "hp": 3, "breakthrough": 0, "range": 2 },
       "abilities": [{ "trigger": "onAllyDeath", "effects": [{ "op": "gainMana", "amount": 10, "target": "allAllies" }] }] },
 
     { "id": "spark_rider", "name": "Funkenreiter", "type": "unit", "cost": 2, "race": "goblin", "class": "rogue", "pool": "kingdom",
-      "stats": { "attack": 3, "hp": 2, "breakthrough": 3, "range": 1 },
+      "stats": { "attack": 4, "hp": 2, "breakthrough": 3, "range": 1 },
       "altCost": { "bloodToll": 2 } },
     { "id": "goblin_skirmisher", "name": "Goblin-Plänkler", "type": "unit", "cost": 2, "race": "goblin", "class": "warrior", "pool": "kingdom",
       "stats": { "attack": 2, "hp": 4, "breakthrough": 2, "range": 1 },
