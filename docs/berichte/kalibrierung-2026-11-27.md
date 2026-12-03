@@ -1267,3 +1267,56 @@ Bewertungen ok / unsicher / zu schwach / zu stark: 20 / 15 / 6 / 7 → **22 / 14
 Partien (300, Seed 1, `npm run sim -- --games 300 --seed 1`): Brann 37,3 → 37,0 %, Ilyra 18,7 → 18,3 %, Morgra 41,7 → 42,3 %, Vex 2,7 → 2,7 %; Runden im Schnitt 9,7.
 
 **Noch zu schwach:** Kesselflicker ★2 und Ahnenpfahl ★2 (F69), Taschendieb ★1 und Lehrling ★1 (F68), Hehler ★1/★2 (Wirkung außerhalb des Kampfes). **Noch zu stark:** Bannerträger ★1 (F64), Totengräber/Goblin-Plänkler/Söldner ★2 (F67), Seelenhirte ★1 und Waldläuferin ★2 (F70). Damit ist B0c4 abgeschlossen; weiter mit B0c5 (Ausnahmen begründen, Abschlussmessung, Abnahme B0).
+
+## B0c5: Ausnahmen, Abschlussmessung und Abnahme B0 (2026-12-03)
+
+**Ergebnis in einem Satz:** Die Abschlussmessung bestätigt den Stand nach B0c4e; 36 von 48 Karten-Sternstufen liegen im Ziel (ok oder unsicher), die übrigen 12 sind begründete Ausnahmen mit Bezug auf eine Frage an Jan bzw. Vorschlag V8, die Tauschprobe liegt für 1 und 2 Gold im Ziel – **Abnahme B0 bestanden**. Keine Kartenwerte geändert.
+
+Messung: `npm run calibrate -- --battles 12000 --budget empfohlen --same-count --seeds 1-5` (5 Seeds × 12 000 Paarungen = 120 000 Kämpfe, Budgets 6/10/15/18/20, gleiche Einheitenzahl; etwa 35 Sekunden). Die Ergebnisse sind Zahl für Zahl identisch mit „Stand danach“ in B0c4e (deterministisch, keine Datenänderung seitdem).
+
+### Abnahme im Werkzeug
+
+Die Kalibrierung gibt am Ende jetzt den Abschnitt **„Abnahme B0“** aus (`tools/sim/src/calibrationAcceptance.ts`). Regeln:
+
+- Eine Karte je Stern ist **im Ziel**, wenn ihre Bewertung „ok“ oder „unsicher“ ist, d. h. der 95-%-Bereich das Ziel 45–55 % berührt.
+- „zu stark“/„zu schwach“ besteht nur mit einer **begründeten Ausnahme** (`B0_EXCEPTIONS`) in derselben Richtung und nur bis zu einer **Grenze**, die etwa 3 Prozentpunkte Spielraum über dem heutigen Wert lässt. Entfernt sich eine Karte später weiter vom Ziel, fällt die Abnahme wieder durch.
+- Ausnahmen nach F67 (★2 der 1- und 2-Gold-Karten) gelten nur, solange die **Tauschprobe dieser Karte** im Ziel 50–65 % liegt.
+- B-1 (F65): Die **Tauschprobe je Kostenstufe** (1 und 2 Gold) muss „ok“ oder „unsicher“ sein.
+- Ausnahmen, deren Karte inzwischen im Ziel liegt, werden als Hinweis gemeldet; Ausnahmen ohne gemessene Karte lassen die Abnahme durchfallen.
+
+### Begründete Ausnahmen (Stand 2026-12-03)
+
+| Karte | ★ | Siegquote | 95-%-Bereich | Richtung | Grenze | Tauschprobe der Karte | Bezug | Begründung |
+| --- | ---: | ---: | ---: | --- | ---: | ---: | --- | --- |
+| Lehrling | 1 | 43,6 % | 42,8–44,4 % | zu schwach | ≥ 40 % | – | F68 | Zauberschaden schon bei −50 %; mehr Leben oder Angriff hebt ★2 über das Ziel der Tauschprobe. |
+| Taschendieb | 1 | 42,9 % | 42,2–43,7 % | zu schwach | ≥ 40 % | – | F68 | Angriff 1 und Leben 3 an beiden ±50-%-Grenzen; Angriff 2 bringt ★2 auf 72 % (Tauschprobe 74 %). |
+| Totengräber | 2 | 59,9 % | 58,8–61,0 % | zu stark | ≤ 63 % | 62,7 % | F67 | B-1 geht vor: ★2 „etwas stärker“ als ★1 mit dreifachen Kosten; Tauschprobe im Ziel. |
+| Goblin-Plänkler | 2 | 60,9 % | 59,7–62,0 % | zu stark | ≤ 63 % | 56,0 % | F67 | Jede Abschwächung drückt die Tauschprobe gegen Erzmagier/Champion unter 50 %. |
+| Söldner | 2 | 60,0 % | 58,8–61,2 % | zu stark | ≤ 63 % | 54,8 % | F67 | wie Goblin-Plänkler. |
+| Bannerträger | 1 | 68,5 % | 67,5–69,5 % | zu stark | ≤ 72 % | – | F64 | Stärke steckt in der Aura (+1 Angriff für alle Verbündeten), Leben schon bei −50 % (siehe unten). |
+| Hehler | 1 | 28,2 % | 27,3–29,2 % | zu schwach | ≥ 25 % | – | V8 | Wert liegt außerhalb des Kampfes (+1 Gold je Runde in der Reserve), im Kampf nur 1/3. |
+| Hehler | 2 | 14,5 % | 13,5–15,6 % | zu schwach | ≥ 11 % | – | V8 | wie ★1; ★2 kostet 9 Gold und bringt im Kampf nur 2/6. |
+| Waldläuferin | 2 | 57,4 % | 55,9–58,8 % | zu stark | ≤ 60 % | – | F70 | Knapp über dem Ziel; Angriff und Zauberschaden an der −50-%-Grenze, Leben 2 macht beide Sterne zu schwach. |
+| Kesselflicker | 2 | 39,4 % | 38,0–40,8 % | zu schwach | ≥ 36 % | – | F69 | Beschwörung wächst mit dem Stern nicht mit; jede Änderung hebt ★1 über 55 %. |
+| Ahnenpfahl | 2 | 22,6 % | 21,1–24,1 % | zu schwach | ≥ 19 % | – | F69 | Buff je Rasse wächst mit dem Stern nicht mit (Angriff 0); jede Änderung hebt ★1 über 55 %. |
+| Seelenhirte | 1 | 56,2 % | 55,1–57,3 % | zu stark | ≤ 60 % | – | F70 | Knapp über dem Ziel; Fähigkeit wirkt nur außerhalb des Kampfes, Leben 5 macht ★2 zu schwach (36 %). |
+
+Tauschprobe je Kostenstufe: 1 Gold 55,7 % (ok), 2 Gold 55,2 % (ok). Tauschprobe je Karte (★2 der 1- und 2-Gold-Karten, Ziel 50–65 %): Lehrling 56,4 %, Totengräber 62,7 %, Taschendieb 52,5 %, Rekrut 53,6 %, Schildknappe 53,3 %, Goblin-Plänkler 56,0 %, Söldner 54,8 %, Funkenreiter 54,7 % – alle im Ziel. Der reine Zweikampf (1 Gold 81,7 %, 2 Gold 76,8 %) wird nach F65 weiter ausgegeben, aber nicht bewertet.
+
+**Keine Ausnahme nötig** (Bewertung „unsicher“, Bereich berührt das Ziel): Fluchweber ★2 46,2 % und Meisterdieb ★1/★2 55,5/54,2 %, die V8 noch als mögliche Ausnahmen nannte; ebenso Ahnenpfahl ★1 55,4 %, Donnerbüchse ★1/★2 55,4/54,9 %, Lehrling ★2 55,7 %, Rekrut ★1/★2 45,6/55,3 %, Schildknappe ★1 45,8 %, Runenschmied ★2 44,4 %, Erzmagier ★2 48,0 %.
+
+### Bannerträger ★1 erneut geprüft (F64)
+
+F64 sah vor, den Bannerträger in B0c5 erneut zu prüfen. Mit der heutigen Messung (im Speicher, 5 Seeds × 12 000 Paarungen, `--budget empfohlen --same-count`):
+
+| Variante | ★1 | ★2 | Tauschprobe 1/2 Gold | ok / unsicher / zu schwach / zu stark |
+| --- | ---: | ---: | ---: | --- |
+| heute: 2/3 | 68,5 % | 53,9 % | 55,7 / 55,2 % | 22 / 14 / 6 / 6 |
+| Angriff 1 (−50 %) | 63,7 % | **43,7 %** | 56,9 / 55,2 % | 23 / 12 / 6 / 7 |
+| 1/4 | 67,9 % | 53,0 % | 55,6 / 55,5 % | 21 / 15 / 6 / 6 |
+
+Angriff 1 senkt ★1 nur um 5 Punkte, macht aber ★2 zu schwach; Leben steht schon bei −50 %. Innerhalb der erlaubten Werte bleibt der Bannerträger ★1 zu stark; der Hebel ist der Kartentext oder die Kosten (F64, Jans Entscheidung).
+
+### Abnahme
+
+Alle 48 Karten-Sternstufen liegen im Ziel oder sind begründete Ausnahmen, die Tauschprobe (B-1) liegt im Ziel: **B0 ist abgenommen.** Zehn der zwölf Ausnahmen hängen an offenen Fragen an Jan (F64, F67–F70), die beiden Hehler-Zeilen an V8 (Wirkung außerhalb des Kampfes); wenn er dort Regel- oder Textänderungen freigibt, werden die Karten neu gemessen und die Ausnahmen gestrichen. Zusammenfassende Frage: **F71**.
