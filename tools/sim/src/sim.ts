@@ -19,9 +19,29 @@ export type BotKind = (typeof BOT_KINDS)[number];
 
 /**
  * Anführer-Verteilung: `random` = je Partie zufällige Zuordnung über den Seed, `rotate` = Anführer-Liste je
- * Partie um einen Platz weiterschieben (jeder Anführer gleich oft auf jedem Platz), `fixed` = feste Liste.
+ * Partie um einen Platz weiterschieben (jeder Anführer gleich oft auf jedem Platz), `fixed` = feste Liste,
+ * `permutations` = alle Sitzordnungen verschiedener Anführer der Reihe nach (B1a; Partie g bekommt die
+ * Sitzordnung g mod Anzahl, bei 4 Anführern und 4 Spielern 24 Sitzordnungen, jede gleich oft).
  */
-export type LeaderMode = { kind: "random" } | { kind: "rotate" } | { kind: "fixed"; leaders: string[] };
+export type LeaderMode = { kind: "random" } | { kind: "rotate" } | { kind: "permutations" } | { kind: "fixed"; leaders: string[] };
+
+/**
+ * B1a: alle Anordnungen von `size` verschiedenen IDs aus `ids` (geordnet, ohne Wiederholung), in fester
+ * lexikografischer Reihenfolge nach Position in `ids`. Bei 4 IDs und Größe 4 sind das 24 Sitzordnungen.
+ */
+export function leaderPermutations(ids: readonly string[], size: number): string[][] {
+  if (!Number.isInteger(size) || size < 0 || size > ids.length) throw new RangeError(`Ungültige Größe ${size} für ${ids.length} Anführer`);
+  const out: string[][] = [];
+  const pick = (prefix: string[], rest: string[]): void => {
+    if (prefix.length === size) {
+      out.push(prefix);
+      return;
+    }
+    rest.forEach((id, i) => pick([...prefix, id], [...rest.slice(0, i), ...rest.slice(i + 1)]));
+  };
+  pick([], [...ids]);
+  return out;
+}
 
 export interface SimOptions {
   games: number;
@@ -122,6 +142,10 @@ export function leadersForGame(data: GameData, mode: LeaderMode, game: number, g
     return [...mode.leaders];
   }
   if (all.length < players) throw new RangeError(`Zu wenige Anführer (${all.length}) für ${players} Spieler`);
+  if (mode.kind === "permutations") {
+    const perms = leaderPermutations(all, players);
+    return [...(perms[game % perms.length] as string[])];
+  }
   if (mode.kind === "rotate") return Array.from({ length: players }, (_, p) => all[(p + game) % all.length] as string);
   // Eigener Zufall für die Verteilung, damit sie nicht vom Zufall der Partie abhängt.
   return shuffleInPlace(createRngState(botSeed(gameSeed, 1000)), all).slice(0, players);
@@ -157,7 +181,8 @@ export function rowsOfGame(state: GameState, data: GameData, game: number, leade
   });
 }
 
-export function runSimulation(data: GameData, options: SimOptions): SimResult {
+/** `onGame(done, total)` wird nach jeder Partie aufgerufen (z. B. für eine Fortschrittsanzeige im CLI). */
+export function runSimulation(data: GameData, options: SimOptions, onGame?: (done: number, total: number) => void): SimResult {
   if (!Number.isInteger(options.games) || options.games < 1) throw new RangeError(`--games muss eine positive ganze Zahl sein, erhalten: ${options.games}`);
   const buyColumns = buyableCardIds(data);
   const rows: SimRow[] = [];
@@ -182,6 +207,7 @@ export function runSimulation(data: GameData, options: SimOptions): SimResult {
     } catch (error) {
       failures.push({ game, seed, message: error instanceof Error ? error.message : String(error) });
     }
+    onGame?.(game + 1, options.games);
   }
   return { rows, games, failures, buyColumns };
 }
@@ -244,7 +270,7 @@ export function summarize(result: SimResult): string {
   return lines.join("\n");
 }
 
-/** Befehlszeile: `--games N --seed S --bots greedy[,random,…] --leaders random|rotate|id,id,id,id --no-rotate-bots --check --out DATEI`. */
+/** Befehlszeile: `--games N --seed S --bots greedy[,random,…] --leaders random|rotate|permutations|id,id,id,id --no-rotate-bots --check --out DATEI`. */
 export interface CliOptions extends SimOptions {
   /** Zieldatei; `-` = Standardausgabe; `null` = Vorgabe des CLI. */
   out: string | null;
@@ -283,7 +309,7 @@ export function parseArgs(args: readonly string[]): CliOptions {
       }
       case "--leaders": {
         const v = value(i, flag);
-        options.leaders = v === "random" || v === "rotate" ? { kind: v } : { kind: "fixed", leaders: v.split(",").map((s) => s.trim()) };
+        options.leaders = v === "random" || v === "rotate" || v === "permutations" ? { kind: v } : { kind: "fixed", leaders: v.split(",").map((s) => s.trim()) };
         i++;
         break;
       }

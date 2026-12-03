@@ -14,7 +14,7 @@ function main(argv: readonly string[]): number {
     options = parseArgs(argv);
   } catch (error) {
     process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
-    process.stderr.write("Aufruf: npm run sim -- --games 100 [--seed 1] [--bots greedy|random|greedy,random,random,random] [--leaders random|rotate|brann,ilyra,vex,morgra] [--no-rotate-bots] [--check] [--out datei.csv|-]\n");
+    process.stderr.write("Aufruf: npm run sim -- --games 100 [--seed 1] [--bots greedy|random|greedy,random,random,random] [--leaders random|rotate|permutations|brann,ilyra,vex,morgra] [--no-rotate-bots] [--check] [--out datei.csv|-]\n");
     return 2;
   }
   const data = loadGameData();

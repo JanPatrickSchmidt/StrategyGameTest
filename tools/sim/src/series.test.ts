@@ -1,0 +1,203 @@
+import { describe, expect, it } from "vitest";
+import { loadGameData } from "@game/engine";
+import { leaderPermutations, leadersForGame, parseArgs, type SimResult, type SimRow } from "./sim";
+import {
+  analyzeSeries,
+  cardsCsv,
+  leadersCsv,
+  parseSeriesArgs,
+  roundsCsv,
+  runSeries,
+  seatsCsv,
+  setupCount,
+  setupsCsv,
+  summarizeSeries,
+  victoriesCsv,
+  victoryKind,
+  wilson,
+} from "./series";
+
+const data = loadGameData();
+const players = data.config.players;
+const leaderIds = [...data.leaders.keys()];
+const buyColumns = ["silver", "recruit"];
+
+/** Künstliche Partie: `winners` = Sitze auf Platz 1, `leaders` je Sitz, `buys` je Sitz. */
+function game(index: number, opts: { leaders?: string[]; winners: number[]; victory?: string; rounds?: number; buys?: Record<string, number>[] }): SimRow[] {
+  const leaders = opts.leaders ?? leaderIds.slice(0, players);
+  return leaders.map((leader, player) => ({
+    game: index,
+    seed: index + 1,
+    player,
+    leader,
+    bot: "greedy",
+    placement: opts.winners.includes(player) ? 1 : 2 + player,
+    winner: opts.winners.includes(player),
+    victory: opts.victory ?? "lastPlayer",
+    rounds: opts.rounds ?? 16,
+    life: 0,
+    power: 0,
+    eliminated: !opts.winners.includes(player),
+    buys: { silver: 0, recruit: 0, ...(opts.buys?.[player] ?? {}) },
+  }));
+}
+
+function result(rows: SimRow[][]): SimResult {
+  return { rows: rows.flat(), games: [], failures: [], buyColumns };
+}
+
+describe("Simulationsreihe (B1a)", () => {
+  it("B1a: alle Sitzordnungen – 24 verschiedene, jeder Anführer auf jedem Sitz gleich oft", () => {
+    const perms = leaderPermutations(leaderIds, players);
+    expect(leaderIds).toHaveLength(4);
+    expect(perms).toHaveLength(24);
+    expect(setupCount(data)).toBe(24);
+    expect(new Set(perms.map((p) => p.join(","))).size).toBe(24);
+    for (const p of perms) expect([...p].sort()).toEqual([...leaderIds].sort());
+    for (let seat = 0; seat < players; seat++) {
+      for (const id of leaderIds) expect(perms.filter((p) => p[seat] === id)).toHaveLength(6);
+    }
+    expect(leaderPermutations(["a", "b", "c"], 2)).toEqual([["a", "b"], ["a", "c"], ["b", "a"], ["b", "c"], ["c", "a"], ["c", "b"]]);
+    expect(() => leaderPermutations(["a"], 2)).toThrow(RangeError);
+  });
+
+  it("B1a: Modus `permutations` – Partie g bekommt die Sitzordnung g mod 24, auch über die Befehlszeile", () => {
+    const perms = leaderPermutations(leaderIds, players);
+    expect(leadersForGame(data, { kind: "permutations" }, 0, 1)).toEqual(perms[0]);
+    expect(leadersForGame(data, { kind: "permutations" }, 5, 99)).toEqual(perms[5]);
+    expect(leadersForGame(data, { kind: "permutations" }, 24 + 7, 1)).toEqual(perms[7]);
+    expect(parseArgs(["--leaders", "permutations"]).leaders).toEqual({ kind: "permutations" });
+  });
+
+  it("B1a: runSeries spielt jede Sitzordnung gleich oft, ohne Fehler und deterministisch", () => {
+    const options = { gamesPerSetup: 2, seed: 7, bots: ["greedy" as const] };
+    const first = runSeries(data, options);
+    expect(first.failures).toEqual([]);
+    expect(first.games).toHaveLength(48);
+    const report = analyzeSeries(data, first);
+    expect(report.games).toBe(48);
+    expect(report.setups).toHaveLength(24);
+    for (const s of report.setups) expect(s.games).toBe(2);
+    for (const l of report.leaders) expect(l.seats).toBe(48);
+    const second = analyzeSeries(data, runSeries(data, options));
+    expect(second).toEqual(report);
+    expect(() => runSeries(data, { ...options, gamesPerSetup: 0 })).toThrow(RangeError);
+  });
+
+  it("B-3: Siegart nach Leben, Macht und Rundenlimit", () => {
+    expect(victoryKind("lastPlayer")).toBe("life");
+    expect(victoryKind("allEliminated")).toBe("life");
+    expect(victoryKind("power")).toBe("power");
+    expect(victoryKind("roundLimit")).toBe("roundLimit");
+    expect(() => victoryKind("unbekannt")).toThrow();
+  });
+
+  it("B-3: geteilte Siege zählen anteilig, die Siegquoten aller Anführer ergeben zusammen 100 %", () => {
+    const report = analyzeSeries(
+      data,
+      result([game(0, { winners: [0] }), game(1, { winners: [0, 1], victory: "allEliminated" }), game(2, { winners: [2], victory: "power" }), game(3, { winners: [3], victory: "roundLimit" })]),
+    );
+    const byId = new Map(report.leaders.map((l) => [l.id, l]));
+    const a = byId.get(leaderIds[0] as string);
+    const b = byId.get(leaderIds[1] as string);
+    expect(a?.wins).toBeCloseTo(1.5);
+    expect(a?.sharedWins).toBe(1);
+    expect(b?.wins).toBeCloseTo(0.5);
+    expect(a?.winsByKind.life).toBeCloseTo(1.5);
+    expect(byId.get(leaderIds[2] as string)?.winsByKind.power).toBe(1);
+    expect(report.leaders.reduce((sum, l) => sum + l.winRate, 0)).toBeCloseTo(1);
+    expect(report.seats.reduce((sum, s) => sum + s.wins, 0)).toBeCloseTo(4);
+    expect(report.victories.map((v) => [v.kind, v.games])).toEqual([
+      ["life", 2],
+      ["power", 1],
+      ["roundLimit", 1],
+    ]);
+  });
+
+  it("B-3: Bewertung der Ziele – Anführer über 35 %, Siegart unter 10 %, Runden außerhalb 15–20", () => {
+    // 400 Partien: Anführer 0 gewinnt 300, alle per Leben, je 12 Runden.
+    const games = Array.from({ length: 400 }, (_, i) => game(i, { winners: [i < 300 ? 0 : 1 + (i % 3)], rounds: 12 }));
+    const report = analyzeSeries(data, result(games));
+    const first = report.leaders.find((l) => l.id === leaderIds[0]);
+    expect(first?.winRate).toBeCloseTo(0.75);
+    expect(first?.verdict).toBe("verfehlt");
+    expect(report.leaders.filter((l) => l.id !== leaderIds[0]).every((l) => l.verdict === "im Ziel")).toBe(true);
+    expect(report.victories.find((v) => v.kind === "power")?.verdict).toBe("verfehlt");
+    expect(report.victories.find((v) => v.kind === "life")?.verdict).toBe("im Ziel");
+    expect(report.rounds).toMatchObject({ mean: 12, median: 12, min: 12, max: 12, verdict: "zu kurz", histogram: [[12, 400]] });
+    expect(report.targetsMet).toBe(false);
+
+    // Ausgeglichen: jeder Anführer 25 %, Siegarten je ein Drittel, 17 Runden im Mittel.
+    const reasons = ["lastPlayer", "power", "roundLimit"];
+    const fair = Array.from({ length: 1200 }, (_, i) => game(i, { winners: [i % 4], victory: reasons[i % 3] as string, rounds: 16 + (i % 3) }));
+    const good = analyzeSeries(data, result(fair));
+    expect(good.leaders.every((l) => l.verdict === "im Ziel")).toBe(true);
+    expect(good.victories.every((v) => v.verdict === "im Ziel")).toBe(true);
+    expect(good.rounds.verdict).toBe("im Ziel");
+    expect(good.targetsMet).toBe(true);
+    expect(analyzeSeries(data, result([game(0, { winners: [0], rounds: 21 })])).rounds.verdict).toBe("zu lang");
+  });
+
+  it("B-3: Median der Runden bei gerader Anzahl Partien", () => {
+    const report = analyzeSeries(data, result([game(0, { winners: [0], rounds: 10 }), game(1, { winners: [0], rounds: 13 })]));
+    expect(report.rounds.median).toBe(11.5);
+    expect(report.rounds.mean).toBe(11.5);
+  });
+
+  it("B1a: meistgekaufte Karten und Kaufquote je Karte (Anteil der Spieler-Partien mit mindestens einem Kauf)", () => {
+    const report = analyzeSeries(
+      data,
+      result([
+        game(0, { winners: [0], buys: [{ recruit: 3 }, { recruit: 1, silver: 1 }] }),
+        game(1, { winners: [1], buys: [{ recruit: 1 }] }),
+      ]),
+    );
+    expect(report.cards.map((c) => c.id)).toEqual(["recruit", "silver"]);
+    const recruit = report.cards[0];
+    expect(recruit?.buys).toBe(5);
+    expect(recruit?.buyRate).toBeCloseTo(3 / 8);
+    expect(recruit?.buysPerPlayerGame).toBeCloseTo(5 / 8);
+    expect(recruit?.winnerBuyRate).toBeCloseTo(1 / 2);
+    expect(recruit?.name).toBe(data.cards.get("recruit")?.name);
+    expect(report.cards[1]?.buyRate).toBeCloseTo(1 / 8);
+  });
+
+  it("B1a: CSVs und Zusammenfassung enthalten alle Kennzahlen", () => {
+    const report = analyzeSeries(data, runSeries(data, { gamesPerSetup: 1, seed: 3, bots: ["greedy"] }));
+    const header = (text: string): string => text.split("\n")[0] as string;
+    expect(header(leadersCsv(report))).toContain("win_rate_pct,ci95_low_pct,ci95_high_pct");
+    expect(leadersCsv(report).trim().split("\n")).toHaveLength(1 + leaderIds.length);
+    expect(victoriesCsv(report).trim().split("\n")).toHaveLength(4);
+    expect(header(roundsCsv(report))).toBe("rounds,games,share_pct");
+    expect(cardsCsv(report).trim().split("\n")).toHaveLength(1 + report.cards.length);
+    expect(seatsCsv(report).trim().split("\n")).toHaveLength(1 + players);
+    const setups = setupsCsv(report, leaderIds);
+    expect(setups.trim().split("\n")).toHaveLength(25);
+    expect(header(setups)).toBe(`setup,games,mean_rounds,${leaderIds.map((id) => `win_pct_${id}`).join(",")}`);
+    const text = summarizeSeries(report, { gamesPerSetup: 1, seed: 3, bots: ["greedy"] });
+    expect(text).toContain("24 Sitzordnungen × 1");
+    for (const l of report.leaders) expect(text).toContain(l.name);
+    for (const label of ["Leben", "Macht", "Rundenlimit", "Runden: Schnitt", "Meistgekaufte Karten", "Ziele B-3"]) expect(text).toContain(label);
+  });
+
+  it("B1a: Befehlszeile der Reihe", () => {
+    expect(parseSeriesArgs([])).toEqual({ gamesPerSetup: 2000, seed: 1, bots: ["greedy"], out: null });
+    expect(parseSeriesArgs(["--games-per-setup", "50", "--seed", "0", "--bots", "greedy,random,random,random", "--out", "x"])).toEqual({
+      gamesPerSetup: 50,
+      seed: 0,
+      bots: ["greedy", "random", "random", "random"],
+      out: "x",
+    });
+    expect(() => parseSeriesArgs(["--games-per-setup", "0"])).toThrow();
+    expect(() => parseSeriesArgs(["--bots", "clever"])).toThrow();
+    expect(() => parseSeriesArgs(["--games"])).toThrow();
+  });
+
+  it("B-3: Wilson-Bereich enthält die Quote und wird mit mehr Partien enger", () => {
+    const small = wilson(25, 100);
+    const large = wilson(250, 1000);
+    expect(small && small.low < 0.25 && small.high > 0.25).toBe(true);
+    expect(large && small && large.high - large.low < small.high - small.low).toBe(true);
+    expect(wilson(0, 0)).toBeNull();
+  });
+});
