@@ -1217,3 +1217,53 @@ Bewertungen ok / unsicher / zu schwach / zu stark: 18 / 16 / 7 / 7 → 20 / 15 /
 Partien (300, Seed 1, `npm run sim -- --games 300 --seed 1`): unverändert gegenüber B0c4c (Brann 37,3 %, Ilyra 18,7 %, Morgra 41,7 %, Vex 2,7 %; Runden im Schnitt 9,7).
 
 **Noch zu schwach:** Kesselflicker ★2 und Ahnenpfahl ★2 (F69), Taschendieb ★1 und Lehrling ★1 (F68), Hehler ★1/★2 (Wirkung außerhalb des Kampfes). **Noch zu stark:** Bannerträger ★1 (F64), Totengräber/Goblin-Plänkler/Söldner ★2 (F67), Waldläuferin ★2, Seelenhirte ★1, Erzmagier ★1 (B0c4e).
+
+## B0c4e: Erzmagier ★1, Seelenhirte ★1, Waldläuferin ★2 (gemessen am 2026-12-03)
+
+**Ergebnis in einem Satz:** Erzmagier Leben 5 → 4 und Zauberschaden 3 → 4 bringt ★1 ins Ziel (57,3 → 49,7 %) und hält ★2 dort (50,9 → 48,0 %, unsicher); Seelenhirte und Waldläuferin bleiben unverändert, weil jede Änderung innerhalb ±50 % den jeweils anderen Stern zu schwach macht (Frage **F70**).
+
+Messung: `npm run calibrate -- --battles 12000 --budget empfohlen --same-count --seeds 1-5` (5 Seeds × 12 000 Paarungen, Budgets 6/10/15/18/20). Startwerte: Erzmagier 3/8, Zauberschaden 6; Seelenhirte 3/7; Waldläuferin 3/3, Zauberschaden 2.
+
+### Geprüfte Varianten (je gegenüber dem Stand nach B0c4d)
+
+| Variante | Erzmagier ★1/★2 | Seelenhirte ★1/★2 | Waldläuferin ★1/★2 | Tauschprobe 1/2 Gold | ok / unsicher / zu schwach / zu stark |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Ausgang (B0c4d) | 57,3 / 50,9 % | 56,1 / 47,6 % | 51,1 / 56,9 % | 55,8 / 51,4 % | 20 / 15 / 6 / 7 |
+| Erzmagier Leben 5 → 4 | 47,6 / **43,2 %** | 56,3 / 47,9 % | 51,1 / 57,5 % | 55,6 / 56,8 % | 20 / 16 / 6 / 6 |
+| Erzmagier Angriff 3 → 2 | **43,2 / 16,0 %** | 56,7 / 49,2 % | 51,6 / 58,0 % | 55,6 / 59,0 % | 16 / 17 / 8 / 7 |
+| **Erzmagier Leben 4, Zauberschaden 4 (übernommen)** | **49,7 / 48,0 %** | 56,2 / 47,7 % | 51,2 / 57,4 % | 55,7 / 55,2 % | 22 / 14 / 6 / 6 |
+| Erzmagier Leben 4, Zauberschaden 5 | 51,2 / 48,6 % | 56,2 / 47,6 % | 51,2 / 57,4 % | 55,6 / 53,7 % | 22 / 14 / 6 / 6 |
+| Seelenhirte Leben 6 → 5 | 57,5 / 51,4 % | 51,7 / **36,0 %** | 51,4 / 57,3 % | 55,8 / 51,4 % | 18 / 17 / 7 / 6 |
+| Seelenhirte Angriff 3 → 2 | 58,0 / 53,6 % | **40,8 / 21,7 %** | 51,8 / 58,5 % | 55,7 / 51,6 % | 15 / 16 / 8 / 9 |
+| Seelenhirte 4/4 | 56,9 / 51,2 % | 54,9 / **40,0 %** | 51,3 / 58,0 % | 55,7 / 51,5 % | 21 / 13 / 7 / 7 |
+| Seelenhirte 4/5 | 56,8 / 50,8 % | **63,6 / 57,8 %** | 51,1 / 57,1 % | 55,7 / 51,3 % | 21 / 12 / 7 / 8 |
+| Waldläuferin Leben 3 → 2 | 57,3 / 51,1 % | 56,3 / 47,9 % | 44,5 / **43,5 %** | 57,9 / 51,6 % | 21 / 14 / 7 / 6 |
+| Waldläuferin 3/2 | 56,5 / 50,5 % | 55,4 / 46,9 % | 55,2 / **57,3 %** | 55,4 / 52,0 % | 20 / 16 / 6 / 6 |
+
+Fett: der Stern, der durch die Änderung aus dem Ziel fällt, bzw. die übernommenen Werte. Die Varianten wurden im Speicher gemessen (Kartendaten mit `withUnitStats`/`withAbilityAmount` überschrieben, sonst gleicher Aufbau wie die Befehlszeile).
+
+- **Erzmagier:** Weniger Leben allein trifft ★2 stärker als ★1 (★2 43 %), weil ★2 mit 18 Gold fast nur in den Budgets 18/20 mit wenig Begleitung kämpft und dort Treffer einstecken muss. Der höhere Zauberschaden wird bei ★2 verdoppelt (R-15.2) und gleicht das aus. Zauberschaden 4 und 5 liegen nah beieinander; 4 ist näher am Startwert-Abstand der übrigen Magier und lässt ★1 bei 50 %.
+- **Seelenhirte:** Seine Fähigkeit (Anführer-XP bei Tod eines Verbündeten) wirkt nur außerhalb des Kampfes; im Kampf zählen nur Angriff 3 und Leben 6. ★2 (6/12) kämpft fast nur in den Budgets 15–20; Leben 5 senkt ★1 auf 51,7 %, aber ★2 auf 36 %. Die Verschiebung zu mehr Angriff (wie beim Runenschmied in B0c4d) macht entweder ★2 zu schwach (4/4) oder beide zu stark (4/5).
+- **Waldläuferin:** Angriff 2 und Zauberschaden 1 stehen schon an der −50-%-Grenze. Leben 2 senkt ★2 unter das Ziel (43,5 %) und ★1 ebenso (44,5 %); Angriff 3 bei Leben 2 lässt ★2 bei 57 %. Reichweite und Mana-Maximum je Karte wären mögliche Stellschrauben, gehören aber bisher nicht zu den freigegebenen Werten (F70).
+
+### Stand danach (alle Zeilen mit Änderung ab 0,5 Prozentpunkten oder neuer Bewertung)
+
+| Karte | ★ | vorher | nachher | Bewertung |
+| --- | ---: | ---: | ---: | --- |
+| Erzmagier | 1 | 57,3 % | **49,7 %** | zu stark → ok |
+| Erzmagier | 2 | 50,9 % | 48,0 % | ok → unsicher |
+| Goblin-Plänkler | 2 | 59,2 % | 60,9 % | zu stark (F67) |
+| Söldner | 2 | 58,7 % | 60,0 % | zu stark (F67) |
+| Waldläuferin | 2 | 56,9 % | 57,4 % | zu stark (F70) |
+| Schildwall-Veteran | 1 | 54,0 % | 53,8 % | unsicher → ok |
+| Fluchweber | 2 | 45,0 % | 46,2 % | unsicher |
+| Kopfgeldjäger | 2 | 47,3 % | 47,5 % | unsicher → ok |
+| Meisterdieb | 1 | 54,8 % | 55,5 % | unsicher |
+| Meisterdieb | 2 | 53,6 % | 54,2 % | unsicher |
+| Mondpriesterin | 2 | 51,0 % | 51,5 % | ok |
+
+Bewertungen ok / unsicher / zu schwach / zu stark: 20 / 15 / 6 / 7 → **22 / 14 / 6 / 6**. Tauschprobe 1 Gold 55,8 → 55,7 % (ok), **2 Gold 51,4 → 55,2 % (unsicher → ok)**, weil die 2-Gold-★2 jetzt öfter gegen den Erzmagier gewinnen (Goblin-Plänkler 54,4 %, Söldner 53,9 %, Funkenreiter 59,2 %). Der reine Zweikampf 2 Gold steigt dadurch auf 76,8 % (★2 gegen einen einzelnen Erzmagier ★1 mit 4 Leben gewinnt fast immer); wie in F63/F65 zählt für die Bewertung die Tauschprobe.
+
+Partien (300, Seed 1, `npm run sim -- --games 300 --seed 1`): Brann 37,3 → 37,0 %, Ilyra 18,7 → 18,3 %, Morgra 41,7 → 42,3 %, Vex 2,7 → 2,7 %; Runden im Schnitt 9,7.
+
+**Noch zu schwach:** Kesselflicker ★2 und Ahnenpfahl ★2 (F69), Taschendieb ★1 und Lehrling ★1 (F68), Hehler ★1/★2 (Wirkung außerhalb des Kampfes). **Noch zu stark:** Bannerträger ★1 (F64), Totengräber/Goblin-Plänkler/Söldner ★2 (F67), Seelenhirte ★1 und Waldläuferin ★2 (F70). Damit ist B0c4 abgeschlossen; weiter mit B0c5 (Ausnahmen begründen, Abschlussmessung, Abnahme B0).

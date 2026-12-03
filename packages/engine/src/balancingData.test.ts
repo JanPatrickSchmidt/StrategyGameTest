@@ -74,12 +74,11 @@ describe("B-3: Kartenwerte nach der Kampf-Kalibrierung", () => {
   it("F66: manaMax 30, Erzmagier Leben 5 und Zauberschaden 3, Waldläuferin Zauberschaden 1 (Mana-Fähigkeiten wirken)", () => {
     // F66 (Jan, 2026-12-01): Standard-manaMax 100 → 30; danach Erzmagier Leben 6 → 5, Schaden 6 → 3; Waldläuferin Schaden 2 → 1.
     expect(data.config.combat.defaultManaMax).toBe(30);
-    expect(statsOf("archmage")).toEqual({ attack: 3, hp: 5, breakthrough: 1 });
+    // Erzmagier seit B0c4e Leben 4, Zauberschaden 4 (siehe unten).
     const damageOf = (id: string): unknown => {
       const card = data.cards.get(id);
       return card?.type === "unit" ? card.abilities?.[0]?.effects[0] : undefined;
     };
-    expect(damageOf("archmage")).toMatchObject({ op: "damage", amount: 3 });
     expect(damageOf("ranger")).toMatchObject({ op: "damage", amount: 1 });
   });
 
@@ -141,6 +140,21 @@ describe("B-3: Kartenwerte nach der Kampf-Kalibrierung", () => {
     });
     expect(statsOf("tinker")).toEqual({ attack: 1, hp: 4, breakthrough: 0 });
     expect(statsOf("ancestor_pole")).toEqual({ attack: 0, hp: 10, breakthrough: 0 });
+  });
+
+  it("B-3: B0c4e – Erzmagier Leben 4, Zauberschaden 4 (★1 knapp zu stark); Seelenhirte und Waldläuferin unverändert (F70)", () => {
+    // B0c4e: Erzmagier Leben 5 → 4 (−50 % vom Startwert 8), Zauberschaden 3 → 4 (Startwert 6): ★1 57,3 → 49,7 %,
+    // ★2 50,9 → 48,0 %. Leben allein (★2 43,2 %) oder Angriff 2 (★1/★2 43,2/16,0 %) schwächen ★2 zu stark.
+    // Seelenhirte ★1 (56,1 %) und Waldläuferin ★2 (56,9 %): jede erlaubte Änderung macht den anderen Stern zu schwach (F70).
+    expect(statsOf("archmage")).toEqual({ attack: 3, hp: 4, breakthrough: 1 });
+    const archmage = data.cards.get("archmage");
+    expect(archmage?.type === "unit" ? archmage.abilities?.[0]?.effects[0] : undefined).toMatchObject({
+      op: "damage",
+      amount: 4,
+      target: "currentTargetAndNeighbors",
+    });
+    expect(statsOf("soul_shepherd")).toEqual({ attack: 3, hp: 6, breakthrough: 1 });
+    expect(statsOf("ranger")).toEqual({ attack: 2, hp: 3, breakthrough: 1 });
   });
 
   it("B-3: geänderte Fähigkeitszahlen bleiben innerhalb ±50 % der Startwerte", () => {
