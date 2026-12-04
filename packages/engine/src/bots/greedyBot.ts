@@ -6,7 +6,8 @@
  *   dem größten Rückstand, in die Mitte, wenn das Brett stark genug ist –, danach Zauber: Schaden und
  *   Verwunden auf das Feld mit den meisten Gegnern, Schutz auf die stärkste eigene Einheit.
  * - `buy`: die teuerste bezahlbare Karte (bei gleichen Kosten Einheit vor Ressource vor Zauber, solange das Deck
- *   genug Zauber hat, sonst Zauber zuerst), danach nur noch Karten ab `minExtraBuyCost`.
+ *   genug Zauber hat, sonst Zauber zuerst; bleibt Gleichstand, entscheidet der Bot-Seed, B2a1), danach nur noch
+ *   Karten ab `minExtraBuyCost`.
  * - `position`: gesunde Einheiten aus der Reserve aufs Brett, Verwundete (ohne Gold zum Genesen) in die
  *   Reserve, die Mitte besetzen, wenn eine Front Überschuss hat, Anführer-Fähigkeit nach Kategorie.
  *
@@ -17,7 +18,7 @@ import type { CardData, GameData } from "../data";
 import type { Effect, SpellCard, UnitCard } from "../dataTypes";
 import { neighbors } from "../hex";
 import { leaderAbilityParams } from "../leader";
-import { createRngState, type RngState } from "../rng";
+import { createRngState, shuffleInPlace, type RngState } from "../rng";
 import { PlanningDraft } from "../round";
 import { neighborsOf } from "../seating";
 import {
@@ -176,12 +177,15 @@ export class GreedyBot implements Bot {
     const spellCount = owned.filter((c) => c?.type === "spell").length;
     const wantSpell = spellCount < Math.floor(owned.length / this.cardsPerSpell);
     const rank = (c: CardData): number => (c.type === "spell" && wantSpell ? -1 : TYPE_RANK[c.type]);
-    const ids = [...Object.keys(draft.state.supply), ...Object.keys(p.classPool)]
+    const candidates = [...Object.keys(draft.state.supply), ...Object.keys(p.classPool)]
       .filter((id, i, all) => all.indexOf(id) === i)
+      .sort()
       .map((id) => data.cards.get(id))
       .filter((c): c is CardData => c !== undefined && c.type !== "curse" && c.buyable !== false)
-      .filter((c) => c.type !== "spell" || c.target.kind !== "ownCards" || hasCurses)
-      .sort((a, b) => b.cost - a.cost || rank(a) - rank(b) || (a.id < b.id ? -1 : 1));
+      .filter((c) => c.type !== "spell" || c.target.kind !== "ownCards" || hasCurses);
+    // B2a1: Gleichstand (gleiche Kosten und Art) zufällig über den Bot-Seed auflösen statt nach Alphabet;
+    // vorher mischen, dann stabil sortieren.
+    const ids = shuffleInPlace(this.rng, candidates).sort((a, b) => b.cost - a.cost || rank(a) - rank(b));
     let bought = 0;
     for (;;) {
       const minCost = bought === 0 ? 1 : this.minExtraBuyCost;

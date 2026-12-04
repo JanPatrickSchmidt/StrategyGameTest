@@ -146,6 +146,41 @@ describe("GreedyBot: Heuristik (E14b)", () => {
     expect(data.cards.get(buys[0]?.cardId ?? "")?.cost).toBe(Math.max(...affordable));
   });
 
+  /** Teuerste bezahlbare Einheiten, die bei 5 Gold gleichauf liegen (gleiche Kosten, gleiche Art). */
+  function tiedTopUnits(state: GameState, gold: number): string[] {
+    const p = getPlayer(state, 0);
+    const units = [...new Set([...Object.keys(state.supply), ...Object.keys(p.classPool)])]
+      .map((id) => data.cards.get(id))
+      .filter((c) => c !== undefined && c.type === "unit" && c.buyable !== false && c.cost <= gold);
+    const top = Math.max(...units.map((c) => c?.cost ?? 0));
+    return units.filter((c) => c?.cost === top).map((c) => c?.id ?? "");
+  }
+
+  it("B2a1, R-11.2: löst Gleichstand beim Kauf über den Bot-Seed auf, nicht nach Alphabet", () => {
+    const state = emptyBoard();
+    getPlayer(state, 0).treasury = 5;
+    const tied = tiedTopUnits(state, 5);
+    expect(tied.length).toBeGreaterThan(1);
+    const bought = new Set<string>();
+    for (let seed = 1; seed <= 40; seed++) {
+      const buys = actionsOf(new GreedyBot(seed).plan(structuredClone(state), data, 0), "buy");
+      expect(buys).toHaveLength(1);
+      const id = buys[0]?.cardId ?? "";
+      expect(tied).toContain(id);
+      bought.add(id);
+    }
+    // Verschiedene Seeds wählen verschiedene gleichwertige Karten, nicht immer die alphabetisch erste.
+    expect(bought.size).toBeGreaterThan(1);
+  });
+
+  it("B2a1: Kauf bei Gleichstand ist mit gleichem Seed reproduzierbar", () => {
+    const state = emptyBoard();
+    getPlayer(state, 0).treasury = 5;
+    const first = actionsOf(new GreedyBot(7).plan(structuredClone(state), data, 0), "buy");
+    const second = actionsOf(new GreedyBot(7).plan(structuredClone(state), data, 0), "buy");
+    expect(second).toEqual(first);
+  });
+
   it("R-7.4, R-14.2: Ilyras Blitzschlag zielt auf ein Feld mit einem Gegner", () => {
     const state = emptyBoard();
     // Spieler 1 (Ilyra): rechter Nachbar ist Spieler 2.

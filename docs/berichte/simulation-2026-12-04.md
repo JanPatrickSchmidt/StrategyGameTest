@@ -129,3 +129,21 @@ Reihenfolge nach Wirkung und danach, was Agenten selbst entscheiden dürfen:
 3. **Vex:** erst nach Punkt 1 neu bewerten. Bleibt Vex klar unter 25 %, kommen Leben der Kampfeinheit (6, bis 9) und die Effektzahlen der Äste in Frage.
 4. **Rundenzahl:** innerhalb der Freigaben den Machtsieg (bis 7) und den Durchbruch der Karten (höchstens −50 %) senken. Ob mehr nötig ist, klärt F74.
 5. **Kartenauswahl:** Die Kaufquoten erst nach Punkt 1 auswerten. Erst dann sieht man, welche Karten wirklich gemieden werden.
+
+## Nachtrag B2a1: Kauf bei Gleichstand über den Bot-Seed (2026-12-04)
+
+Der GreedyBot kauft weiter die teuerste bezahlbare Karte (bei gleichen Kosten Einheit vor Ressource vor Zauber), löst aber einen verbleibenden Gleichstand jetzt über seinen eigenen Seed auf statt nach dem Alphabet. Keine Spielwerte geändert.
+
+Vorschau mit `npm run series -- --games-per-setup 100` (24 × 100 Partien, Seeds 1–2400, 74 s, ohne Fehler), verglichen mit der Vorschau aus B1a (gleiche Seeds, alter Bot):
+
+| Kennzahl | B1a (alter Bot) | B2a1 |
+| --- | ---: | ---: |
+| Morgra | 45,2 % | 39,6 % (37,7–41,6 %) |
+| Hauptmann Brann | 31,9 % | 42,4 % (40,4–44,3 %) |
+| Ilyra | 19,2 % | 14,8 % |
+| Vex | 3,6 % | 3,3 % |
+| Siegart Leben / Macht / Limit | 73,5 / 26,5 / 0 % | 63,4 / 36,6 / 0 % |
+| Runden (Schnitt) | 9,6 | 10,0 |
+| Nie gekaufte Karten | 12 | 1 (Silber) |
+
+Einordnung: Die Kartenvielfalt steigt deutlich (fast jede Karte wird jetzt gekauft; Champion der Arena ist bei Siegern mit 41 % Kaufquote auffällig). Brann gewinnt jetzt am häufigsten, vor allem über Machtsiege; Morgra fällt, bleibt aber über 35 %. Die Abhängigkeit von der Sitzordnung bleibt groß (Brann 27–56 %, Morgra 17–68 % je nach Nachbarn), weil der Anführer noch immer in der Startfront bleibt (nächster Schritt B2a2). Die Zahlen sind eine Vorschau; die belastbare Messung folgt in B2a5 (24 × 500).
