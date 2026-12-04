@@ -147,3 +147,21 @@ Vorschau mit `npm run series -- --games-per-setup 100` (24 × 100 Partien, Seeds
 | Nie gekaufte Karten | 12 | 1 (Silber) |
 
 Einordnung: Die Kartenvielfalt steigt deutlich (fast jede Karte wird jetzt gekauft; Champion der Arena ist bei Siegern mit 41 % Kaufquote auffällig). Brann gewinnt jetzt am häufigsten, vor allem über Machtsiege; Morgra fällt, bleibt aber über 35 %. Die Abhängigkeit von der Sitzordnung bleibt groß (Brann 27–56 %, Morgra 17–68 % je nach Nachbarn), weil der Anführer noch immer in der Startfront bleibt (nächster Schritt B2a2). Die Zahlen sind eine Vorschau; die belastbare Messung folgt in B2a5 (24 × 500).
+
+## Nachtrag B2a2: Anführer gezielt positionieren (2026-12-04)
+
+Der GreedyBot lässt den Anführer nicht mehr in der Startfront `left` stehen. In der Aufstellung berechnet er je Front den Bedarf (Stärke der gegenüberliegenden Zone minus eigene Stärke ohne den Anführer) und stellt den Anführer in die Front mit dem größten Bedarf. Hat keine Front Rückstand, geht der Anführer in die Mitte. Steht er schon in der Zone mit dem größten Bedarf, bleibt er stehen; verwundete Anführer werden nicht umgestellt. Keine Spielwerte geändert.
+
+Vorschau mit `npm run series -- --games-per-setup 100` (24 × 100 Partien, Seeds 1–2400, 43 s, ohne Fehler), verglichen mit der Vorschau aus B2a1 (gleiche Seeds). Zum Vergleich eine verworfene Variante ohne Mitte (der Anführer bleibt stehen, wenn keine Front Rückstand hat):
+
+| Kennzahl | B2a1 | B2a2 (übernommen) | Variante ohne Mitte |
+| --- | ---: | ---: | ---: |
+| Hauptmann Brann | 42,4 % | 36,0 % (34,1–37,9 %) | 41,7 % |
+| Morgra | 39,6 % | 33,5 % (31,6–35,4 %) | 32,8 % |
+| Ilyra | 14,8 % | 17,0 % | 15,5 % |
+| Vex | 3,3 % | 13,5 % | 10,0 % |
+| Siegart Leben / Macht / Limit | 63,4 / 36,6 / 0 % | 82,7 / 17,3 / 0 % | 72,1 / 27,9 / 0 % |
+| Runden (Schnitt) | 10,0 | 9,1 | 9,3 |
+
+Einordnung: Die Siegquoten rücken deutlich zusammen; Vex profitiert am stärksten (3 → 13,5 %), Brann und Morgra liegen knapp an der 35-%-Grenze („unsicher“). Machtsiege werden seltener, weil der Anführer die Mitte nur noch besetzt, wenn beide Fronten ohne ihn gleichauf sind. Die Partien werden etwas kürzer (9,1 Runden). Die Sitzordnung entscheidet weiterhin stark (Brann 25–59 %, Morgra 17–53 % je nach Nachbarn); der Bot reagiert auf das Brett der Vorrunde, und alle Spieler ziehen gleichzeitig. Nächste Schritte: Schattenschritt (B2a3), Astwahl (B2a4), dann die belastbare Messung 24 × 500 (B2a5).
+

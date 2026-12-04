@@ -181,6 +181,68 @@ describe("GreedyBot: Heuristik (E14b)", () => {
     expect(second).toEqual(first);
   });
 
+  /** Anführer von Spieler 0 auf ein Feld setzen (Leben 30, keine Hand, kein Gold: der Bot macht nur Positionszüge). */
+  function leaderAt(state: GameState, location: UnitLocation): UnitId {
+    const id = getPlayer(state, 0).leader.unitId;
+    (state.units[id] as Unit).location = location;
+    return id;
+  }
+
+  function leaderMoves(state: GameState, leaderId: UnitId): UnitLocation[] {
+    return actionsOf(new GreedyBot(1).plan(state, data, 0), "moveUnit")
+      .filter((a) => a.unitId === leaderId)
+      .map((a) => a.to);
+  }
+
+  it("B2a2, R-7.2: der Anführer wechselt in die Front mit dem größten Rückstand", () => {
+    const state = emptyBoard();
+    const leader = leaderAt(state, front("left", 2, 1));
+    // Spieler 1 (rechter Nachbar) steht mit seiner linken Zone Spieler 0s rechter Front gegenüber (R-2.3).
+    placeUnit(state, 1, front("left", 2, 2), "shieldwall_veteran");
+    placeUnit(state, 1, front("left", 1, 2), "recruit");
+    const moves = leaderMoves(state, leader);
+    expect(moves).toHaveLength(1);
+    expect(moves[0]?.zone).toBe("right");
+  });
+
+  it("B2a2: der Anführer bleibt, wenn seine Front ohne ihn den größten Rückstand hätte", () => {
+    const state = emptyBoard();
+    const leader = leaderAt(state, front("left", 2, 1));
+    // Spieler 3 (linker Nachbar) steht mit seiner rechten Zone Spieler 0s linker Front gegenüber.
+    placeUnit(state, 3, front("right", 2, 0), "shieldwall_veteran");
+    placeUnit(state, 1, front("left", 2, 2), "recruit");
+    expect(leaderMoves(state, leader)).toEqual([]);
+  });
+
+  it("B2a2, R-10.4: ohne Rückstand an beiden Fronten geht der Anführer in die Mitte", () => {
+    const state = emptyBoard();
+    const leader = leaderAt(state, front("left", 2, 1));
+    placeUnit(state, 0, front("left", 1, 2), "shieldwall_veteran");
+    placeUnit(state, 0, front("right", 1, 2), "shieldwall_veteran");
+    placeUnit(state, 1, front("left", 2, 2), "recruit");
+    placeUnit(state, 3, front("right", 2, 0), "recruit");
+    const moves = leaderMoves(state, leader);
+    expect(moves).toHaveLength(1);
+    expect(moves[0]?.zone).toBe("center");
+  });
+
+  it("B2a2, R-7.2: aus der Mitte kehrt der Anführer an eine Front mit Rückstand zurück", () => {
+    const state = emptyBoard();
+    const leader = leaderAt(state, { zone: "center", position: 2 });
+    placeUnit(state, 3, front("right", 2, 0), "shieldwall_veteran");
+    const moves = leaderMoves(state, leader);
+    expect(moves).toHaveLength(1);
+    expect(moves[0]?.zone).toBe("left");
+  });
+
+  it("B2a2, R-9.1: ein verwundeter Anführer wird nicht umgestellt", () => {
+    const state = emptyBoard();
+    const leader = leaderAt(state, front("left", 2, 1));
+    (state.units[leader] as Unit).wounded = true;
+    placeUnit(state, 1, front("left", 2, 2), "shieldwall_veteran");
+    expect(leaderMoves(state, leader)).toEqual([]);
+  });
+
   it("R-7.4, R-14.2: Ilyras Blitzschlag zielt auf ein Feld mit einem Gegner", () => {
     const state = emptyBoard();
     // Spieler 1 (Ilyra): rechter Nachbar ist Spieler 2.

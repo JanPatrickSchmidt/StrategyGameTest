@@ -9,7 +9,8 @@
  *   genug Zauber hat, sonst Zauber zuerst; bleibt Gleichstand, entscheidet der Bot-Seed, B2a1), danach nur noch
  *   Karten ab `minExtraBuyCost`.
  * - `position`: gesunde Einheiten aus der Reserve aufs Brett, Verwundete (ohne Gold zum Genesen) in die
- *   Reserve, die Mitte besetzen, wenn eine Front Überschuss hat, Anführer-Fähigkeit nach Kategorie.
+ *   Reserve, Anführer in die Front mit dem größten Rückstand oder in die Mitte (B2a2), die Mitte besetzen, wenn
+ *   eine Front Überschuss hat, Anführer-Fähigkeit nach Kategorie.
  *
  * Der Bot nutzt nur öffentliche Informationen und die eigenen Karten (R-18). Zufall nur über den eigenen Seed.
  */
@@ -212,8 +213,37 @@ export class GreedyBot implements Bot {
         }
       }
     }
+    this.positionLeader(draft, data);
     this.occupyCenter(draft, data);
     this.setLeaderAbility(draft, data);
+  }
+
+  /**
+   * B2a2: Anführer gezielt positionieren (R-7.2). Bedarf je Front = gegnerische Stärke minus eigene Stärke ohne
+   * den Anführer. Der Anführer geht in die Front mit dem größten Bedarf; hat keine Front Rückstand, in die Mitte.
+   * Er bleibt stehen, wenn seine Zone schon den größten Bedarf hat (keine unnötigen Züge). Verwundete oder
+   * vernichtete Anführer und solche in der Reserve bleiben, wo sie sind.
+   */
+  private positionLeader(draft: PlanningDraft, data: GameData): void {
+    const p = getPlayer(draft.state, draft.player);
+    const leader = draft.state.units[p.leader.unitId];
+    if (!leader || leader.kind !== "leader" || !fights(draft.state, leader)) return;
+    const current = leader.location.zone;
+    if (current === "reserve") return;
+    const strength = unitStrength(draft.state, data, leader);
+    const needs = frontBalance(draft, data).map((f) => ({ zone: f.zone, need: f.enemy - (f.own - (current === f.zone ? strength : 0)) }));
+    const maxNeed = Math.max(...needs.map((n) => n.need));
+    if (maxNeed > 0) {
+      if (needs.some((n) => n.zone === current && n.need === maxNeed)) return;
+      // Gleichstand zwischen beiden Fronten: Reihenfolge `left`, `right` (deterministisch).
+      const target = needs.find((n) => n.need === maxNeed)?.zone;
+      if (!target) return;
+      const ranged = (data.leaders.get(leader.sourceId)?.stats.range ?? 1) > 1;
+      frontCells(data, target, ranged).some((to) => draft.attempt({ type: "moveUnit", unitId: leader.id, to }) === null);
+      return;
+    }
+    if (current === "center") return;
+    centerLocations(data).some((to) => draft.attempt({ type: "moveUnit", unitId: leader.id, to }) === null);
   }
 
   /** Mitte besetzen (R-10.4), wenn das Brett stark genug ist: eine Einheit aus der Front mit dem größten Überschuss. */

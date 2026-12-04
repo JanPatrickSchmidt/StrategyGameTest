@@ -193,10 +193,14 @@ describe("C4b: Wirkungsschritte in echten Bot-Partien", () => {
         const unitEvents = inRound.filter((e) => PRE.has(e.phase) && (UNIT_EFFECT_TYPES.has(e.type) || (e.type === "unit_wounded" && e.cardId !== null))).length;
         const unitSteps = replay.preCombat.flatMap((g) => g.steps).filter((s) => "owner" in s).length;
         expect(unitSteps).toBe(unitEvents);
-        // Wer im Kampf steht, hat eine Arena; wer vor dem Kampf besiegt wurde, nicht.
+        // Wer im Kampf steht, hat eine Arena; wer vor dem Kampf besiegt wurde, nicht. Ohne Arena bleibt eine
+        // Beschwörung oder ein Schattenschritt nur, wenn ihre Arena ohne Simulation entschieden wurde (leere Front, R-9.1).
+        const uncontested = new Set(
+          inRound.flatMap((e) => ((e.type === "front_resolved" || e.type === "center_resolved") && e.outcome !== "combat" ? e.survivors : [])),
+        );
         for (const s of replay.preCombat.flatMap((g) => g.steps)) {
           if (s.kind === "defeat") expect(s.arena).toBeNull();
-          if (s.kind === "summon" || s.kind === "shadowStep") expect(s.arena).not.toBeNull();
+          if ((s.kind === "summon" || s.kind === "shadowStep") && s.arena === null) expect(uncontested.has(s.unit)).toBe(true);
         }
         for (const g of [...replay.preCombat, ...replay.postCombat]) kinds.add(`${g.phase}:${g.source.kind}`);
       }

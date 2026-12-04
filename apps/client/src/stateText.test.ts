@@ -41,7 +41,7 @@ describe("C1: Zustand als Text", () => {
     session.autopilot();
     session.autopilot();
     const text = formatState(data, session.view());
-    expect(text).toContain("Linke Front: Hauptmann Brann ★ (Anführer)");
+    expect(text).toMatch(/^ {2}Linke Front: [^\n]*Hauptmann Brann ★ \(Anführer\)/m);
     expect(text).toContain("Kämpfe (Runde 2)");
     expect(text).toMatch(/Front Du gegen Bot \d|Front Bot \d gegen Du/);
   });

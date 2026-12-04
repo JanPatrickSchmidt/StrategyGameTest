@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { type GameEvent, loadGameData, playerView } from "@game/engine";
 import { buildBoardLayout, cellOf, frontPairsFor } from "./boardLayout";
-import { BASE_TICKS_PER_SECOND, combatReplays, ReplayPlayer } from "./combatReplay";
+import { BASE_TICKS_PER_SECOND, type CombatReplay, combatReplays, ReplayPlayer } from "./combatReplay";
 import {
   activeFighters,
   arenaCellPosition,
@@ -128,6 +128,22 @@ describe("C4c1: Figuren der Kampfwiedergabe auf dem Brett", () => {
   });
 });
 
+/** Sprung-Bewegung einer Einheit im Tick `tick` eines Kampfs, falls es eine gibt. */
+function jumpStep(replay: CombatReplay, tick: number, unit: number): { from: { col: number; row: number }; to: { col: number; row: number } } | undefined {
+  for (const step of replay.ticks.find((t) => t.tick === tick)?.steps ?? []) {
+    if (step.kind === "move" && step.unit === unit && step.jump) return { from: step.from, to: step.to };
+  }
+  return undefined;
+}
+
+function distanceToSegment(p: { x: number; z: number }, a: { x: number; z: number }, b: { x: number; z: number }): number {
+  const dx = b.x - a.x;
+  const dz = b.z - a.z;
+  const len2 = dx * dx + dz * dz;
+  const t = len2 === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / len2));
+  return Math.hypot(p.x - (a.x + t * dx), p.z - (a.z + t * dz));
+}
+
 /** Partie mit Autopilot; Protokoll aus Sicht des Menschen (R-19.3). */
 function playedSession(seed: number, rounds: number): GameSession {
   const session = new GameSession(data, { seed });
@@ -156,8 +172,18 @@ describe("C4c1: Wiedergabe echter Bot-Runden", () => {
             expect(ids.has(`${f.arena}:${f.unitId}`)).toBe(true);
             const arena = roundLayout.arenas.find((a) => a.id === f.arena)!;
             const nearest = Math.min(...arena.cells.map((c) => Math.hypot(c.position.x - f.position.x, c.position.z - f.position.z)));
-            // Höchstens ein halbes Feld neben einem Feld (zwischen zwei Nachbarfeldern unterwegs).
-            expect(nearest).toBeLessThanOrEqual(0.9);
+            // Sprung (R-9.4, Schurken zu Kampfbeginn): die Figur fliegt geradlinig über beliebig viele Felder, auch
+            // knapp außerhalb einer nicht konvexen Arena; dann muss sie auf der Strecke zwischen Start- und Zielfeld liegen.
+            const pos = player.position();
+            const jump = pos.index === null ? undefined : own[pos.index]?.arena !== f.arena ? undefined : jumpStep(own[pos.index]!, pos.tick + 1, f.unitId);
+            if (jump) {
+              const from = cellOf(arena, jump.from)!.position;
+              const to = cellOf(arena, jump.to)!.position;
+              expect(distanceToSegment(f.position, from, to)).toBeLessThan(1e-6);
+            } else {
+              // Höchstens ein halbes Feld neben einem Feld (zwischen zwei Nachbarfeldern unterwegs).
+              expect(nearest).toBeLessThanOrEqual(0.9);
+            }
             expect(f.opacity).toBeGreaterThan(0);
           }
           // Jede Figur nur einmal.
