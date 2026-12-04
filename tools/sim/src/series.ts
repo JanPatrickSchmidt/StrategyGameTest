@@ -155,6 +155,20 @@ export interface SetupStat {
   meanRounds: number;
 }
 
+/**
+ * Siegquote eines Anführers nach seinen Nachbarn zu Beginn der Partie (R-2.2, R-2.3): `left` ist der Spieler davor
+ * im Ring (gegen ihn kämpft die eigene Zone `left`, in der der Anführer startet, R-4.4), `right` der Spieler danach.
+ */
+export interface NeighborStat {
+  leader: string;
+  left: string;
+  right: string;
+  seats: number;
+  /** Siege (anteilig). */
+  wins: number;
+  winRate: number;
+}
+
 export interface SeriesReport {
   games: number;
   failures: number;
@@ -166,6 +180,8 @@ export interface SeriesReport {
   cards: CardStat[];
   seats: SeatStat[];
   setups: SetupStat[];
+  /** Nach Anführer, linkem und rechtem Nachbarn sortiert (B1b). */
+  neighbors: NeighborStat[];
   /** Alle Ziele aus B-3 sicher erreicht. */
   targetsMet: boolean;
 }
@@ -195,6 +211,7 @@ export function analyzeSeries(data: GameData, result: SimResult): SeriesReport {
   const rounds: number[] = [];
   const seatAcc = Array.from({ length: players }, () => ({ seats: 0, wins: 0 }));
   const setupAcc = new Map<string, SetupStat & { roundSum: number }>();
+  const neighborAcc = new Map<string, NeighborStat>();
   const cardAcc = new Map(result.buyColumns.map((id) => [id, { buys: 0, bought: 0, winnerBought: 0 }]));
   let winnerRows = 0;
 
@@ -211,6 +228,16 @@ export function analyzeSeries(data: GameData, result: SimResult): SeriesReport {
     setup.games++;
     setup.roundSum += first.rounds;
     setupAcc.set(key, setup);
+    for (const r of ordered) {
+      const n = ordered.length;
+      const left = (ordered[(r.player - 1 + n) % n] as SimRow).leader;
+      const right = (ordered[(r.player + 1) % n] as SimRow).leader;
+      const nKey = `${r.leader},${left},${right}`;
+      const nb = neighborAcc.get(nKey) ?? { leader: r.leader, left, right, seats: 0, wins: 0, winRate: 0 };
+      nb.seats++;
+      if (r.winner) nb.wins += share;
+      neighborAcc.set(nKey, nb);
+    }
     for (const r of rows) {
       const acc = leaderAcc.get(r.leader);
       if (!acc) throw new Error(`Unbekannter Anführer in der Reihe: ${r.leader}`);
@@ -298,10 +325,14 @@ export function analyzeSeries(data: GameData, result: SimResult): SeriesReport {
     .map(({ roundSum, ...s }) => ({ ...s, meanRounds: s.games > 0 ? roundSum / s.games : 0 }))
     .sort((a, b) => a.leaders.join(",").localeCompare(b.leaders.join(",")));
 
+  const neighbors: NeighborStat[] = [...neighborAcc.values()]
+    .map((nb) => ({ ...nb, winRate: nb.seats > 0 ? nb.wins / nb.seats : 0 }))
+    .sort((a, b) => a.leader.localeCompare(b.leader) || a.left.localeCompare(b.left) || a.right.localeCompare(b.right));
+
   const targetsMet =
     gameCount > 0 && leaders.every((l) => l.verdict === "im Ziel") && victories.every((v) => v.verdict === "im Ziel") && roundStat.verdict === "im Ziel";
 
-  return { games: gameCount, failures: result.failures.length, players, leaders, victories, rounds: roundStat, cards, seats, setups, targetsMet };
+  return { games: gameCount, failures: result.failures.length, players, leaders, victories, rounds: roundStat, cards, seats, setups, neighbors, targetsMet };
 }
 
 // ---------- Ausgabe ----------
@@ -372,6 +403,13 @@ export function setupsCsv(report: SeriesReport, leaderIds: readonly string[]): s
   ]);
 }
 
+export function neighborsCsv(report: SeriesReport): string {
+  return csv([
+    ["leader", "left_neighbor", "right_neighbor", "seats", "wins", "win_rate_pct"],
+    ...report.neighbors.map((n) => [n.leader, n.left, n.right, n.seats, n.wins.toFixed(2), pct(n.winRate)]),
+  ]);
+}
+
 /** Zusammenfassung als Markdown (für die Konsole und zum Einfügen in Berichte). */
 export function summarizeSeries(report: SeriesReport, options: SeriesOptions, topCards = 10): string {
   const out: string[] = [];
@@ -398,6 +436,13 @@ export function summarizeSeries(report: SeriesReport, options: SeriesOptions, to
   out.push(`Verteilung: ${r.histogram.map(([n, c]) => `${n}: ${c}`).join(", ")}`);
   out.push("");
   out.push(`Sitzplätze (Siegquote): ${report.seats.map((s) => `Sitz ${s.seat} ${pct(s.winRate)} %`).join(", ")}`);
+  out.push("");
+  const leaderName = (id: string): string => report.leaders.find((l) => l.id === id)?.name ?? id;
+  out.push("Nachbarn (Siegquote je Anführer nach linkem/rechtem Nachbarn; der Anführer startet in der Front zum linken Nachbarn):");
+  out.push("");
+  out.push("| Anführer | links | rechts | Plätze | Siegquote |");
+  out.push("| --- | --- | --- | ---: | ---: |");
+  for (const n of report.neighbors) out.push(`| ${leaderName(n.leader)} | ${leaderName(n.left)} | ${leaderName(n.right)} | ${n.seats} | ${pct(n.winRate)} % |`);
   out.push("");
   out.push(`Meistgekaufte Karten (Top ${Math.min(topCards, report.cards.length)}; Kaufquote = Anteil der Spieler-Partien mit mindestens einem Kauf):`);
   out.push("");

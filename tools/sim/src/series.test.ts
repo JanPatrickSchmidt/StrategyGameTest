@@ -5,6 +5,7 @@ import {
   analyzeSeries,
   cardsCsv,
   leadersCsv,
+  neighborsCsv,
   parseSeriesArgs,
   roundsCsv,
   runSeries,
@@ -178,6 +179,37 @@ describe("Simulationsreihe (B1a)", () => {
     expect(text).toContain("24 Sitzordnungen × 1");
     for (const l of report.leaders) expect(text).toContain(l.name);
     for (const label of ["Leben", "Macht", "Rundenlimit", "Runden: Schnitt", "Meistgekaufte Karten", "Ziele B-3"]) expect(text).toContain(label);
+  });
+
+  it("B1b: Nachbarn – Siegquote je Anführer nach linkem (Spieler davor, R-2.2) und rechtem Nachbarn", () => {
+    const [a, b, c, d] = leaderIds as [string, string, string, string];
+    // Ring a → b → c → d → a: b hat links a und rechts c. Partie 1: b gewinnt; Partie 2: geteilter Sieg b und d.
+    const report = analyzeSeries(data, result([game(0, { leaders: [a, b, c, d], winners: [1] }), game(1, { leaders: [a, b, c, d], winners: [1, 3] })]));
+    expect(report.neighbors).toHaveLength(4);
+    const nb = report.neighbors.find((n) => n.leader === b);
+    expect(nb).toMatchObject({ left: a, right: c, seats: 2 });
+    expect(nb?.wins).toBeCloseTo(1.5);
+    expect(nb?.winRate).toBeCloseTo(0.75);
+    expect(report.neighbors.find((n) => n.leader === a)).toMatchObject({ left: d, right: b, wins: 0 });
+    expect(report.neighbors.find((n) => n.leader === d)?.wins).toBeCloseTo(0.5);
+    const lines = neighborsCsv(report).trim().split("\n");
+    expect(lines[0]).toBe("leader,left_neighbor,right_neighbor,seats,wins,win_rate_pct");
+    expect(lines).toContain(`${b},${a},${c},2,1.50,75.0`);
+  });
+
+  it("B1b: Nachbarn über alle 24 Sitzordnungen – jede Kombination gleich oft, Siege passen zur Anführer-Quote", () => {
+    const report = analyzeSeries(data, runSeries(data, { gamesPerSetup: 1, seed: 5, bots: ["greedy"] }));
+    // 4 Anführer × 3 linke × 2 rechte Nachbarn, jede Kombination in 4 der 24 Sitzordnungen.
+    expect(report.neighbors).toHaveLength(24);
+    for (const n of report.neighbors) {
+      expect(n.seats).toBe(4);
+      expect(new Set([n.leader, n.left, n.right]).size).toBe(3);
+    }
+    for (const l of report.leaders) {
+      const sum = report.neighbors.filter((n) => n.leader === l.id).reduce((acc, n) => acc + n.wins, 0);
+      expect(sum).toBeCloseTo(l.wins);
+    }
+    expect(summarizeSeries(report, { gamesPerSetup: 1, seed: 5, bots: ["greedy"] })).toContain("Nachbarn");
   });
 
   it("B1a: Befehlszeile der Reihe", () => {

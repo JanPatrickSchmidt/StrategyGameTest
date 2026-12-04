@@ -1,0 +1,131 @@
+# Simulationsreihe: Messung und Bericht (2026-12-04)
+
+Aufgabe **B1b** (M4 Balancing). Grundlage: Werkzeug aus B1a (`npm run series`, `tools/sim/src/series.ts`), Spec **B-3** („Partie-Simulationen“). In dieser Aufgabe wurden **keine Spielwerte geändert**. Die Versuche weiter unten liefen nur zur Einordnung mit vorübergehend geänderten Dateien, die danach zurückgesetzt wurden.
+
+## Kurzfassung für Jan
+
+1. **Ziele B-3 nicht erreicht.** Morgra gewinnt 44,7 % (Ziel höchstens 35 %), Vex nur 4,0 %. Partien dauern im Schnitt 9,6 Runden (Ziel 15–20). Siegarten: Leben 72 %, Macht 28 %, Rundenlimit 0 % (siehe F73).
+2. **Morgras Stärke ist die Beschwörung.** Ohne ihre Anführer-Fähigkeit fällt Morgra von 45 % auf 7 %. Geister zählen nicht gegen die Kapazität (R-3.6) und bringen je 1 Durchbruch mit (R-10.1). Aus B0 wissen wir: Eine Einheit mehr bei gleichem Gold gewinnt 67 % der Kämpfe.
+3. **Vex' Schattenschritt bringt dem GreedyBot nichts.** Mit und ohne Fähigkeit gewinnt Vex 4 %. Dazu kommt die schwache Kampfeinheit (6 Leben). Vex scheidet in 91 % der Partien aus.
+4. **Die Sitzordnung entscheidet fast so viel wie der Anführer.** Morgra gewinnt je nach Nachbarn zwischen 16 % und 80 %, Ilyra zwischen 4 % und 51 %. Ursache ist vor allem der Bot: Er bewegt seinen Anführer nie aus dessen Startfront `left` (R-4.4). Startet der Anführer im Versuch rechts, kehrt sich das Muster genau um.
+5. **Die Kaufzahlen sagen wenig über die Stärke der Karten.** Bei gleichem Preis kauft der GreedyBot immer die Karte, deren ID im Alphabet zuerst kommt. Deshalb kauft er Schildwall-Veteran, Kesselflicker, Runenschmied, Donnerbüchse, Funkenreiter und 7 weitere Karten nie.
+6. **Mit den freigegebenen Stellschrauben allein erreichen die Partien kaum 15–20 Runden.** Selbst Leben 45 und Machtsieg bei 7 ergeben nur 12,1 Runden, und die Startleben sind kein [TUNING]-Wert (R-4.3). Daraus entsteht die neue **Frage F74**.
+7. **Vorschlag für B2:** zuerst den GreedyBot verbessern (Kauf bei Gleichstand, Anführer bewegen, Schattenschritt), dann neu messen und erst danach Werte tunen. Sonst würden wir Werte an Schwächen des Bots anpassen.
+
+## Messaufbau
+
+- Befehl: `npm run series -- --games-per-setup 2000` (Seed 1, also Seeds 1–48.000). Gespielt wurden alle 24 Sitzordnungen der vier Anführer mit je 2.000 Partien, also 48.000 Partien mit 4 GreedyBots (F72). Dauer 875 Sekunden, keine Partie mit Fehler.
+- Ein geteilter Sieg (alle gleichzeitig ausgeschieden) zählt anteilig. Der 95-%-Bereich ist nach Wilson berechnet.
+- Zusammenfassungs-CSVs liegen in `docs/sim/reihe-2026-12-04/`: `anfuehrer.csv`, `siegarten.csv`, `runden.csv`, `karten.csv`, `sitze.csv`, `aufstellungen.csv`, `nachbarn.csv`. Die Datei `partien.csv` (21 MB) ist nicht eingecheckt. Sie entsteht mit dem Befehl oben neu in `sim-output/reihe-1-2000/`.
+- Neu in dieser Aufgabe: Das Werkzeug gibt jetzt auch die **Siegquote je Anführer nach linkem und rechtem Nachbarn** aus (Abschnitt „Nachbarn“, `nachbarn.csv`).
+
+## Ergebnisse
+
+### Anführer (Ziel: höchstens 35 %)
+
+| Anführer | Siegquote | 95-%-Bereich | Ø Platz | ausgeschieden | Siege durch Leben / Macht | Platz 1 / 2 / 3 / 4 | Bewertung |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| Morgra | **44,7 %** | 44,3–45,1 % | 1,94 | 41,8 % | 90 % / 10 % | 45 / 26 / 20 / 10 % | verfehlt |
+| Hauptmann Brann | 32,7 % | 32,3–33,2 % | 2,31 | 65,3 % | 37 % / 63 % | 33 / 21 / 28 / 18 % | im Ziel (knapp) |
+| Ilyra | 18,6 % | 18,3–19,0 % | 2,49 | 69,5 % | 89 % / 11 % | 19 / 35 / 25 / 21 % | im Ziel |
+| Vex | **4,0 %** | 3,8–4,1 % | 3,23 | 91,3 % | 84 % / 16 % | 4 / 19 / 27 / 50 % | im Ziel (aber fair wären 25 %) |
+
+Brann gewinnt als einziger meist über **Macht**: Er hält die Mitte am längsten. Morgra und Ilyra gewinnen fast nur über **Leben**. Der Spec-Wortlaut prüft nur die Obergrenze von 35 %. Mit 4 % ist Vex aber genauso ein Ausreißer wie Morgra.
+
+### Siegarten (Ziel: jede mindestens 10 %)
+
+| Siegart | Partien | Anteil | Bewertung |
+| --- | ---: | ---: | --- |
+| Leben | 34.690 | 72,3 % | im Ziel |
+| Macht | 13.310 | 27,7 % | im Ziel |
+| Rundenlimit | 0 | 0,0 % | verfehlt (nach dem Standard zu F73 nicht gewertet) |
+
+### Rundenzahl (Ziel: im Mittel 15–20)
+
+Schnitt 9,6, Median 9, kürzeste Partie 6, längste 14 Runden, also **zu kurz**.
+
+| Runden | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Anteil | 0,0 % | 1,4 % | 23,9 % | 26,6 % | 22,2 % | 16,5 % | 7,6 % | 1,7 % | 0,1 % |
+
+Der Grundschaden steigt erst ab Runde 11 (R-10.5) und wirkt deshalb fast nie. Das Tempo kommt aus dem Durchbruch der überlebenden Einheiten.
+
+### Sitzplätze und Sitzordnungen
+
+Die Sitzplätze 0–3 liegen alle bei 24,8–25,3 %. Ein fester Sitzplatz ist also kein Vorteil. Die **Nachbarn** dagegen entscheiden sehr viel. Links sitzt der Spieler davor im Ring (R-2.2). Gegen ihn kämpft die eigene Front `left`, in der der Anführer startet (R-4.4).
+
+| Anführer | links Brann | links Ilyra | links Vex | links Morgra |
+| --- | --- | --- | --- | --- |
+| Morgra | 26 % (rechts Ilyra) / 17 % (rechts Vex) | **72 %** (rechts Brann) / 45 % (rechts Vex) | **80 %** (rechts Brann) / 29 % (rechts Ilyra) | – |
+| Brann | – | 30 % (rechts Morgra) / 40 % (rechts Vex) | 42 % (rechts Ilyra) / 50 % (rechts Morgra) | 14 % (rechts Ilyra) / 20 % (rechts Vex) |
+| Ilyra | 7 % (rechts Morgra) / 4 % (rechts Vex) | – | **51 %** (rechts Brann) / 7 % (rechts Morgra) | 31 % (rechts Brann) / 13 % (rechts Vex) |
+| Vex | 1 % (rechts Ilyra) / 0,5 % (rechts Morgra) | 11 % (rechts Brann) / 2 % (rechts Morgra) | – | 6 % (rechts Brann) / 2 % (rechts Ilyra) |
+
+Je Sitzordnung schwankt Morgra zwischen 15,8 % und 82,8 % (`aufstellungen.csv`).
+
+### Karten
+
+| # | Karte | Kosten | Käufe je Spieler-Partie | Kaufquote | Kaufquote Sieger |
+| ---: | --- | ---: | ---: | ---: | ---: |
+| 1 | Goldbarren | 6 | 1,41 | 38,0 % | 41,2 % |
+| 2 | Goblin-Plänkler | 2 | 1,29 | 76,3 % | 80,3 % |
+| 3 | Kopfgeldjäger | 5 | 0,90 | 61,8 % | 65,7 % |
+| 4 | Waldläuferin | 3 | 0,51 | 33,5 % | 45,2 % |
+| 5 | Bürde | 3 | 0,48 | 44,0 % | 45,8 % |
+| 6 | Champion der Arena | 6 | 0,46 | 20,0 % | 29,5 % |
+| 7 | Klingentänzerin | 4 | 0,45 | 33,9 % | 30,7 % |
+| 8 | Erzmagier | 6 | 0,33 | 16,7 % | 15,8 % |
+| 9 | Bannerträger | 3 | 0,25 | 16,7 % | 22,2 % |
+| 10 | Feuerball | 4 | 0,23 | 21,4 % | 30,1 % |
+
+**Nie gekauft:** Silber, Funkenreiter, Kesselflicker, Fluchweber, Schildwall-Veteran, Runenschmied, Donnerbüchse, Kriegsbeute, Kriegsruf, Funkenschmiede, Frostlanze, Geistertrommel. **Fast nie gekauft:** Söldner (20-mal), Seelenhirte (3-mal), Meisterdieb, Mondpriesterin.
+
+Was jeder Anführer meist kauft (Käufe je Partie):
+
+- Brann: Champion der Arena 1,8, Goblin-Plänkler 1,3, Bannerträger 1,0.
+- Ilyra: Goblin-Plänkler 1,5, Erzmagier 1,3, Waldläuferin 1,0.
+- Vex: Goldbarren 2,3, Goblin-Plänkler 1,2, Hehler 0,9.
+- Morgra: Goldbarren 3,4, Goblin-Plänkler 1,3, Kopfgeldjäger 1,1, Waldläuferin 1,0.
+
+Bei Vex und Morgra gibt es in der Klassenauslage keine Einheit für 6 Gold. Mit 6 Gold kaufen sie deshalb Goldbarren.
+
+## Einordnung: Ursachen der Ausreißer
+
+Zur Einordnung liefen kurze Versuche mit je 24 × 100 Partien (Seeds 1–2.400, gleiche Bots). Ihre Ergebnisse stimmen mit der Vorschau aus B1a überein (Morgra 45,2 %, Brann 31,9 %, Ilyra 19,2 %, Vex 3,6 %, Schnitt 9,6 Runden). Jede Änderung wurde nur vorübergehend gemacht und danach zurückgesetzt.
+
+| Versuch | Brann | Ilyra | Vex | Morgra | Ø Runden | Siegart Macht |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Ausgangslage (Vorschau B1a) | 31,9 % | 19,2 % | 3,6 % | 45,2 % | 9,6 | 26,5 % |
+| Bot bevorzugt bei Gleichstand die rechte statt der linken Front | 32,1 % | 19,4 % | 3,8 % | 44,7 % | 9,6 | – |
+| Anführer startet in der Front `right` statt `left` | 29,2 % | 19,6 % | 2,9 % | 48,3 % | 9,5 | – |
+| Vex nutzt keine Anführer-Fähigkeit | 32,2 % | 19,3 % | 3,9 % | 44,6 % | 9,6 | – |
+| Morgra nutzt keine Anführer-Fähigkeit | 55,3 % | 28,1 % | 9,5 % | **7,0 %** | 9,7 | – |
+| Startleben 45 statt 30 (kein [TUNING]-Wert) | 46,5 % | 15,6 % | 5,3 % | 32,6 % | 10,8 | 54,4 % |
+| Machtsieg bei 7 statt 5 Punkten ([TUNING], +40 %) | 23,9 % | 21,8 % | 4,2 % | 50,1 % | 10,0 | 9,2 % |
+| Startleben 45 und Machtsieg bei 7 | 36,1 % | 18,4 % | 3,8 % | 41,6 % | 12,1 | 30,5 % |
+
+**Morgra.** Ihre Beschwörung trägt ihre Siege, ohne sie gewinnt sie nur 7 %. Der GreedyBot nimmt immer den ersten Ast (R-7.7, hier „Schar“) und beschwört dadurch je Runde 1 Geist (Stufe 1) bis 3 Geister (Stufe 4). Geister zählen nicht gegen die Kapazität (R-3.6), und jeder überlebende Geist bringt 1 Durchbruch (R-10.1). Das passt zu B0: Die Zahl der Einheiten entscheidet fast jeden Kampf. Dazu heilt Morgras Kampfeinheit („Lebensband“). Am Ende einer Partie hat Morgra im Schnitt 7,3 Leben, die anderen −2,6 bis 1,5.
+
+**Vex.** Der Schattenschritt des GreedyBots setzt die stärkste Front-Einheit auf die hintere Reihe des Gegners. Das bringt messbar nichts: Mit und ohne Fähigkeit gewinnt Vex gleich oft. Der Bot nutzt außerdem nur den ersten Ast („Doppelt“), bewegt aber trotzdem nur eine Einheit. Die Kampfeinheit von Vex hat 6 Leben und startet in der Front. Weil Vex die Partie fast immer verliert, lässt sich aus diesen Daten nicht sagen, ob Vex an sich zu schwach ist oder nur vom Bot schlecht gespielt wird.
+
+**Sitzordnung.** Der GreedyBot bewegt seinen Anführer nie (er bewegt nur Karten-Einheiten aus der Reserve und Verwundete). Der Anführer kämpft deshalb die ganze Partie in der Front `left`, also immer gegen den linken Nachbarn. Startet der Anführer im Versuch in `right`, kehrt sich das Nachbarmuster genau um: Morgra mit Brann links gewinnt dann 75–83 % statt 17–26 %. Bevorzugt der Bot bei Gleichstand die andere Front, ändert sich dagegen nichts. Weil Menschen ihren Anführer bewegen dürfen (R-7.2), ist das eher eine Schwäche des Bots als eine Schwäche der Regeln. Für B2 heißt das: Erst wenn der Bot seinen Anführer gezielt einsetzt, lässt sich die Stärke der Anführer fair messen.
+
+**Kaufverhalten.** Der GreedyBot kauft die teuerste bezahlbare Karte. Bei gleichem Preis entscheidet die Kartenart, danach die ID im Alphabet. So kauft ein Bot mit 3 Gold immer den Bannerträger (`banner_bearer`, nur Krieger), den Hehler (`fence`, nur Schurken) oder die Waldläuferin (`ranger`), nie den Schildwall-Veteranen (`shieldwall_veteran`) oder den Kesselflicker (`tinker`). Ebenso schlägt die Klingentänzerin (`blade_dancer`) bei 4 Gold Fluchweber, Runenschmied und Donnerbüchse. Silber wird nie gekauft, weil der Bot bei gleichem Preis eine Einheit nimmt. Die Liste „nie gekauft“ ist also kein Urteil über die Karten.
+
+**Rundenzahl.** Partien enden nach 8–11 Runden, weil Durchbruch-Schaden das Leben schnell senkt. Dazu kommen Machtpunkte aus der Mitte: ab der dritten gehaltenen Runde in Folge 1 je Runde (R-10.4). Mehr Leben allein verlängert die Partie kaum, dann gewinnt eben Brann über Macht (Leben 45: 10,8 Runden, 54 % Machtsiege). Ein höherer Machtsieg allein lässt die Machtsiege unter 10 % fallen. Erst beides zusammen ergibt 12,1 Runden, das Ziel liegt aber bei 15–20. Freigegeben sind nur der Machtsieg (höchstens 7,5), der Grundschaden und die Kartenwerte, die Startleben nicht. Das allein reicht voraussichtlich nicht für 15–20 Runden: **Frage F74**.
+
+## Ansatzpunkte für B2
+
+Reihenfolge nach Wirkung und danach, was Agenten selbst entscheiden dürfen:
+
+1. **GreedyBot verbessern** (technisch, ohne Regeländerung):
+   - Bei gleichem Preis nicht mehr nach Alphabet kaufen, sondern zufällig über den Bot-Seed oder nach Kartenstärke.
+   - Den Anführer in die Front mit dem größten Rückstand stellen oder in die Mitte.
+   - Für den Schattenschritt ein sinnvolles Ziel wählen, und mit dem Ast „Doppelt“ zwei Einheiten bewegen.
+   - Den Ast wählen statt immer den ersten zu nehmen.
+
+   Danach die Reihe neu messen (24 × 500 Partien reichen für Unterschiede ab etwa 2 Punkten).
+2. **Morgra:** die Effektzahlen der Beschwörung (Anzahl und Werte der Geister je Ast, höchstens ±50 %) und ihre Heilung („Lebensband“ 4) tunen. Zusätzlich die Kampfwerte über B-3 prüfen. Ob Geister gegen die Kapazität zählen sollen, ist eine Regelfrage (R-3.6) und nur nach Rückfrage bei Jan zu ändern.
+3. **Vex:** erst nach Punkt 1 neu bewerten. Bleibt Vex klar unter 25 %, kommen Leben der Kampfeinheit (6, bis 9) und die Effektzahlen der Äste in Frage.
+4. **Rundenzahl:** innerhalb der Freigaben den Machtsieg (bis 7) und den Durchbruch der Karten (höchstens −50 %) senken. Ob mehr nötig ist, klärt F74.
+5. **Kartenauswahl:** Die Kaufquoten erst nach Punkt 1 auswerten. Erst dann sieht man, welche Karten wirklich gemieden werden.
