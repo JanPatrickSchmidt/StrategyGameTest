@@ -10,7 +10,7 @@
  *   Karten ab `minExtraBuyCost`.
  * - `position`: gesunde Einheiten aus der Reserve aufs Brett, Verwundete (ohne Gold zum Genesen) in die
  *   Reserve, Anführer in die Front mit dem größten Rückstand oder in die Mitte (B2a2), die Mitte besetzen, wenn
- *   eine Front Überschuss hat, Anführer-Fähigkeit nach Kategorie.
+ *   eine Front Überschuss hat, Anführer-Fähigkeit nach Kategorie (Schattenschritt hinter angreifbare Gegner, B2a3).
  *
  * Der Bot nutzt nur öffentliche Informationen und die eigenen Karten (R-18). Zufall nur über den eigenen Seed.
  */
@@ -30,9 +30,10 @@ import {
   type GameState,
   type PlayerIndex,
   type Unit,
+  type UnitId,
   type UnitLocation,
 } from "../state";
-import { ARENA_REFS, arenaSize, globalHexKey, locationArenaHex, unitArenaHex } from "../targets";
+import { ARENA_REFS, arenaSize, globalHexKey, isArenaHexFree, locationArenaHex, unitArenaHex } from "../targets";
 import type { Bot } from "./bot";
 import { allArenaHexes, ownCardPool, targetCandidates } from "./candidates";
 
@@ -283,7 +284,7 @@ export class GreedyBot implements Bot {
         targets = summonHexTargets(draft, data);
         break;
       case "move":
-        targets = shadowStepTargets(draft, data);
+        targets = shadowStepTargets(draft, data, params.limits.count ?? (params.target.kind === "moveUnits" ? params.target.count : 1));
         break;
       default:
         targets = targetCandidates(draft, data, params.target, this.rng);
@@ -492,20 +493,102 @@ function summonHexTargets(draft: PlanningDraft, data: GameData): ActionTarget[] 
   return result;
 }
 
-/** Vex (R-16.6): die stärkste eigene Nahkampf-Einheit einer Front hinter die gegnerischen Reihen setzen. */
-function shadowStepTargets(draft: PlanningDraft, data: GameData): ActionTarget[] {
-  const { rows, cols } = data.config.arenas.frontZone;
+/**
+ * Vex' Schattenschritt (R-16.6, B2a3): eigene Nahkämpfer einer Front auf ein freies Feld der gegnerischen Hälfte
+ * derselben Frontarena setzen, und zwar **hinter einen angreifbaren Gegner** – ein Feld, das an einen kämpfenden
+ * Gegner grenzt und von der eigenen Hälfte aus gesehen hinter ihm liegt; die Einheit greift ihn also sofort an
+ * (R-9.4). Unter solchen Feldern zählt zuerst „hinter einem Gegner“, dann „grenzt an einen Fernkämpfer“ (die hinten
+ * stehen und im Nahkampf schwach sind), dann der schwächste angrenzende Gegner; bei Gleichstand das kleinste
+ * `(row, col)`.
+ * Bewegt werden Nahkämpfer, die keine Schurken sind (Schurken springen ohnehin, R-9.4), stärkste zuerst; erst
+ * danach andere Einheiten. Beim Ast „Doppelt“ (`limits.count`) so viele Einheiten auf verschiedene Felder.
+ * Ohne Gegner in der Arena (leere Front, R-10.2) geht die Einheit auf die hinterste gegnerische Reihe – dort
+ * zählen nur die Buffs der Äste. Die Mitte bleibt außen vor. Liefert Ziele, beste zuerst: alle Bewegungen,
+ * dann schrittweise weniger.
+ */
+function shadowStepTargets(draft: PlanningDraft, data: GameData, maxCount = 1): ActionTarget[] {
+  const { state, player } = draft;
+  const zoneRows = data.config.arenas.frontZone.rows;
+  const { cols } = data.config.arenas.frontZone;
+  const enemies = enemyFrontUnits(draft, data);
+  // Nur Einheiten vom Beginn der Planung: neu ausgespielte haben im Entwurf noch keine endgültige ID.
   const candidates = initialOwnUnits(draft)
-    .filter((u) => u.kind !== "token" && fights(draft.state, u) && (u.location.zone === "left" || u.location.zone === "right"))
-    .sort((a, b) => unitStrength(draft.state, data, b) - unitStrength(draft.state, data, a) || a.id - b.id);
-  const result: ActionTarget[] = [];
-  for (const u of candidates.slice(0, 2)) {
+    .filter((u) => u.kind !== "token" && fights(state, u) && (u.location.zone === "left" || u.location.zone === "right"))
+    .map((u) => ({ unit: u, rank: shadowStepRank(data, u), strength: unitStrength(state, data, u) }))
+    .sort((a, b) => a.rank - b.rank || b.strength - a.strength || a.unit.id - b.unit.id)
+    .map((c) => c.unit);
+  const taken = new Set<string>();
+  const moves: { unitId: UnitId; to: ArenaHex }[] = [];
+  for (const u of candidates) {
+    if (moves.length >= maxCount) break;
     const arena = u.location.zone as FrontZoneName;
-    // Gegnerische Hälfte: in der rechten Arena die Zeilen ab `rows`, in der linken die Zeilen davor (R-3.2).
-    const backRow = arena === "right" ? 2 * rows - 1 : 0;
-    for (const col of COLUMN_ORDER.filter((c) => c < cols)) {
-      result.push({ kind: "moveUnits", moves: [{ unitId: u.id, to: { arena, cell: { col, row: backRow } } }] });
+    const size = arenaSize(data.config, arena);
+    // Gegnerische Hälfte: in der rechten Arena die Zeilen ab `zoneRows`, in der linken die davor (R-3.2).
+    const enemyHalf = (row: number): boolean => (arena === "right" ? row >= zoneRows : row < zoneRows);
+    const behind = (hexRow: number, enemyRow: number): boolean => (arena === "right" ? hexRow > enemyRow : hexRow < enemyRow);
+    const free = (cell: { col: number; row: number }): boolean => {
+      const hex: ArenaHex = { arena, cell };
+      return !taken.has(`${arena}:${cell.col},${cell.row}`) && isArenaHexFree(state, data.config, player, hex, u.id);
+    };
+    const inArena = enemies.filter((e) => e.hex.arena === arena);
+    let best: { cell: { col: number; row: number }; score: number } | undefined;
+    if (inArena.length > 0) {
+      // Je freiem Feld der gegnerischen Hälfte: liegt es hinter einem angrenzenden Gegner, grenzt es an einen
+      // Fernkämpfer, wie stark ist der schwächste angrenzende Gegner? Felder ohne angrenzenden Gegner zählen nicht.
+      for (let row = 0; row < size.rows; row++) {
+        for (let col = 0; col < size.cols; col++) {
+          const cell = { col, row };
+          if (!enemyHalf(row) || !free(cell)) continue;
+          const adjacent = inArena.filter((e) => neighbors(e.hex.cell, size).some((n) => n.col === col && n.row === row));
+          if (adjacent.length === 0) continue;
+          const score =
+            (adjacent.some((e) => behind(row, e.hex.cell.row)) ? 1000 : 0) +
+            (adjacent.some((e) => e.ranged) ? 500 : 0) -
+            Math.min(...adjacent.map((e) => e.strength));
+          if (!best || score > best.score) best = { cell, score };
+        }
+      }
+    } else {
+      const backRow = arena === "right" ? size.rows - 1 : 0;
+      const cell = COLUMN_ORDER.filter((c) => c < cols).map((col) => ({ col, row: backRow })).find(free);
+      if (cell) best = { cell, score: 0 };
     }
+    if (!best) continue;
+    taken.add(`${arena}:${best.cell.col},${best.cell.row}`);
+    moves.push({ unitId: u.id, to: { arena, cell: best.cell } });
+  }
+  const result: ActionTarget[] = [];
+  for (let n = moves.length; n >= 1; n--) result.push({ kind: "moveUnits", moves: moves.slice(0, n) });
+  for (const m of moves.slice(1)) result.push({ kind: "moveUnits", moves: [m] });
+  return result;
+}
+
+/** Reihenfolge für den Schattenschritt: Nahkämpfer ohne Schurken (0), Schurken im Nahkampf (1), Fernkämpfer (2). */
+function shadowStepRank(data: GameData, unit: Unit): number {
+  let source: { class: string; stats: { range: number } } | undefined;
+  if (unit.kind === "leader") source = data.leaders.get(unit.sourceId);
+  else {
+    const card = data.cards.get(unit.sourceId);
+    if (card?.type === "unit") source = card;
+  }
+  if (!source) return 3;
+  if (source.stats.range > 1) return 2;
+  return source.class === "rogue" ? 1 : 0;
+}
+
+/** Kämpfende gegnerische Einheiten in den eigenen Frontarenen, mit Feld aus eigener Sicht. */
+function enemyFrontUnits(draft: PlanningDraft, data: GameData): { hex: ArenaHex; ranged: boolean; strength: number }[] {
+  const { state, player } = draft;
+  const keyToHex = new Map<string, ArenaHex>();
+  for (const hex of allArenaHexes(data.config)) if (hex.arena !== "center") keyToHex.set(globalHexKey(state, player, hex), hex);
+  const result: { hex: ArenaHex; ranged: boolean; strength: number }[] = [];
+  for (const u of Object.values(state.units).sort((a, b) => a.id - b.id)) {
+    if (u.owner === player || !fights(state, u)) continue;
+    const at = unitArenaHex(data.config, u);
+    if (!at || at.arena === "center") continue;
+    const hex = keyToHex.get(globalHexKey(state, u.owner, at));
+    if (!hex) continue;
+    result.push({ hex, ranged: shadowStepRank(data, u) === 2, strength: unitStrength(state, data, u) });
   }
   return result;
 }

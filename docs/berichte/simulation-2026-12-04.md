@@ -165,3 +165,19 @@ Vorschau mit `npm run series -- --games-per-setup 100` (24 × 100 Partien, Seeds
 
 Einordnung: Die Siegquoten rücken deutlich zusammen; Vex profitiert am stärksten (3 → 13,5 %), Brann und Morgra liegen knapp an der 35-%-Grenze („unsicher“). Machtsiege werden seltener, weil der Anführer die Mitte nur noch besetzt, wenn beide Fronten ohne ihn gleichauf sind. Die Partien werden etwas kürzer (9,1 Runden). Die Sitzordnung entscheidet weiterhin stark (Brann 25–59 %, Morgra 17–53 % je nach Nachbarn); der Bot reagiert auf das Brett der Vorrunde, und alle Spieler ziehen gleichzeitig. Nächste Schritte: Schattenschritt (B2a3), Astwahl (B2a4), dann die belastbare Messung 24 × 500 (B2a5).
 
+## Nachtrag B2a3: Schattenschritt mit sinnvollem Ziel (2026-12-05)
+
+Vex' Schattenschritt (R-16.6) setzt eine Einheit jetzt **hinter einen angreifbaren Gegner** statt blind auf die hinterste gegnerische Reihe. Der GreedyBot wählt in derselben Frontarena ein freies Feld der gegnerischen Hälfte, das an einen kämpfenden Gegner grenzt; bevorzugt wird ein Feld hinter einem Gegner (von der eigenen Hälfte aus gesehen), dann ein Feld neben einem Fernkämpfer, dann der schwächste angrenzende Gegner. Bewegt werden zuerst Nahkämpfer, die keine Schurken sind (Schurken springen ohnehin, R-9.4), stärkste zuerst; beim Ast „Doppelt“ zwei (Stufe 4: drei) Einheiten auf verschiedene Felder. Ohne Gegner in der Arena (leere Front) geht die Einheit wie bisher auf die hinterste Reihe, dann zählen nur die Buffs der Äste. Die Mitte bleibt außen vor. Keine Spielwerte geändert.
+
+Vorschau mit `npm run series -- --games-per-setup 100` (24 × 100 Partien, Seeds 1–2400, 41 s, ohne Fehler), verglichen mit B2a2 (gleiche Seeds):
+
+| Kennzahl | B2a2 | B2a3 |
+| --- | ---: | ---: |
+| Hauptmann Brann | 36,0 % | 35,9 % (34,0–37,9 %) |
+| Morgra | 33,5 % | 29,1 % (27,3–31,0 %) |
+| Ilyra | 17,0 % | 14,6 % |
+| Vex | 13,5 % | 20,3 % (18,7–22,0 %) |
+| Siegart Leben / Macht / Limit | 82,7 / 17,3 / 0 % | 83,8 / 16,2 / 0 % |
+| Runden (Schnitt) | 9,1 | 9,0 |
+
+Einordnung: Vex gewinnt deutlich häufiger (13,5 → 20,3 %), vor allem auf Kosten von Morgra und Ilyra. Nur Brann liegt noch knapp an der 35-%-Grenze („unsicher“). Die Sitzordnung entscheidet weiterhin stark (Brann 23–57 %, Ilyra 6–28 %); wer Vex als Nachbarn hat, verliert jetzt öfter. Rundenzahl und Siegarten bleiben nahezu gleich (zu kurz, kein Rundenlimit). Nächste Schritte: Astwahl (B2a4), dann die belastbare Messung 24 × 500 (B2a5).

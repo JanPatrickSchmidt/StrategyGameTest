@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Planning, PlanningAction } from "../actions";
 import { loadGameData } from "../data";
+import { frontArenaSize, neighbors } from "../hex";
 import { advance, submitPlanning } from "../round";
 import { createGame, defaultLeaders } from "../setup";
 import { getPlayer, PLAYER_INDICES, type CardInstanceId, type GameState, type PlayerIndex, type Unit, type UnitId, type UnitLocation } from "../state";
@@ -241,6 +242,91 @@ describe("GreedyBot: Heuristik (E14b)", () => {
     (state.units[leader] as Unit).wounded = true;
     placeUnit(state, 1, front("left", 2, 2), "shieldwall_veteran");
     expect(leaderMoves(state, leader)).toEqual([]);
+  });
+
+  // Spieler 2 ist Vex; sein rechter Nachbar ist Spieler 3, dessen linke Zone in Spieler 2s rechter Frontarena liegt
+  // (Spieler 2: Zeilen 0–2, Spieler 3: Zeilen 3–5, R-3.2).
+  function shadowMoves(state: GameState): { unitId: UnitId; to: { arena: string; cell: { col: number; row: number } } }[] {
+    const abilities = actionsOf(new GreedyBot(1).plan(state, data, 2), "setLeaderAbility");
+    expect(abilities).toHaveLength(1);
+    const target = abilities[0]?.target;
+    if (target?.kind !== "moveUnits") throw new Error("kein Schattenschritt");
+    return target.moves;
+  }
+
+  const isNeighbor = (a: { col: number; row: number }, b: { col: number; row: number }): boolean =>
+    neighbors(a, frontArenaSize(config.arenas.frontZone)).some((n) => n.col === b.col && n.row === b.row);
+
+  it("B2a3, R-16.6: Schattenschritt setzt einen Nahkämpfer hinter einen angreifbaren Gegner, am liebsten neben einen Fernkämpfer", () => {
+    const state = emptyBoard();
+    const recruit = placeUnit(state, 2, front("right", 2, 2), "recruit");
+    const enemyRecruit = placeUnit(state, 3, front("left", 2, 2), "recruit");
+    const enemyApprentice = placeUnit(state, 3, front("left", 2, 0), "apprentice");
+    const moves = shadowMoves(state);
+    expect(moves).toHaveLength(1);
+    expect(moves[0]?.unitId).toBe(recruit);
+    const to = moves[0]?.to;
+    expect(to?.arena).toBe("right");
+    const front1 = unitArenaHex(config, state.units[enemyRecruit] as Unit);
+    const back = unitArenaHex(config, state.units[enemyApprentice] as Unit);
+    if (!to || !front1 || !back) throw new Error("Feld fehlt");
+    // Hinter dem vorderen Gegner (weiter weg von der eigenen Hälfte) und neben dem Fernkämpfer.
+    expect(to.cell.row).toBeGreaterThan(front1.cell.row);
+    expect(isNeighbor(to.cell, front1.cell)).toBe(true);
+    expect(isNeighbor(to.cell, back.cell)).toBe(true);
+  });
+
+  it("B2a3, R-9.4: Schattenschritt bewegt lieber einen Nicht-Schurken, weil Schurken ohnehin springen", () => {
+    const state = emptyBoard();
+    placeUnit(state, 2, front("right", 1, 2), "master_thief");
+    const recruit = placeUnit(state, 2, front("right", 2, 2), "recruit");
+    placeUnit(state, 3, front("left", 2, 2), "recruit");
+    const moves = shadowMoves(state);
+    expect(moves.map((m) => m.unitId)).toEqual([recruit]);
+  });
+
+  it("B2a3, R-16.6, F23: beim Ast „Doppelt“ gehen zwei Einheiten auf verschiedene Felder neben Gegnern", () => {
+    const state = emptyBoard();
+    getPlayer(state, 2).leader.level = 2;
+    getPlayer(state, 2).leader.branchId = "double";
+    const a = placeUnit(state, 2, front("right", 2, 2), "recruit");
+    const b = placeUnit(state, 2, front("right", 1, 2), "squire");
+    placeUnit(state, 2, front("right", 3, 2), "squire");
+    const enemies = [placeUnit(state, 3, front("left", 2, 2), "recruit"), placeUnit(state, 3, front("left", 1, 1), "apprentice")];
+    const moves = shadowMoves(state);
+    expect(moves).toHaveLength(2);
+    expect(moves[0]?.unitId).toBe(a);
+    expect([a, b]).toContain(moves[1]?.unitId);
+    expect(moves[0]?.to).not.toEqual(moves[1]?.to);
+    const enemyCells = enemies.map((e) => unitArenaHex(config, state.units[e] as Unit)?.cell);
+    for (const m of moves) {
+      expect(m.to.arena).toBe("right");
+      expect(m.to.cell.row).toBeGreaterThanOrEqual(config.arenas.frontZone.rows);
+      expect(enemyCells.some((c) => c !== undefined && isNeighbor(m.to.cell, c))).toBe(true);
+    }
+  });
+
+  it("B2a3, R-10.2: ohne Gegner in der Arena geht die Einheit auf die hinterste gegnerische Reihe", () => {
+    const state = emptyBoard();
+    placeUnit(state, 2, front("right", 2, 2), "recruit");
+    const moves = shadowMoves(state);
+    expect(moves).toHaveLength(1);
+    expect(moves[0]?.to).toEqual({ arena: "right", cell: { col: 2, row: 2 * config.arenas.frontZone.rows - 1 } });
+  });
+
+  it("B2a3, R-16.6: der Schattenschritt wird aufgelöst und die Einheit kämpft vom Zielfeld aus", () => {
+    const state = emptyBoard();
+    const recruit = placeUnit(state, 2, front("right", 2, 2), "recruit");
+    placeUnit(state, 3, front("left", 2, 2), "recruit");
+    placeUnit(state, 3, front("left", 2, 0), "apprentice");
+    const moves = shadowMoves(structuredClone(state));
+    for (const p of PLAYER_INDICES) submitPlanning(state, p, new GreedyBot(1).plan(state, data, p));
+    advance(state, data);
+    expect(moves[0]?.unitId).toBe(recruit);
+    expect(state.log.some((e) => e.type === "leader_ability_move_blocked" && e.player === 2)).toBe(false);
+    const stepped = state.log.filter((e) => e.type === "unit_shadow_stepped" && e.player === 2);
+    expect(stepped).toHaveLength(1);
+    expect(stepped[0]).toMatchObject({ unitId: recruit, to: moves[0]?.to });
   });
 
   it("R-7.4, R-14.2: Ilyras Blitzschlag zielt auf ein Feld mit einem Gegner", () => {
