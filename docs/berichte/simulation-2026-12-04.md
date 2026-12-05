@@ -11,6 +11,7 @@ Aufgabe **B1b** (M4 Balancing). Grundlage: Werkzeug aus B1a (`npm run series`, `
 5. **Die Kaufzahlen sagen wenig über die Stärke der Karten.** Bei gleichem Preis kauft der GreedyBot immer die Karte, deren ID im Alphabet zuerst kommt. Deshalb kauft er Schildwall-Veteran, Kesselflicker, Runenschmied, Donnerbüchse, Funkenreiter und 7 weitere Karten nie.
 6. **Mit den freigegebenen Stellschrauben allein erreichen die Partien kaum 15–20 Runden.** Selbst Leben 45 und Machtsieg bei 7 ergeben nur 12,1 Runden, und die Startleben sind kein [TUNING]-Wert (R-4.3). Daraus entsteht die neue **Frage F74**.
 7. **Vorschlag für B2:** zuerst den GreedyBot verbessern (Kauf bei Gleichstand, Anführer bewegen, Schattenschritt), dann neu messen und erst danach Werte tunen. Sonst würden wir Werte an Schwächen des Bots anpassen.
+8. **Nachtrag 2026-12-05 (B2a5, Abschnitt am Ende):** Mit dem verbesserten Bot (24 × 500 Partien) gewinnt jetzt **Brann 45,8 %** (verfehlt), Morgra 21,8 %, Vex 20,3 %, Ilyra 12,1 %. Partien dauern 8,7 Runden. Morgras Ausreißer kam also vor allem vom Bot; Brann mit dem Ast „Standhaft“ ist der neue Ansatzpunkt für B2b.
 
 ## Messaufbau
 
@@ -200,3 +201,43 @@ Vorschau mit `npm run series -- --games-per-setup 100` (24 × 100 Partien, Seeds
 | Runden (Schnitt) | 9,0 | 8,7 |
 
 Einordnung: Brann mit „Standhaft“ (+2 Angriff und +4 Leben für alle Einheiten der Zone, auf Stufe 4 +3/+10) ist mit Abstand am stärksten und verfehlt das 35-%-Ziel klar; das ist ein Hinweis für das Tuning in B2b, kein Bot-Fehler. Eine Variante mit höherem Resonanzwert für Morgra (8 statt 4, dann wählt Morgra oft „Seelenband“) spielte schlechter (Morgra 17,9 %, Brann 47,0 %) und wurde verworfen. Die Sitzordnung entscheidet weiter stark (Brann 25–75 %, Ilyra 3–23 % je nach Nachbarn). Nächster Schritt: die belastbare Messung 24 × 500 (B2a5).
+
+## Nachtrag B2a5: Neumessung 24 × 500 mit dem verbesserten Bot (2026-12-05)
+
+Abschluss von **B2a**. Gemessen wurde der GreedyBot mit allen vier Verbesserungen (B2a1 Kauf bei Gleichstand, B2a2 Anführer positionieren, B2a3 Schattenschritt, B2a4 Astwahl). Keine Spielwerte geändert.
+
+- Befehl: `npm run series -- --games-per-setup 500` (Seed 1, also Seeds 1–12.000; 24 Sitzordnungen × 500 = 12.000 Partien), Dauer 218 Sekunden, keine Partie mit Fehler.
+- Zusammenfassungs-CSVs in `docs/sim/reihe-2026-12-05/` (gleiche Dateien wie bei B1b). `partien.csv` (5 MB) ist nicht eingecheckt und entsteht mit dem Befehl oben in `sim-output/reihe-1-500/`.
+- Die Vorschau aus B2a4 (24 × 100) wird bestätigt: Die Siegquoten liegen höchstens 0,7 Punkte daneben (die Seeds 1–2.400 sind in beiden Messungen enthalten).
+
+### Vergleich mit B1b
+
+| Kennzahl | B1b (alter Bot, 24 × 2.000) | B2a5 (neuer Bot, 24 × 500) | Ziel B-3 |
+| --- | ---: | ---: | --- |
+| Hauptmann Brann | 32,7 % | **45,8 %** (44,9–46,7 %) – verfehlt | ≤ 35 % |
+| Morgra | **44,7 %** | 21,8 % (21,1–22,6 %) | ≤ 35 % |
+| Vex | 4,0 % | 20,3 % (19,6–21,0 %) | ≤ 35 % (fair 25 %) |
+| Ilyra | 18,6 % | 12,1 % (11,5–12,7 %) | ≤ 35 % (fair 25 %) |
+| Siegart Leben / Macht / Limit | 72,3 / 27,7 / 0 % | 86,9 / 13,1 / 0 % | je ≥ 10 % (Limit nach F73 nicht gewertet) |
+| Runden Schnitt (Median, Spanne) | 9,6 (9, 6–14) | 8,7 (9, 5–13) | 15–20 |
+| Spanne je Sitzordnung (`aufstellungen.csv`) | Morgra 15,8–82,8 %, Ilyra 3,4–53,8 %, Brann 11,6–51,5 %, Vex 0,4–11,6 % | Brann 24,9–77,9 %, Morgra 4,1–47,6 %, Vex 10,2–34,1 %, Ilyra 2,7–24,6 % | – |
+| Sitzplätze 0–3 | 24,8–25,3 % | 24,1–26,1 % | – |
+| Ø Leben am Ende | Morgra 7,3, andere −2,6 bis 1,5 | Brann 2,6, Morgra −0,8, Vex −1,3, Ilyra −1,9 | – |
+| Nie gekaufte Karten | 12 | 1 (Silber) | – |
+
+Rundenverteilung B2a5: 7 Runden 12,5 %, 8 Runden 35,7 %, 9 Runden 29,5 %, 10 Runden 13,8 %, 11 Runden 6,6 %, 12–13 Runden 1,4 %.
+
+Was jeder Anführer jetzt meist kauft (Käufe je Partie): Brann Champion der Arena 1,3, Kopfgeldjäger 0,5, Mondpriesterin 0,5; Ilyra Erzmagier 1,0, Mondpriesterin 0,5, Kopfgeldjäger 0,5; Vex Goldbarren 2,3, Feuerball 0,3, Meisterdieb 0,3; Morgra Goldbarren 2,3, Kopfgeldjäger, Mondpriesterin und Seelenhirte je 0,3. Am seltensten gekauft werden Giftklinge, Geistertrommel, Läutern und Kriegsruf (je unter 2 % der Spieler-Partien).
+
+### Einordnung
+
+1. **Der Ausreißer hat gewechselt: jetzt Brann statt Morgra.** Morgras 45 % in B1b kamen zu großen Teilen von der Schwäche des Bots (Anführer blieb links, Ast „Schar“ immer gewählt, Vex ohne sinnvollen Schattenschritt). Mit dem verbesserten Bot liegt Morgra bei 22 %. Brann gewinnt 46 %, vor allem seit er den Ast „Standhaft“ wählt (B2a4: +2 Angriff und +4 Leben für alle Einheiten seiner Zone, Stufe 4 +3/+10). Das ist der wichtigste Ansatzpunkt für B2b.
+2. **Ilyra ist jetzt am schwächsten** (12 %, scheidet in 87 % der Partien aus). Vex hat sich von 4 % auf 20 % erholt und liegt nahe an fair.
+3. **Die Sitzordnung entscheidet weiter stark**, aber anders: Brann gewinnt 74 %, wenn Morgra links und Ilyra rechts sitzt, aber nur 27 %, wenn Ilyra links und Vex rechts sitzt. Wer Vex als Nachbarn hat, verliert öfter (Ilyra mit Vex links 3,6–8,4 %, Morgra mit Vex links 4,9–18,8 %). Ein Teil davon bleibt Bot-Verhalten: Alle Spieler ziehen gleichzeitig, und der Bot reagiert auf das Brett der Vorrunde.
+4. **Die Partien sind noch kürzer geworden** (8,7 statt 9,6 Runden), Machtsiege seltener (13 %, knapp über der 10-%-Grenze). Der Bot stellt seinen Anführer nur in die Mitte, wenn beide Fronten ohne ihn gleichauf sind (B2a2). Das Rundenziel 15–20 ist weiter weit entfernt (B2c, F74).
+5. **Die Kaufzahlen sind jetzt aussagekräftig.** Außer Silber wird jede Karte gekauft. Champion der Arena hat bei Siegern eine doppelt so hohe Kaufquote (38,6 %) wie insgesamt (18,0 %), vor allem durch Brann. Erzmagier umgekehrt (9,3 % bei Siegern, 16,0 % insgesamt), vor allem durch Ilyra.
+
+### Folgerung für B2
+
+- **B2b** zuerst Brann (Ast „Standhaft“, Effektzahlen höchstens ±50 %), dabei Ilyra im Blick (Äste „Wucht“/„Kette“, Kampfeinheit). Morgra und Vex liegen jetzt im Ziel und sollten sich dabei nicht wieder weit von 25 % entfernen.
+- **B2c** Rundenzahl: Ausgangspunkt ist jetzt 8,7 Runden; der Abstand zum Ziel ist größer als in B1b. Ohne Antwort auf F74 (Startleben) bleibt das Ziel voraussichtlich unerreichbar.
