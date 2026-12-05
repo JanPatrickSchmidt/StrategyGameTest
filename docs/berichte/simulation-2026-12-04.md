@@ -181,3 +181,22 @@ Vorschau mit `npm run series -- --games-per-setup 100` (24 × 100 Partien, Seeds
 | Runden (Schnitt) | 9,1 | 9,0 |
 
 Einordnung: Vex gewinnt deutlich häufiger (13,5 → 20,3 %), vor allem auf Kosten von Morgra und Ilyra. Nur Brann liegt noch knapp an der 35-%-Grenze („unsicher“). Die Sitzordnung entscheidet weiterhin stark (Brann 23–57 %, Ilyra 6–28 %); wer Vex als Nachbarn hat, verliert jetzt öfter. Rundenzahl und Siegarten bleiben nahezu gleich (zu kurz, kein Rundenlimit). Nächste Schritte: Astwahl (B2a4), dann die belastbare Messung 24 × 500 (B2a5).
+
+## Nachtrag B2a4: Astwahl (2026-12-05)
+
+Der GreedyBot wählt seinen Ast (R-7.7) jetzt selbst, statt beim Aufdecken automatisch den ersten zu bekommen. Er bewertet jeden Ast nach dem Brett nach dem Ausspielen in Stärkepunkten (Angriff × 2 + Leben, wie die übrige Bot-Bewertung) und summiert über die Stufen 2 bis 4, weil die Wahl bleibt: Brann zählt die Stärkung je Einheit mal die eigenen Einheiten in den besten Zonen, Ilyra den Schaden je getroffenem Gegner (gedeckelt durch dessen Leben, Verwunden +4), Morgra Anzahl × Stärke der Geister (Resonanz-Stufe erreicht: +4), Vex die bewegbaren Einheiten (wie der Schattenschritt sie wählt) × (Bewegung 4 + Stärkungen) plus 2 je Beute-Gold. Gleichstand entscheidet der Bot-Seed. Keine Spielwerte geändert.
+
+Gewählte Äste in 240 Partien (alle 24 Sitzordnungen × 10): Brann fast immer „Standhaft“ (238 von 240, sonst „Weite“), Ilyra „Wucht“ 156 / „Kette“ 84, Morgra immer „Schar“, Vex fast immer „Doppelt“ (238, sonst „Hinterhalt“). Bisher bekam jeder automatisch den ersten Ast (Weite, Kette, Doppelt, Schar).
+
+Vorschau mit `npm run series -- --games-per-setup 100` (24 × 100 Partien, Seeds 1–2400, 47 s, ohne Fehler), verglichen mit B2a3 (gleiche Seeds):
+
+| Kennzahl | B2a3 | B2a4 |
+| --- | ---: | ---: |
+| Hauptmann Brann | 35,9 % | 45,6 % (43,7–47,6 %) |
+| Morgra | 29,1 % | 21,7 % (20,1–23,4 %) |
+| Vex | 20,3 % | 21,0 % (19,4–22,7 %) |
+| Ilyra | 14,6 % | 11,7 % (10,4–13,0 %) |
+| Siegart Leben / Macht / Limit | 83,8 / 16,2 / 0 % | 86,6 / 13,4 / 0 % |
+| Runden (Schnitt) | 9,0 | 8,7 |
+
+Einordnung: Brann mit „Standhaft“ (+2 Angriff und +4 Leben für alle Einheiten der Zone, auf Stufe 4 +3/+10) ist mit Abstand am stärksten und verfehlt das 35-%-Ziel klar; das ist ein Hinweis für das Tuning in B2b, kein Bot-Fehler. Eine Variante mit höherem Resonanzwert für Morgra (8 statt 4, dann wählt Morgra oft „Seelenband“) spielte schlechter (Morgra 17,9 %, Brann 47,0 %) und wurde verworfen. Die Sitzordnung entscheidet weiter stark (Brann 25–75 %, Ilyra 3–23 % je nach Nachbarn). Nächster Schritt: die belastbare Messung 24 × 500 (B2a5).

@@ -79,23 +79,26 @@ describe("C6b: Spielende", () => {
   });
 
   it("R-13.4: letzter Spieler gewinnt; der Mensch ist vorher ausgeschieden, die Bots spielen zu Ende (gesuchter Seed)", () => {
+    // B2a4: welcher Bot gewinnt, wandert mit dem Bot-Verhalten; geprüft wird jeder einzelne Bot-Sieger.
     const { session, summary } = findFinished(
-      "Bot 4 gewinnt als letzter Spieler, der Mensch schied vor der letzten Runde aus",
-      (s) => s.reason === "lastPlayer" && s.winners.length === 1 && s.winners[0] === 3 && (viewerRow(s)?.eliminatedRound ?? s.round) < s.round,
+      "ein Bot gewinnt als letzter Spieler, der Mensch schied vor der letzten Runde aus",
+      (s) => s.reason === "lastPlayer" && s.winners.length === 1 && s.winners[0] !== HUMAN && (viewerRow(s)?.eliminatedRound ?? s.round) < s.round,
     );
+    const winnerIndex = summary.winners[0] ?? -1;
+    const botName = `Bot ${winnerIndex + 1}`;
     expect(session.status).toBe("gameOver");
     expect(summary.reason).toBe("lastPlayer");
-    expect(summary.winners).toEqual([3]);
-    expect(summary.headline).toBe("Bot 4 gewinnt.");
+    expect(summary.winners).toEqual([winnerIndex]);
+    expect(summary.headline).toBe(`${botName} gewinnt.`);
     expect(summary.reasonText).toContain("R-13.4");
     const winner = summary.rows[0];
-    expect(winner?.player).toBe(3);
+    expect(winner?.player).toBe(winnerIndex);
     expect(winner?.eliminatedRound).toBeNull();
     const own = summary.rows.find((r) => r.isViewer);
     expect(own?.eliminatedRound).not.toBeNull();
     expect((own?.eliminatedRound ?? 99) < summary.round).toBe(true);
     expect(gameEndMessage(summary)).toBe(
-      `Du bist in Runde ${own?.eliminatedRound} ausgeschieden (Platz ${own?.placement}). Die Bots haben die Partie bis Runde ${summary.round} zu Ende gespielt: Bot 4 gewinnt.`,
+      `Du bist in Runde ${own?.eliminatedRound} ausgeschieden (Platz ${own?.placement}). Die Bots haben die Partie bis Runde ${summary.round} zu Ende gespielt: ${botName} gewinnt.`,
     );
   });
 
@@ -162,11 +165,11 @@ describe("C6b: Spielende", () => {
 
   it("C6b: scheidet der Mensch in der letzten Runde aus, entfällt der Hinweis aufs Zu-Ende-Spielen", () => {
     const { summary } = findFinished(
-      "Bot 4 gewinnt, der Mensch ist ausgeschieden",
-      (s) => s.winners.length === 1 && s.winners[0] === 3 && viewerRow(s)?.eliminatedRound != null,
+      "ein Bot gewinnt allein, der Mensch ist ausgeschieden",
+      (s) => s.winners.length === 1 && s.winners[0] !== HUMAN && viewerRow(s)?.eliminatedRound != null,
     );
     const lastRound = { ...summary, round: summary.rows.find((r) => r.isViewer)?.eliminatedRound ?? 0 };
-    expect(gameEndMessage(lastRound)).toMatch(/^Die Partie ist beendet: Bot 4 gewinnt\. Du belegst Platz \d\.$/);
+    expect(gameEndMessage(lastRound)).toMatch(new RegExp(`^Die Partie ist beendet: Bot ${(summary.winners[0] ?? -1) + 1} gewinnt\\. Du belegst Platz \\d\\.$`));
   });
 
   it("R-13.5: Rundenlimit – Platzierung nach Leben, dann Machtpunkten, Text nennt die Regel", () => {

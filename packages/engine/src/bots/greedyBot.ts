@@ -4,7 +4,8 @@
  *
  * - `play`: verwundete Einheiten genesen, Einheiten der Hand (stärkste zuerst) auf das Brett – in die Front mit
  *   dem größten Rückstand, in die Mitte, wenn das Brett stark genug ist –, danach Zauber: Schaden und
- *   Verwunden auf das Feld mit den meisten Gegnern, Schutz auf die stärkste eigene Einheit.
+ *   Verwunden auf das Feld mit den meisten Gegnern, Schutz auf die stärkste eigene Einheit; danach die Astwahl
+ *   nach Wert für die aktuelle Lage (B2a4, Gleichstand über den Bot-Seed).
  * - `buy`: die teuerste bezahlbare Karte (bei gleichen Kosten Einheit vor Ressource vor Zauber, solange das Deck
  *   genug Zauber hat, sonst Zauber zuerst; bleibt Gleichstand, entscheidet der Bot-Seed, B2a1), danach nur noch
  *   Karten ab `minExtraBuyCost`.
@@ -16,9 +17,9 @@
  */
 import { PLANNING_SECTIONS, type ActionTarget, type ArenaHex, type ArenaRef, type Planning, type PlanningAction } from "../actions";
 import type { CardData, GameData } from "../data";
-import type { Effect, SpellCard, UnitCard } from "../dataTypes";
+import type { Effect, LeaderData, SpellCard, UnitCard } from "../dataTypes";
 import { neighbors } from "../hex";
-import { leaderAbilityParams } from "../leader";
+import { branchChoiceOpen, leaderAbilityParams, type LeaderAbilityParams } from "../leader";
 import { createRngState, shuffleInPlace, type RngState } from "../rng";
 import { PlanningDraft } from "../round";
 import { neighborsOf } from "../seating";
@@ -92,6 +93,23 @@ export class GreedyBot implements Bot {
       (a, b) => b.card.cost - a.card.cost || a.id - b.id,
     );
     for (const { id, card } of spells) this.setSpell(draft, data, id, card);
+    this.chooseBranch(draft, data);
+  }
+
+  /**
+   * B2a4: Astwahl (R-7.7) nach dem Ausspielen der Einheiten, damit das neue Brett zählt. Jeder Ast wird mit
+   * `branchScore` bewertet (Stufen ab der aktuellen bis 4 zusammen, weil die Wahl bleibt); der beste wird
+   * gewählt. Gleichstand entscheidet der Bot-Seed (vorher mischen, dann stabil sortieren).
+   */
+  private chooseBranch(draft: PlanningDraft, data: GameData): void {
+    const p = getPlayer(draft.state, draft.player);
+    if (!branchChoiceOpen(p.leader)) return;
+    const leader = data.leaders.get(p.leader.leaderId);
+    if (!leader) return;
+    const scored = shuffleInPlace(this.rng, [...leader.active.branches])
+      .map((b) => ({ id: b.id, score: branchScore(draft, data, leader, b.id) }))
+      .sort((a, b) => b.score - a.score);
+    scored.some((b) => draft.attempt({ type: "chooseBranch", branchId: b.id }) === null);
   }
 
   private playUnitCard(draft: PlanningDraft, data: GameData, cardInstanceId: CardInstanceId, card: UnitCard): void {
@@ -291,6 +309,148 @@ export class GreedyBot implements Bot {
     }
     targets.some((target) => draft.attempt({ type: "setLeaderAbility", target }) === null);
   }
+}
+
+// ------------------------------------------------------------------ Astwahl (B2a4)
+
+/** Wert einer Bewegung per Schattenschritt in Stärkepunkten (wie `statStrength`). */
+const BRANCH_MOVE_VALUE = 4;
+/** Zusatzwert, wenn Schaden zugleich verwundet. */
+const BRANCH_WOUND_VALUE = 4;
+/** Wert eines verliehenen Schlüsselworts. */
+const BRANCH_KEYWORD_VALUE = 2;
+/** Wert eines Golds (Kartenstärke = Werte + Kosten, grob 2 Punkte je Gold). */
+const BRANCH_GOLD_VALUE = 2;
+/**
+ * Wert, wenn ein beschworener Geist eine Resonanz-Stufe erreicht (R-17.1, `countsForResonance`). Menschen-Resonanz
+ * bringt vor allem XP; in der Vorschau spielte Morgra mit 8 schlechter (17,9 % statt 21,7 %), daher 4.
+ */
+const BRANCH_RESONANCE_VALUE = 4;
+
+/**
+ * B2a4: Wert eines Asts für die aktuelle Lage in Stärkepunkten, summiert über die Stufen von der aktuellen
+ * (mindestens 2) bis 4. Je Kategorie:
+ * - `buff` (Brann): Stärkung je Einheit × kämpfende eigene Einheiten in den besten `zones` Zonen.
+ * - `damage` (Ilyra): Schaden je getroffenem Gegner, gedeckelt durch dessen Leben, plus Verwunden; bei
+ *   `hexEnemies` die besten `hexes` Felder, bei `hexAndNeighborEnemies` das beste Feld samt Nachbarn.
+ * - `summon` (Morgra): Anzahl × Stärke des Geists; zählt er für die Resonanz und erreicht damit eine Stufe, mehr.
+ * - `move` (Vex): bewegbare Einheiten (wie der Schattenschritt sie wählt) × (Bewegung + Stärkungen), Gold bei
+ *   Frontsieg, wenn überhaupt eine Einheit gesetzt wird.
+ */
+function branchScore(draft: PlanningDraft, data: GameData, leader: LeaderData, branchId: string): number {
+  const current = getPlayer(draft.state, draft.player).leader.level;
+  let total = 0;
+  for (let level = Math.max(2, current); level <= 4; level++) {
+    const params = leaderAbilityParams(leader, level as 2 | 3 | 4, branchId);
+    total += branchLevelScore(draft, data, leader.active.category, params);
+  }
+  return total;
+}
+
+function branchLevelScore(draft: PlanningDraft, data: GameData, category: LeaderData["active"]["category"], params: LeaderAbilityParams): number {
+  const effects = params.effects;
+  switch (category) {
+    case "buff": {
+      const perUnit = effects.reduce((sum, e) => sum + buffValue(e), 0);
+      const counts = ARENA_REFS.map((a) => currentOwnUnits(draft).filter((u) => u.location.zone === a && fights(draft.state, u)).length).sort(
+        (a, b) => b - a,
+      );
+      return counts.slice(0, params.limits.zones ?? 1).reduce((s, n) => s + n, 0) * perUnit;
+    }
+    case "damage":
+      return damageScore(draft, data, effects, params.limits.hexes ?? 1);
+    case "summon":
+      return effects.reduce((sum, e) => sum + summonValue(draft, data, e), 0);
+    case "move": {
+      const count = params.limits.count ?? (params.target.kind === "moveUnits" ? params.target.count : 1);
+      const first = shadowStepTargets(draft, data, count)[0];
+      const n = first?.kind === "moveUnits" ? first.moves.length : 0;
+      if (n === 0) return 0;
+      const perUnit = BRANCH_MOVE_VALUE + effects.reduce((sum, e) => sum + buffValue(e), 0);
+      const gold = effects.reduce(
+        (sum, e) => sum + (e.op === "onFrontWinOfChosen" ? e.effects.reduce((g, x) => g + (x.op === "gainGold" && typeof x.amount === "number" ? x.amount : 0), 0) : 0),
+        0,
+      );
+      return n * perUnit + gold * BRANCH_GOLD_VALUE;
+    }
+    default:
+      return 0;
+  }
+}
+
+/** Stärkepunkte einer Stärkung je Einheit: Angriff, Rüstung und Durchbruch doppelt, Leben einfach. */
+function buffValue(e: Effect): number {
+  if (e.op === "grantKeyword") return BRANCH_KEYWORD_VALUE;
+  if (e.op !== "buff" || typeof e.amount !== "number") return 0;
+  if (e.stat === "hp") return e.amount;
+  if (e.stat === "attack" || e.stat === "armor" || e.stat === "breakthrough") return e.amount * 2;
+  return 0;
+}
+
+function damageScore(draft: PlanningDraft, data: GameData, effects: readonly Effect[], maxHexes: number): number {
+  const hpByHex = new Map<string, number[]>();
+  for (const u of Object.values(draft.state.units)) {
+    if (u.owner === draft.player || !fights(draft.state, u)) continue;
+    const hex = unitArenaHex(data.config, u);
+    if (!hex) continue;
+    const key = globalHexKey(draft.state, u.owner, hex);
+    hpByHex.set(key, [...(hpByHex.get(key) ?? []), unitHp(draft.state, data, u)]);
+  }
+  const hexes = allArenaHexes(data.config);
+  let total = 0;
+  for (const e of effects) {
+    if (e.op !== "damage" || typeof e.amount !== "number") continue;
+    const amount = e.amount;
+    const onHex = (hex: ArenaHex): number =>
+      (hpByHex.get(globalHexKey(draft.state, draft.player, hex)) ?? []).reduce((s, hp) => s + Math.min(amount, hp) + (e.wound ? BRANCH_WOUND_VALUE : 0), 0);
+    if (e.target === "hexEnemies") {
+      total += hexes
+        .map(onHex)
+        .sort((a, b) => b - a)
+        .slice(0, maxHexes)
+        .reduce((s, v) => s + v, 0);
+    } else if (e.target === "hexAndNeighborEnemies") {
+      total += Math.max(
+        0,
+        ...hexes.map((hex) => onHex(hex) + neighbors(hex.cell, arenaSize(data.config, hex.arena)).reduce((s, cell) => s + onHex({ arena: hex.arena, cell }), 0)),
+      );
+    }
+  }
+  return total;
+}
+
+function summonValue(draft: PlanningDraft, data: GameData, e: Effect): number {
+  if (e.op !== "summon") return 0;
+  const token = data.cards.get(e.token);
+  if (token?.type !== "unit") return 0;
+  const attack = e.statOverride?.attack ?? token.stats.attack;
+  const hp = e.statOverride?.hp ?? token.stats.hp;
+  let value = e.count * statStrength(attack, hp, e.statOverride?.armor ?? token.stats.armor ?? 0);
+  if (e.countsForResonance && token.race !== null) {
+    // R-17.1: verschiedene Karten-IDs der Rasse unter den kämpfenden Einheiten inklusive Anführer; der Geist zählt einmal.
+    const ids = new Set<string>();
+    for (const u of currentOwnUnits(draft)) {
+      if (u.kind === "token" || !fights(draft.state, u)) continue;
+      const race = u.kind === "leader" ? data.leaders.get(u.sourceId)?.race : data.cards.get(u.sourceId)?.type === "unit" ? (data.cards.get(u.sourceId) as UnitCard).race : undefined;
+      if (race === token.race) ids.add(u.sourceId);
+    }
+    const levels = Object.keys(data.races.get(token.race)?.resonance ?? {}).map(Number);
+    if (!ids.has(e.token) && levels.includes(ids.size + 1)) value += BRANCH_RESONANCE_VALUE;
+  }
+  return value;
+}
+
+/** Leben einer Einheit für die Schadensbewertung (Sterne bzw. Anführer-Stufe 3 eingerechnet). */
+function unitHp(state: GameState, data: GameData, unit: Unit): number {
+  if (unit.kind === "leader") {
+    const hp = data.leaders.get(unit.sourceId)?.stats.hp ?? 0;
+    const level = getPlayer(state, unit.owner).leader.level;
+    return level >= 3 ? Math.floor(hp * (1 + data.config.leader.level3StatBonus)) : hp;
+  }
+  const card = data.cards.get(unit.sourceId);
+  if (card?.type !== "unit") return 0;
+  const mult = data.config.starMultiplier[String(unit.stars) as "1" | "2" | "3"] ?? 1;
+  return (unit.statOverride?.hp ?? card.stats.hp) * mult;
 }
 
 // ------------------------------------------------------------------ Bewertung

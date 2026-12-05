@@ -229,7 +229,7 @@ Grundsätze: `docs/spec/balancing.md`.
         - [x] **B2a1** (2026-12-04) Kauf bei Gleichstand (gleiche Kosten, gleiche Art) über den Bot-Seed statt nach Alphabet. Abnahme: Tests (verschiedene Seeds wählen verschiedene gleichwertige Karten, gleicher Seed reproduzierbar), Vorschau 24 × 100 im Bericht.
         - [x] **B2a2** (2026-12-04) Anführer gezielt positionieren: Anführer in die Front mit dem größten Rückstand (oder die Mitte) statt immer in der Startfront `left`. Abnahme: Test, Vorschau 24 × 100.
         - [x] **B2a3** (2026-12-05) Schattenschritt (Vex) mit sinnvollem Ziel: Ziel hinter einem Gegner, der angreifbar ist; beim Ast „Doppelt“ zwei Einheiten. Abnahme: Tests, Vorschau 24 × 100.
-        - [ ] **B2a4** Ast wählen statt immer den ersten (Heuristik je Anführer, deterministisch über den Bot-Seed). Abnahme: Test, Vorschau 24 × 100.
+        - [x] **B2a4** (2026-12-05) Ast wählen statt immer den ersten (Heuristik je Anführer, deterministisch über den Bot-Seed). Abnahme: Test, Vorschau 24 × 100.
         - [ ] **B2a5** Neumessung 24 × 500 und Vergleich mit B1b im Bericht `docs/berichte/simulation-2026-12-04.md`.
     - [ ] **B2b** Anführer-Ausreißer nach der Neumessung tunen (voraussichtlich Morgras Beschwörung und Lebensband, Vex), Kartenwerte und Effektzahlen höchstens ±50 % (B-3).
     - [ ] **B2c** Rundenzahl Richtung 15–20 (Machtsieg, Durchbruch, Grundschaden; Startleben nur nach F74).

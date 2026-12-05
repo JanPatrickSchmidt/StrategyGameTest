@@ -338,6 +338,75 @@ describe("GreedyBot: Heuristik (E14b)", () => {
     expect(actionsOf(planning, "setLeaderAbility")).toEqual([{ type: "setLeaderAbility", target: { kind: "hex", arena: "right", cell: at?.cell } }]);
   });
 
+  it("B2a4, R-7.7: Brann wählt „Standhaft“, wenn alle Einheiten in einer Zone stehen, „Weite“ bei drei besetzten Zonen", () => {
+    const concentrated = emptyBoard();
+    getPlayer(concentrated, 0).leader.level = 2;
+    for (const col of [1, 2, 3]) placeUnit(concentrated, 0, front("left", col, 2), "recruit");
+    expect(actionsOf(new GreedyBot(1).plan(concentrated, data, 0), "chooseBranch")).toEqual([{ type: "chooseBranch", branchId: "steadfast" }]);
+
+    const spread = emptyBoard();
+    getPlayer(spread, 0).leader.level = 2;
+    for (const zone of ["left", "right"] as const) for (const col of [1, 2]) placeUnit(spread, 0, front(zone, col, 2), "recruit");
+    placeUnit(spread, 0, { zone: "center", position: 1 }, "recruit");
+    placeUnit(spread, 0, { zone: "center", position: 2 }, "recruit");
+    expect(actionsOf(new GreedyBot(1).plan(spread, data, 0), "chooseBranch")).toEqual([{ type: "chooseBranch", branchId: "reach" }]);
+  });
+
+  it("B2a4, R-7.7: Ilyra wählt „Kette“ gegen mehrere verstreute Gegner und „Wucht“ gegen einen zähen Gegner", () => {
+    const spread = emptyBoard();
+    getPlayer(spread, 1).leader.level = 2;
+    for (const col of [0, 2, 4]) placeUnit(spread, 2, front("left", col, 2), "recruit");
+    expect(actionsOf(new GreedyBot(1).plan(spread, data, 1), "chooseBranch")).toEqual([{ type: "chooseBranch", branchId: "chain" }]);
+
+    const tank = emptyBoard();
+    getPlayer(tank, 1).leader.level = 2;
+    placeUnit(tank, 2, front("left", 2, 2), "ancestor_pole");
+    expect(actionsOf(new GreedyBot(1).plan(tank, data, 1), "chooseBranch")).toEqual([{ type: "chooseBranch", branchId: "might" }]);
+  });
+
+  it("B2a4, R-7.7, R-16.6: Vex wählt „Doppelt“ mit drei bewegbaren Einheiten und „Hinterhalt“ mit einer", () => {
+    const many = emptyBoard();
+    getPlayer(many, 2).leader.level = 2;
+    for (const col of [1, 2, 3]) placeUnit(many, 2, front("right", col, 2), "recruit");
+    placeUnit(many, 3, front("left", 2, 2), "recruit");
+    expect(actionsOf(new GreedyBot(1).plan(many, data, 2), "chooseBranch")).toEqual([{ type: "chooseBranch", branchId: "double" }]);
+
+    const one = emptyBoard();
+    getPlayer(one, 2).leader.level = 2;
+    placeUnit(one, 2, front("right", 2, 2), "recruit");
+    placeUnit(one, 3, front("left", 2, 2), "recruit");
+    expect(actionsOf(new GreedyBot(1).plan(one, data, 2), "chooseBranch")).toEqual([{ type: "chooseBranch", branchId: "ambush" }]);
+  });
+
+  it("B2a4, R-7.7: Morgra wählt ohne Resonanz-Aussicht „Schar“", () => {
+    const state = emptyBoard();
+    getPlayer(state, 3).leader.level = 2;
+    placeUnit(state, 3, front("left", 2, 2), "recruit");
+    expect(actionsOf(new GreedyBot(1).plan(state, data, 3), "chooseBranch")).toEqual([{ type: "chooseBranch", branchId: "horde" }]);
+  });
+
+  it("B2a4, R-1.8: bei Gleichstand entscheidet der Bot-Seed – reproduzierbar, aber nicht immer der erste Ast", () => {
+    // Vex ohne Einheiten: alle Äste sind gleich viel wert.
+    const state = emptyBoard();
+    getPlayer(state, 2).leader.level = 2;
+    const chosen = (seed: number): string | undefined => actionsOf(new GreedyBot(seed).plan(state, data, 2), "chooseBranch")[0]?.branchId;
+    const seen = new Set<string | undefined>();
+    for (let seed = 1; seed <= 20; seed++) {
+      expect(chosen(seed)).toBe(chosen(seed));
+      seen.add(chosen(seed));
+    }
+    expect(seen.size).toBeGreaterThan(1);
+    expect([...seen].every((b) => ["double", "ambush", "loot"].includes(b ?? ""))).toBe(true);
+  });
+
+  it("B2a4, R-7.7: keine Astwahl auf Stufe 1 oder wenn der Ast schon gewählt ist", () => {
+    const state = emptyBoard();
+    expect(actionsOf(new GreedyBot(1).plan(state, data, 0), "chooseBranch")).toEqual([]);
+    getPlayer(state, 0).leader.level = 2;
+    getPlayer(state, 0).leader.branchId = "might";
+    expect(actionsOf(new GreedyBot(1).plan(state, data, 0), "chooseBranch")).toEqual([]);
+  });
+
   it("R-8.1: der Entwurf verändert den Originalzustand nicht", () => {
     const state = createGame(data, undefined, 3);
     advance(state, data);
@@ -379,6 +448,19 @@ describe("GreedyBot: ganze Partien (E14b, Abnahme E14)", () => {
     }
     for (const t of ["unit_played", "purchase_paid", "spell_resolved", "leader_ability_resolved"]) expect(types).toContain(t);
     expect(center).toBe(true);
+  });
+
+  it("B2a4, R-7.7: in ganzen Partien wählen GreedyBots ihren Ast selbst (keine automatische Wahl)", () => {
+    let own = 0;
+    for (const seed of [1, 2, 3, 4]) {
+      const state = playBotGame(data, { seed, bots: greedyBots(seed) });
+      for (const e of state.log) {
+        if (e.type !== "branch_chosen") continue;
+        expect(e.auto).toBe(false);
+        own += 1;
+      }
+    }
+    expect(own).toBeGreaterThan(0);
   });
 
   it("E14: ein GreedyBot gewinnt gegen drei RandomBots klar häufiger als ein Viertel der Partien", () => {
