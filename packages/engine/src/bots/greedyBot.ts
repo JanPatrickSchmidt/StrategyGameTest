@@ -17,7 +17,8 @@
  */
 import { PLANNING_SECTIONS, type ActionTarget, type ArenaHex, type ArenaRef, type Planning, type PlanningAction } from "../actions";
 import type { CardData, GameData } from "../data";
-import type { Effect, LeaderData, SpellCard, UnitCard } from "../dataTypes";
+import type { Effect, LeaderData, SpellCard, UnitCard, UnitStats } from "../dataTypes";
+import { unitBaseStats } from "../fronts";
 import { neighbors } from "../hex";
 import { branchChoiceOpen, leaderAbilityParams, type LeaderAbilityParams } from "../leader";
 import { createRngState, shuffleInPlace, type RngState } from "../rng";
@@ -440,17 +441,17 @@ function summonValue(draft: PlanningDraft, data: GameData, e: Effect): number {
   return value;
 }
 
-/** Leben einer Einheit für die Schadensbewertung (Sterne bzw. Anführer-Stufe 3 eingerechnet). */
+/**
+ * Leben einer Einheit für die Schadensbewertung, aus der Engine (`unitBaseStats`, P23): Sternfaktor mit
+ * Abrundung (R-15.2), Token-Ersatzwerte, Anführer-Stufe 3 (R-8.1) und dauerhafte Buffs (R-16.3).
+ */
 function unitHp(state: GameState, data: GameData, unit: Unit): number {
-  if (unit.kind === "leader") {
-    const hp = data.leaders.get(unit.sourceId)?.stats.hp ?? 0;
-    const level = getPlayer(state, unit.owner).leader.level;
-    return level >= 3 ? Math.floor(hp * (1 + data.config.leader.level3StatBonus)) : hp;
-  }
-  const card = data.cards.get(unit.sourceId);
-  if (card?.type !== "unit") return 0;
-  const mult = data.config.starMultiplier[String(unit.stars) as "1" | "2" | "3"] ?? 1;
-  return (unit.statOverride?.hp ?? card.stats.hp) * mult;
+  return ownStats(state, data, unit).hp;
+}
+
+/** Werte außerhalb des Kampfes laut Engine; öffentliche Information (R-18.1). */
+function ownStats(state: GameState, data: GameData, unit: Unit): UnitStats {
+  return unitBaseStats(data, unit, getPlayer(state, unit.owner).leader.level);
 }
 
 // ------------------------------------------------------------------ Bewertung
@@ -465,21 +466,18 @@ function cardStrength(card: UnitCard): number {
   return statStrength(s.attack, s.hp, s.armor ?? 0) + card.cost;
 }
 
-function unitStrength(state: GameState, data: GameData, unit: Unit): number {
-  const mult = data.config.starMultiplier[String(unit.stars) as "1" | "2" | "3"] ?? 1;
-  if (unit.kind === "leader") {
-    const leader = data.leaders.get(unit.sourceId);
-    const s = leader?.stats;
-    const level = getPlayer(state, unit.owner).leader.level;
-    const bonus = level >= 3 ? 1 + data.config.leader.level3StatBonus : 1;
-    return s ? statStrength(s.attack, s.hp, s.armor ?? 0) * bonus : 0;
-  }
-  const card = data.cards.get(unit.sourceId);
-  if (card?.type !== "unit") return 0;
-  const s = card.stats;
-  const attack = unit.statOverride?.attack ?? s.attack;
-  const hp = unit.statOverride?.hp ?? s.hp;
-  return statStrength(attack, hp, s.armor ?? 0) * mult;
+/**
+ * Grobe Kampfstärke einer Einheit (P23): Werte laut Engine (`unitBaseStats`), gewichtet mit `statStrength`.
+ * Der Bot rechnet keinen eigenen Sternfaktor oder Anführer-Zuschlag nach.
+ */
+export function unitStrength(state: GameState, data: GameData, unit: Unit): number {
+  const s = ownStats(state, data, unit);
+  return statStrength(s.attack, s.hp, s.armor ?? 0);
+}
+
+/** Für Tests (P23): Leben, mit denen der GreedyBot eine Einheit bewertet. */
+export function botUnitHp(state: GameState, data: GameData, unit: Unit): number {
+  return unitHp(state, data, unit);
 }
 
 function fights(state: GameState, unit: Unit): boolean {
