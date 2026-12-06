@@ -3,30 +3,6 @@ import { loadGameData } from "./data";
 
 const data = loadGameData();
 
-/**
- * Startwerte des Mini-Sets für Karten, deren Werte die Kampf-Kalibrierung (B0c) geändert hat.
- * B-3 erlaubt Agenten höchstens ±50 % Abweichung vom Startwert; Änderungen stehen in `docs/ENTSCHEIDUNGEN.md`.
- */
-const startValues: Record<string, { attack: number; hp: number; breakthrough: number }> = {
-  arena_champion: { attack: 6, hp: 12, breakthrough: 3 },
-  banner_bearer: { attack: 2, hp: 6, breakthrough: 1 },
-  shieldwall_veteran: { attack: 2, hp: 8, breakthrough: 0 },
-  recruit: { attack: 2, hp: 3, breakthrough: 1 },
-  squire: { attack: 1, hp: 5, breakthrough: 0 },
-  apprentice: { attack: 1, hp: 3, breakthrough: 0 },
-  pickpocket: { attack: 2, hp: 2, breakthrough: 2 },
-  gravedigger: { attack: 1, hp: 3, breakthrough: 0 },
-  spark_rider: { attack: 3, hp: 2, breakthrough: 3 },
-  ranger: { attack: 3, hp: 3, breakthrough: 1 },
-  blade_dancer: { attack: 4, hp: 4, breakthrough: 3 },
-  thunder_gun: { attack: 3, hp: 5, breakthrough: 1 },
-  bounty_hunter: { attack: 5, hp: 5, breakthrough: 4 },
-  soul_shepherd: { attack: 3, hp: 7, breakthrough: 1 },
-  archmage: { attack: 3, hp: 8, breakthrough: 1 },
-  moon_priestess: { attack: 2, hp: 6, breakthrough: 0 },
-  runesmith: { attack: 2, hp: 6, breakthrough: 0 },
-};
-
 function statsOf(id: string): { attack: number; hp: number; breakthrough: number } {
   const card = data.cards.get(id);
   if (card?.type !== "unit") throw new Error(`Einheit ${id} erwartet`);
@@ -34,16 +10,6 @@ function statsOf(id: string): { attack: number; hp: number; breakthrough: number
 }
 
 describe("B-3: Kartenwerte nach der Kampf-Kalibrierung", () => {
-  it("B-3: geänderte Kartenwerte bleiben innerhalb ±50 % der Startwerte", () => {
-    for (const [id, start] of Object.entries(startValues)) {
-      const now = statsOf(id);
-      for (const stat of ["attack", "hp", "breakthrough"] as const) {
-        expect(now[stat], `${id}.${stat}`).toBeGreaterThanOrEqual(Math.ceil(start[stat] * 0.5));
-        expect(now[stat], `${id}.${stat}`).toBeLessThanOrEqual(Math.floor(start[stat] * 1.5));
-      }
-    }
-  });
-
   it("B-3: B0c2/B0c3c1 – Champion der Arena 5/6, Bannerträger Leben 3, Schildwall-Veteran Angriff 1 / Leben 6 (V2–V5)", () => {
     // B0c2: Champion 6/12 → 5/9, Bannerträger Leben 6 → 4, Veteran Leben 8 → 6.
     // B0c3c1: Champion Leben 9 → 6, Bannerträger Leben 4 → 3, Veteran Angriff 2 → 1.
@@ -157,35 +123,11 @@ describe("B-3: Kartenwerte nach der Kampf-Kalibrierung", () => {
     expect(statsOf("ranger")).toEqual({ attack: 2, hp: 3, breakthrough: 1 });
   });
 
-  it("B-3: geänderte Fähigkeitszahlen bleiben innerhalb ±50 % der Startwerte", () => {
-    // Startwerte des Mini-Sets: Lehrling 2, Waldläuferin 2, Erzmagier 6, Donnerbüchse 3 Zauberschaden, Mondpriesterin 6 Schild.
-    const startAmounts: Record<string, number> = { apprentice: 2, ranger: 2, archmage: 6, thunder_gun: 3, moon_priestess: 6 };
-    for (const [id, start] of Object.entries(startAmounts)) {
-      const card = data.cards.get(id);
-      const effect = card?.type === "unit" ? card.abilities?.[0]?.effects[0] : undefined;
-      const amount = effect && "amount" in effect ? effect.amount : undefined;
-      if (typeof amount !== "number") throw new Error(`${id}: Fähigkeitszahl erwartet`);
-      expect(amount, id).toBeGreaterThanOrEqual(Math.ceil(start * 0.5));
-      expect(amount, id).toBeLessThanOrEqual(Math.floor(start * 1.5));
-    }
-  });
-
   it("B-3: B2b1 – Brann „Standhaft“ Stufe 2/3/4: +1/+2, +2/+3, +2/+5 auf Angriff/Leben (Brann 45,8 % Siegquote)", () => {
+    // Startwerte +2/+4, +3/+6, +3/+10; die ±50-%-Grenze prüft `startValues.test.ts`.
     expect(steadfastAmounts()).toEqual({ "2": [1, 2], "3": [2, 3], "4": [2, 5] });
   });
 
-  it("B-3: geänderte Anführer-Zahlen bleiben innerhalb ±50 % der Startwerte", () => {
-    // Startwerte des Mini-Sets: Brann „Standhaft“ +2/+4, +3/+6, +3/+10 auf Angriff/Leben.
-    const start: Record<string, number[]> = { "2": [2, 4], "3": [3, 6], "4": [3, 10] };
-    const now = steadfastAmounts();
-    for (const [level, amounts] of Object.entries(start)) {
-      amounts.forEach((a, i) => {
-        const value = now[level]?.[i];
-        expect(value, `Standhaft ${level}/${i}`).toBeGreaterThanOrEqual(Math.ceil(a * 0.5));
-        expect(value, `Standhaft ${level}/${i}`).toBeLessThanOrEqual(Math.floor(a * 1.5));
-      });
-    }
-  });
 });
 
 function steadfastAmounts(): Record<string, number[]> {

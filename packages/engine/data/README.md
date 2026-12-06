@@ -136,3 +136,7 @@ Spieler geben Ziele von Zaubern (`setSpell`, R-7.3) und Anführer-Fähigkeiten (
 ## Validierung
 
 `loadGameData()` prüft alle Dateien beim Laden (`src/validate.ts`) und wirft bei Fehlern einen `GameDataError` mit allen Fundstellen. Geprüft werden: Pflichtfelder und Datentypen, unbekannte Felder (Tippfehler; Felder mit `_` am Anfang sind Kommentare), jeder `op`, jedes `target`, jeder Auslöser, jede Bedingung, jedes Schlüsselwort, doppelte IDs, alle Verweise auf Rassen, Klassen und Tokens sowie, dass `leaderStart` innerhalb der Frontzone liegt. Wer einen neuen Baustein oder Wert einführt, ergänzt ihn in `src/dataTypes.ts`, in `src/validate.ts` und in dieser Datei.
+
+## ±50-%-Wächter (B-3)
+
+Jede Zahl in `cards.json` und `leaders.json` und jeder [TUNING]-Wert in `config.json` wird vom Test `packages/engine/src/startValues/startValues.test.ts` gegen die eingefrorene erste Fassung geprüft (höchstens ±50 %). Einzelheiten, [TUNING]-Liste und Ausnahmen (nur mit Jans Freigabe): `packages/engine/src/startValues/README.md`.

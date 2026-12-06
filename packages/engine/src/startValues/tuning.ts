@@ -1,0 +1,61 @@
+import type { StartValueOverride } from "./startValueGuard";
+
+/**
+ * Die mit [TUNING] markierten Werte der Spec und ihr Pfad in `config.json`.
+ * Nur diese Konfigurationswerte dürfen Agenten ändern (±50 %); alles andere in `config.json` ist eine Regel.
+ * Neue [TUNING]-Markierungen in der Spec hier ergänzen.
+ */
+export const TUNING_CONFIG_PATHS: readonly { path: string; rule: string }[] = [
+  { path: "reserveSlots", rule: "R-3.5" },
+  { path: "boardCapacity", rule: "R-3.6" },
+  { path: "interestPer", rule: "R-6.1" },
+  { path: "interestMax", rule: "R-6.1" },
+  { path: "spellSlots.pre", rule: "R-7.3" },
+  { path: "spellSlots.post", rule: "R-7.3" },
+  { path: "combat.defaultManaMax", rule: "R-9.2" },
+  { path: "combat.maxTicks", rule: "R-9.3" },
+  { path: "emptyFrontLoot", rule: "R-10.2" },
+  { path: "center.rewards.0.gold", rule: "R-10.4" },
+  { path: "center.rewards.1.gold", rule: "R-10.4" },
+  { path: "center.rewards.1.cards", rule: "R-10.4" },
+  { path: "center.rewards.2.gold", rule: "R-10.4" },
+  { path: "center.rewards.2.cards", rule: "R-10.4" },
+  { path: "center.rewards.2.power", rule: "R-10.4" },
+  { path: "baseDamage.base", rule: "R-10.5" },
+  { path: "baseDamage.rampStartsAfterRound", rule: "R-10.5" },
+  { path: "baseDamage.perRound", rule: "R-10.5" },
+  { path: "streakGold.0.minStreak", rule: "R-10.6" },
+  { path: "streakGold.0.gold", rule: "R-10.6" },
+  { path: "streakGold.1.minStreak", rule: "R-10.6" },
+  { path: "streakGold.1.gold", rule: "R-10.6" },
+  { path: "streakGold.2.minStreak", rule: "R-10.6" },
+  { path: "streakGold.2.gold", rule: "R-10.6" },
+  { path: "handSize", rule: "R-12.6" },
+  { path: "powerToWin", rule: "R-13.3" },
+  { path: "maxRounds", rule: "R-13.5" },
+  { path: "starMultiplier.1", rule: "R-15.2" },
+  { path: "starMultiplier.2", rule: "R-15.2" },
+  { path: "starMultiplier.3", rule: "R-15.2" },
+  { path: "leader.levelThresholds.2", rule: "R-16.1" },
+  { path: "leader.levelThresholds.3", rule: "R-16.1" },
+  { path: "leader.levelThresholds.4", rule: "R-16.1" },
+  { path: "leader.level3StatBonus", rule: "R-16.3" },
+];
+
+/**
+ * Ausnahmen vom ±50-%-Wächter, nur mit Jans Freigabe. Der angegebene Wert gilt ab dann als Startwert
+ * (weitere Änderungen bleiben auf ±50 % davon begrenzt).
+ */
+export const CONFIG_START_OVERRIDES: readonly StartValueOverride[] = [
+  {
+    path: "combat.defaultManaMax",
+    start: 30,
+    reason: "F66 (Jan, 2026-12-01): Mana-Regel freigegeben, Standard-manaMax 100 → 30, siehe docs/ENTSCHEIDUNGEN.md",
+  },
+];
+
+/** Ausnahmen für Karten (Pfad wie `collectNumbers` über `cards`, z. B. `archmage.stats.hp`). Zurzeit keine. */
+export const CARD_START_OVERRIDES: readonly StartValueOverride[] = [];
+
+/** Ausnahmen für Anführer (Pfad z. B. `brann.active.branches.steadfast.levels.2.effects.0.amount`). Zurzeit keine. */
+export const LEADER_START_OVERRIDES: readonly StartValueOverride[] = [];

@@ -1,0 +1,99 @@
+/**
+ * ±50-%-Wächter (B-3, Spec `balancing.md` und `regeln-prototyp.md` Abschnitt „[TUNING]“).
+ *
+ * Vergleicht jede Zahl der aktuellen Daten mit der eingefrorenen ersten Fassung in diesem Ordner
+ * (`cards.json`, `config.json`, `leaders.json`, unverändert aus Commit `795d394`, siehe `README.md`).
+ * Nur für Tests gedacht; nicht über `index.ts` exportiert.
+ */
+
+/** Eine Zahl mit lesbarem Pfad, z. B. `goblin_skirmisher.stats.attack`. */
+export type NumberLeaf = { path: string; value: number };
+
+/** Ausnahme mit Bezug auf Jans Freigabe: ersetzt den Startwert eines Pfades (z. B. F66: `defaultManaMax` 100 → 30). */
+export type StartValueOverride = { path: string; start: number; reason: string };
+
+/** Ein Verstoß gegen den Wächter mit klarer Meldung (Pfad, Start, jetzt). */
+export type GuardViolation = { path: string; start: number; now: number | undefined; message: string };
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function keyOfElement(element: unknown, index: number): string {
+  return isRecord(element) && typeof element.id === "string" ? element.id : String(index);
+}
+
+/**
+ * Sammelt alle Zahlen eines JSON-Werts mit Pfad. Array-Elemente mit `id` werden über die `id` benannt
+ * (Karten, Anführer, Äste), alle anderen über ihren Index. Felder mit `_` am Anfang (Kommentare) zählen nicht.
+ */
+export function collectNumbers(value: unknown, prefix = ""): NumberLeaf[] {
+  if (typeof value === "number") return [{ path: prefix, value }];
+  const join = (key: string): string => (prefix ? `${prefix}.${key}` : key);
+  if (Array.isArray(value)) return value.flatMap((element, index) => collectNumbers(element, join(keyOfElement(element, index))));
+  if (isRecord(value)) {
+    return Object.entries(value)
+      .filter(([key]) => !key.startsWith("_"))
+      .flatMap(([key, child]) => collectNumbers(child, join(key)));
+  }
+  return [];
+}
+
+/** Liest die Zahl an einem Pfad aus `collectNumbers` (undefined, wenn es den Pfad nicht gibt). */
+export function numberAt(value: unknown, path: string): number | undefined {
+  return collectNumbers(value).find((leaf) => leaf.path === path)?.value;
+}
+
+const EPSILON = 1e-9;
+
+/** Liegt `now` innerhalb ±50 % von `start`? Bei Startwert 0 muss der Wert 0 bleiben. */
+export function withinFiftyPercent(start: number, now: number): boolean {
+  const low = Math.min(start * 0.5, start * 1.5);
+  const high = Math.max(start * 0.5, start * 1.5);
+  return now >= low - EPSILON && now <= high + EPSILON;
+}
+
+/**
+ * Prüft die Zahlen `paths` (oder alle Zahlen der Startfassung, wenn `paths` fehlt) gegen ±50 % der Startwerte.
+ * Jede Zahl der Startfassung muss es noch geben; neue Zahlen ohne Startwert (z. B. neue Inhalte) prüft der Wächter nicht.
+ */
+export function checkStartValues(
+  start: unknown,
+  now: unknown,
+  options: { paths?: readonly string[]; overrides?: readonly StartValueOverride[]; label?: string } = {},
+): GuardViolation[] {
+  const label = options.label ? `${options.label}: ` : "";
+  const startLeaves = new Map(collectNumbers(start).map((leaf) => [leaf.path, leaf.value]));
+  const nowLeaves = new Map(collectNumbers(now).map((leaf) => [leaf.path, leaf.value]));
+  const overrides = new Map((options.overrides ?? []).map((o) => [o.path, o]));
+  const violations: GuardViolation[] = [];
+
+  const paths = options.paths ?? [...startLeaves.keys()];
+  for (const path of paths) {
+    const frozen = startLeaves.get(path);
+    if (frozen === undefined) {
+      violations.push({ path, start: Number.NaN, now: nowLeaves.get(path), message: `${label}${path}: kein Startwert in der eingefrorenen Fassung` });
+      continue;
+    }
+    const override = overrides.get(path);
+    const startValue = override ? override.start : frozen;
+    const current = nowLeaves.get(path);
+    if (current === undefined) {
+      violations.push({ path, start: startValue, now: undefined, message: `${label}${path}: Zahl fehlt (Start ${startValue})` });
+    } else if (!withinFiftyPercent(startValue, current)) {
+      const source = override ? ` (Startwert nach Freigabe: ${override.reason})` : "";
+      violations.push({
+        path,
+        start: startValue,
+        now: current,
+        message: `${label}${path}: Start ${startValue}, jetzt ${current} – außerhalb ±50 % (erlaubt ${startValue * 0.5} bis ${startValue * 1.5})${source}`,
+      });
+    }
+  }
+  for (const path of overrides.keys()) {
+    if (!startLeaves.has(path)) {
+      violations.push({ path, start: Number.NaN, now: nowLeaves.get(path), message: `${label}${path}: Ausnahme ohne Startwert` });
+    }
+  }
+  return violations;
+}
