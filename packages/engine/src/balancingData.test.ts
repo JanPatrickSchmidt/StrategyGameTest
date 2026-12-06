@@ -169,4 +169,29 @@ describe("B-3: Kartenwerte nach der Kampf-Kalibrierung", () => {
       expect(amount, id).toBeLessThanOrEqual(Math.floor(start * 1.5));
     }
   });
+
+  it("B-3: B2b1 – Brann „Standhaft“ Stufe 2/3/4: +1/+2, +2/+3, +2/+5 auf Angriff/Leben (Brann 45,8 % Siegquote)", () => {
+    expect(steadfastAmounts()).toEqual({ "2": [1, 2], "3": [2, 3], "4": [2, 5] });
+  });
+
+  it("B-3: geänderte Anführer-Zahlen bleiben innerhalb ±50 % der Startwerte", () => {
+    // Startwerte des Mini-Sets: Brann „Standhaft“ +2/+4, +3/+6, +3/+10 auf Angriff/Leben.
+    const start: Record<string, number[]> = { "2": [2, 4], "3": [3, 6], "4": [3, 10] };
+    const now = steadfastAmounts();
+    for (const [level, amounts] of Object.entries(start)) {
+      amounts.forEach((a, i) => {
+        const value = now[level]?.[i];
+        expect(value, `Standhaft ${level}/${i}`).toBeGreaterThanOrEqual(Math.ceil(a * 0.5));
+        expect(value, `Standhaft ${level}/${i}`).toBeLessThanOrEqual(Math.floor(a * 1.5));
+      });
+    }
+  });
 });
+
+function steadfastAmounts(): Record<string, number[]> {
+  const branch = data.leaders.get("brann")?.active.branches.find((b) => b.id === "steadfast");
+  if (!branch) throw new Error("Brann „Standhaft“ erwartet");
+  return Object.fromEntries(
+    Object.entries(branch.levels).map(([level, l]) => [level, l.effects.map((e) => ("amount" in e && typeof e.amount === "number" ? e.amount : Number.NaN))]),
+  );
+}

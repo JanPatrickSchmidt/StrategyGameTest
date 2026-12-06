@@ -7,7 +7,7 @@
  *
  * Wird nicht über `index.ts` exportiert.
  */
-import type { CardData, GameData, UnitStats } from "./data";
+import { BRANCH_LEVELS, type CardData, type GameData, type LeaderData, type UnitStats } from "./data";
 
 export function withUnitStats(data: GameData, overrides: Readonly<Record<string, Partial<UnitStats>>>): GameData {
   const cards = new Map<string, CardData>(data.cards);
@@ -37,4 +37,35 @@ export function withAbilityAmount(data: GameData, cardId: string, amount: number
   const cards = new Map<string, CardData>(data.cards);
   cards.set(cardId, { ...card, abilities: newAbilities });
   return { ...data, cards };
+}
+
+/**
+ * Nur für Tests (B2b1): feste Zahlen für die Effekte eines Anführer-Asts, je Stufe in der Reihenfolge der Effekte
+ * (z. B. Branns „Standhaft“ Stufe 2: `[2, 4]` für +2 Angriff, +4 Leben). Nicht genannte Stufen bleiben unverändert.
+ */
+export function withLeaderBranchAmounts(
+  data: GameData,
+  leaderId: string,
+  branchId: string,
+  amounts: Partial<Readonly<Record<(typeof BRANCH_LEVELS)[number], readonly number[]>>>,
+): GameData {
+  const leader = data.leaders.get(leaderId);
+  const branch = leader?.active.branches.find((b) => b.id === branchId);
+  if (!leader || !branch) throw new Error(`withLeaderBranchAmounts: ${leaderId}/${branchId} unbekannt`);
+  const levels = { ...branch.levels };
+  for (const level of BRANCH_LEVELS) {
+    const wanted = amounts[level];
+    if (!wanted) continue;
+    const old = branch.levels[level];
+    if (wanted.length !== old.effects.length) throw new Error(`withLeaderBranchAmounts: ${branchId} Stufe ${level} hat ${old.effects.length} Effekte`);
+    const effects = old.effects.map((e, i) => {
+      if (!("amount" in e) || typeof e.amount !== "number") throw new Error(`withLeaderBranchAmounts: ${branchId} Stufe ${level} Effekt ${i} ohne feste Zahl`);
+      return { ...e, amount: wanted[i] as number };
+    });
+    levels[level] = { ...old, effects };
+  }
+  const branches = leader.active.branches.map((b) => (b.id === branchId ? { ...branch, levels } : b));
+  const leaders = new Map<string, LeaderData>(data.leaders);
+  leaders.set(leaderId, { ...leader, active: { ...leader.active, branches } });
+  return { ...data, leaders };
 }

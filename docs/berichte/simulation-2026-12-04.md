@@ -12,6 +12,7 @@ Aufgabe **B1b** (M4 Balancing). Grundlage: Werkzeug aus B1a (`npm run series`, `
 6. **Mit den freigegebenen Stellschrauben allein erreichen die Partien kaum 15–20 Runden.** Selbst Leben 45 und Machtsieg bei 7 ergeben nur 12,1 Runden, und die Startleben sind kein [TUNING]-Wert (R-4.3). Daraus entsteht die neue **Frage F74**.
 7. **Vorschlag für B2:** zuerst den GreedyBot verbessern (Kauf bei Gleichstand, Anführer bewegen, Schattenschritt), dann neu messen und erst danach Werte tunen. Sonst würden wir Werte an Schwächen des Bots anpassen.
 8. **Nachtrag 2026-12-05 (B2a5, Abschnitt am Ende):** Mit dem verbesserten Bot (24 × 500 Partien) gewinnt jetzt **Brann 45,8 %** (verfehlt), Morgra 21,8 %, Vex 20,3 %, Ilyra 12,1 %. Partien dauern 8,7 Runden. Morgras Ausreißer kam also vor allem vom Bot; Brann mit dem Ast „Standhaft“ ist der neue Ansatzpunkt für B2b.
+9. **Nachtrag 2026-12-06 (B2b1, Abschnitt am Ende):** Branns Ast „Standhaft“ abgeschwächt (Stufe 2/3/4 jetzt +1/+2, +2/+3, +2/+5 auf Angriff/Leben, vorher +2/+4, +3/+6, +3/+10). Vorschau 24 × 100: **Brann 45,6 → 26,6 %**, Morgra 21,7 → 31,8 %, Vex 21,0 → 24,3 %, Ilyra 11,7 → 17,2 %; alle Anführer im Ziel. Aber: Der Bot wählt „Standhaft“ jetzt nicht mehr. Wird der Ast erzwungen, gewinnt Brann damit noch 35,9 %, mit „Weite“ (unverändert) ebenfalls 35,9 %. Brann bleibt damit der Anführer, den ein guter Spieler am ehesten ausreizen kann (B2b2).
 
 ## Messaufbau
 
@@ -241,3 +242,47 @@ Was jeder Anführer jetzt meist kauft (Käufe je Partie): Brann Champion der Are
 
 - **B2b** zuerst Brann (Ast „Standhaft“, Effektzahlen höchstens ±50 %), dabei Ilyra im Blick (Äste „Wucht“/„Kette“, Kampfeinheit). Morgra und Vex liegen jetzt im Ziel und sollten sich dabei nicht wieder weit von 25 % entfernen.
 - **B2c** Rundenzahl: Ausgangspunkt ist jetzt 8,7 Runden; der Abstand zum Ziel ist größer als in B1b. Ohne Antwort auf F74 (Startleben) bleibt das Ziel voraussichtlich unerreichbar.
+
+## Nachtrag B2b1: Branns Ast „Standhaft“ abgeschwächt (2026-12-06)
+
+Erster Tuning-Schritt von **B2b**. Geändert: nur die Effektzahlen von Branns Ast „Standhaft“ in `packages/engine/data/leaders.json`, alle innerhalb ±50 % der Startwerte (B-3, Eintrag in `docs/ENTSCHEIDUNGEN.md`).
+
+| Stufe | Start (bis B2a5) | Jetzt (B2b1) | Änderung |
+| --- | --- | --- | --- |
+| 2 | +2 Angriff, +4 Leben | +1 Angriff, +2 Leben | −50 % / −50 % |
+| 3 | +3 Angriff, +6 Leben | +2 Angriff, +3 Leben | −33 % / −50 % |
+| 4 | +3 Angriff, +10 Leben | +2 Angriff, +5 Leben | −33 % / −50 % |
+
+Gemessen wurde jeweils mit `npm run series -- --games-per-setup 100` (24 × 100 = 2.400 Partien, Seeds 1–2.400, je etwa 42 Sekunden).
+
+### Vorschau mit dem normalen Bot
+
+| Kennzahl | Vorher (gleiche Seeds) | Nachher | Ziel B-3 |
+| --- | ---: | ---: | --- |
+| Hauptmann Brann | 45,6 % (43,7–47,6) | **26,6 %** (24,9–28,4) | ≤ 35 % |
+| Morgra | 21,7 % | 31,8 % (30,0–33,7) | ≤ 35 % |
+| Vex | 21,0 % | 24,3 % | ≤ 35 % |
+| Ilyra | 11,7 % | 17,2 % (15,8–18,8) | ≤ 35 % |
+| Siegart Leben / Macht | 86,6 / 13,4 % | 85,5 / 14,5 % | je ≥ 10 % |
+| Runden Schnitt | 8,7 | 8,9 | 15–20 |
+
+### Warum der Sprung so groß ist: die Astwahl des Bots
+
+Der Bot bewertet Äste mit einer festen Formel (B2a4: Angriff zählt doppelt, Leben einfach, Summe der Stufen 2–4 je Einheit). „Wucht“ kommt so auf 30 Punkte je Einheit, „Standhaft“ hatte 36. Mit jeder spürbaren Abschwächung fällt „Standhaft“ unter 30, und der Bot wählt stattdessen „Wucht“ (alle Einheiten in einer Zone) oder „Weite“ (mehrere Zonen). Deshalb ergaben alle geprüften Abschwächungen, die „Standhaft“ unter 30 Punkte bringen, in der Vorschau exakt dieselben Zahlen (26,6 %). Die Vorschau misst also eher „Brann ohne Standhaft“ als „Brann mit schwächerem Standhaft“.
+
+Damit das Tuning nicht nur an der Bot-Formel hängt, wurde zusätzlich mit **erzwungenem Ast** gemessen (nur für diese Versuche ein vorübergehender Eingriff in den Bot, danach zurückgesetzt):
+
+| Brann spielt immer … | Startwerte | Standhaft −50 % Leben (+2/+2, +3/+3, +3/+5) | −50 % Leben, Angriff 2 (+2/+2, +2/+3, +2/+5) | **B2b1** (+1/+2, +2/+3, +2/+5) |
+| --- | ---: | ---: | ---: | ---: |
+| „Standhaft“ | 45,6 % | 39,0 % | 37,1 % | **35,9 %** (34,0–37,9) |
+| „Wucht“ | 22,6 % | – | – | – |
+| „Weite“ | 35,9 % | – | – | – |
+
+Auch eine Abschwächung um nur −25 % Leben (+2/+3, +3/+4, +3/+7) ließ Brann mit erzwungenem „Standhaft“ bei 42,3 %. Erst die gewählte, fast größtmögliche Abschwächung bringt „Standhaft“ an die Grenze von 35 %. „Standhaft“ bleibt der stärkste Ast, „Wucht“ ist der schwächste.
+
+### Einordnung
+
+1. **Mit dem normalen Bot liegen jetzt alle vier Anführer im Ziel** (17–32 %). Morgra ist von 22 % auf 32 % gestiegen, weil Brann weniger gewinnt; Ilyra hat sich von 12 % auf 17 % erholt.
+2. **Ein Spieler, der „Standhaft“ oder „Weite“ gezielt spielt, gewinnt mit Brann noch etwa 36 %.** Leben-Stärkungen sind im Kampf offenbar mehr wert, als die Bot-Formel annimmt. Weitere Schritte am Ast „Standhaft“ sind kaum noch möglich (Stufe 2 steht bei beiden Zahlen an der −50-%-Grenze).
+3. **Nächster Schritt (B2b2):** Erzwungene Astwahl als Option der Simulationsreihe einbauen, damit jeder Ast eines Anführers getrennt gemessen werden kann; damit Brann über alle Äste prüfen („Weite“ 35,9 %) und wenn nötig an „Weite“ oder an Branns Grundwerten nachsteuern. Die Bot-Bewertung von Leben dabei überprüfen.
+

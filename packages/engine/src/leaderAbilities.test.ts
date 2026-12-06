@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { ActionTarget, ArenaRef, Planning } from "./actions";
-import { loadGameData } from "./data";
+import { type GameData, loadGameData } from "./data";
 import { fighterForUnit } from "./fronts";
 import { LEADER_CATEGORY_STEPS, resolveLeaderAbilities } from "./leaderAbilities";
 import { advance, submitPlanning } from "./round";
 import { createGame, defaultLeaders } from "./setup";
 import { type GameEvent, type GameState, getPlayer, PLAYER_INDICES, type PlayerIndex, type Unit, type UnitId, type UnitLocation } from "./state";
+import { withLeaderBranchAmounts } from "./testData";
 
 const data = loadGameData();
 const EMPTY: Planning = { play: [], buy: [], position: [] };
@@ -66,12 +67,12 @@ function brannBoard(state: GameState): Record<ArenaRef, UnitId> {
 }
 
 /** Wirkt Branns Sammelruf und gibt die Zuschläge auf Angriff und Leben je Zone zurück. */
-function gains(level: 1 | 2 | 3 | 4, branchId: string | null, target: ActionTarget): Record<ArenaRef, [number, number]> {
+function gains(level: 1 | 2 | 3 | 4, branchId: string | null, target: ActionTarget, gameData: GameData = data): Record<ArenaRef, [number, number]> {
   const state = emptyBoard();
   const ids = brannBoard(state);
   const before = Object.fromEntries(Object.entries(ids).map(([z, id]) => [z, stats(state, id)]));
   setBrann(state, level, branchId, target);
-  resolveLeaderAbilities(state, data);
+  resolveLeaderAbilities(state, gameData);
   const result = {} as Record<ArenaRef, [number, number]>;
   for (const [zone, id] of Object.entries(ids) as [ArenaRef, UnitId][]) {
     const s = stats(state, id);
@@ -120,10 +121,12 @@ describe("R-8.2: Anführer-Fähigkeiten nach Kategorien (E11c1)", () => {
     expect(gains(4, "might", zoneTarget("center"))).toEqual({ left: [0, 0], right: [0, 0], center: [6, 0] });
   });
 
-  it("R-16.2: Brann „Standhaft“ – Stufe 2/3/4: +2/+4, +3/+6, +3/+10 auf Angriff/Leben", () => {
-    expect(gains(2, "steadfast", zoneTarget("left"))).toEqual({ left: [2, 4], right: [0, 0], center: [0, 0] });
-    expect(gains(3, "steadfast", zoneTarget("left"))).toEqual({ left: [3, 6], right: [0, 0], center: [0, 0] });
-    expect(gains(4, "steadfast", zoneTarget("left"))).toEqual({ left: [3, 10], right: [0, 0], center: [0, 0] });
+  it("R-16.2: Brann „Standhaft“ – Stufe 2/3/4: +2/+4, +3/+6, +3/+10 auf Angriff/Leben (Testwerte)", () => {
+    // Testwerte (B2b1): die echten Zahlen prüft `balancingData.test.ts`.
+    const testData = withLeaderBranchAmounts(data, "brann", "steadfast", { "2": [2, 4], "3": [3, 6], "4": [3, 10] });
+    expect(gains(2, "steadfast", zoneTarget("left"), testData)).toEqual({ left: [2, 4], right: [0, 0], center: [0, 0] });
+    expect(gains(3, "steadfast", zoneTarget("left"), testData)).toEqual({ left: [3, 6], right: [0, 0], center: [0, 0] });
+    expect(gains(4, "steadfast", zoneTarget("left"), testData)).toEqual({ left: [3, 10], right: [0, 0], center: [0, 0] });
   });
 
   it("R-16.4: wirkt auch, wenn Brann selbst in der Reserve steht oder verwundet ist; verwundete Einheiten sind kein Ziel", () => {

@@ -7,14 +7,19 @@ import { resolveLeaderAbilities } from "./leaderAbilities";
 import { advance, submitPlanning } from "./round";
 import { createGame, defaultLeaders } from "./setup";
 import { type GameEvent, type GameState, getPlayer, PLAYER_INDICES, type PlayerIndex, type Unit, type UnitId, type UnitLocation } from "./state";
-import { withUnitStats } from "./testData";
+import { withLeaderBranchAmounts, withUnitStats } from "./testData";
 import { unitArenaHex } from "./targets";
 
-/** Feste Testwerte der benutzten Karten, unabhängig vom Balancing (P21). */
-const data = withUnitStats(loadGameData(), {
-  shieldwall_veteran: { attack: 1, hp: 6, armor: 1 },
-  recruit: { attack: 2, hp: 2, armor: 0 },
-});
+/** Feste Testwerte der benutzten Karten und von Branns „Standhaft“, unabhängig vom Balancing (P21, B2b1). */
+const data = withLeaderBranchAmounts(
+  withUnitStats(loadGameData(), {
+    shieldwall_veteran: { attack: 1, hp: 6, armor: 1 },
+    recruit: { attack: 2, hp: 2, armor: 0 },
+  }),
+  "brann",
+  "steadfast",
+  { "2": [2, 4] },
+);
 const config = data.config;
 const EMPTY: Planning = { play: [], buy: [], position: [] };
 // Standard-Anführer: 0 Brann, 1 Ilyra, 2 Vex, 3 Morgra. Ilyras rechte Frontarena = linke Zone von Spieler 2,
@@ -270,7 +275,7 @@ describe("E11c2: Ilyras Blitzschlag – Kategorie damage (R-8.2, R-14.2)", () =>
 
   it("R-8.2: Kategorie damage nach buff – Branns Standhaft-Leben schützt vor Ilyras Blitzschlag", () => {
     const state = emptyBoard();
-    // Ilyras linke Frontarena = rechte Zone von Brann (Spieler 0). Rekrut (Testwerte) 2 LP, +4 Leben durch Standhaft.
+    // Ilyras linke Frontarena = rechte Zone von Brann (Spieler 0). Rekrut (Testwerte) 2 LP, +4 Leben durch Standhaft (Testwert).
     const recruit = placeUnit(state, 0, front("right", 1, 1), "recruit");
     setLeader(state, 0, 2, "steadfast", { kind: "zone", arenas: ["right"] });
     setLeader(state, ILYRA, 1, null, hexes(hexOf(state, recruit, "left")));

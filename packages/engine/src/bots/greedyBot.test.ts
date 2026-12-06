@@ -6,6 +6,7 @@ import { advance, submitPlanning } from "../round";
 import { createGame, defaultLeaders } from "../setup";
 import { getPlayer, PLAYER_INDICES, type CardInstanceId, type GameState, type PlayerIndex, type Unit, type UnitId, type UnitLocation } from "../state";
 import { unitArenaHex } from "../targets";
+import { withLeaderBranchAmounts } from "../testData";
 import type { Bot } from "./bot";
 import { GreedyBot } from "./greedyBot";
 import { RandomBot } from "./randomBot";
@@ -339,17 +340,20 @@ describe("GreedyBot: Heuristik (E14b)", () => {
   });
 
   it("B2a4, R-7.7: Brann wählt „Standhaft“, wenn alle Einheiten in einer Zone stehen, „Weite“ bei drei besetzten Zonen", () => {
+    // Testwerte für „Standhaft“ (Stand vor B2b1), damit der Test nicht vom Balancing abhängt: Wert je Einheit 8/12/16
+    // gegen „Wucht“ 8/10/12 und „Weite“ 4/6/6 in bis zu 2/2/3 Zonen.
+    const testData = withLeaderBranchAmounts(data, "brann", "steadfast", { "2": [2, 4], "3": [3, 6], "4": [3, 10] });
     const concentrated = emptyBoard();
     getPlayer(concentrated, 0).leader.level = 2;
     for (const col of [1, 2, 3]) placeUnit(concentrated, 0, front("left", col, 2), "recruit");
-    expect(actionsOf(new GreedyBot(1).plan(concentrated, data, 0), "chooseBranch")).toEqual([{ type: "chooseBranch", branchId: "steadfast" }]);
+    expect(actionsOf(new GreedyBot(1).plan(concentrated, testData, 0), "chooseBranch")).toEqual([{ type: "chooseBranch", branchId: "steadfast" }]);
 
     const spread = emptyBoard();
     getPlayer(spread, 0).leader.level = 2;
     for (const zone of ["left", "right"] as const) for (const col of [1, 2]) placeUnit(spread, 0, front(zone, col, 2), "recruit");
     placeUnit(spread, 0, { zone: "center", position: 1 }, "recruit");
     placeUnit(spread, 0, { zone: "center", position: 2 }, "recruit");
-    expect(actionsOf(new GreedyBot(1).plan(spread, data, 0), "chooseBranch")).toEqual([{ type: "chooseBranch", branchId: "reach" }]);
+    expect(actionsOf(new GreedyBot(1).plan(spread, testData, 0), "chooseBranch")).toEqual([{ type: "chooseBranch", branchId: "reach" }]);
   });
 
   it("B2a4, R-7.7: Ilyra wählt „Kette“ gegen mehrere verstreute Gegner und „Wucht“ gegen einen zähen Gegner", () => {

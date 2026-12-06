@@ -31,9 +31,9 @@
         {
           "id": "steadfast", "name": "Standhaft",
           "levels": {
-            "2": { "effects": [{ "op": "buff", "stat": "attack", "amount": 2, "duration": "combat", "target": "zoneAllies" }, { "op": "buff", "stat": "hp", "amount": 4, "duration": "combat", "target": "zoneAllies" }] },
-            "3": { "effects": [{ "op": "buff", "stat": "attack", "amount": 3, "duration": "combat", "target": "zoneAllies" }, { "op": "buff", "stat": "hp", "amount": 6, "duration": "combat", "target": "zoneAllies" }] },
-            "4": { "effects": [{ "op": "buff", "stat": "attack", "amount": 3, "duration": "combat", "target": "zoneAllies" }, { "op": "buff", "stat": "hp", "amount": 10, "duration": "combat", "target": "zoneAllies" }] }
+            "2": { "effects": [{ "op": "buff", "stat": "attack", "amount": 1, "duration": "combat", "target": "zoneAllies" }, { "op": "buff", "stat": "hp", "amount": 2, "duration": "combat", "target": "zoneAllies" }] },
+            "3": { "effects": [{ "op": "buff", "stat": "attack", "amount": 2, "duration": "combat", "target": "zoneAllies" }, { "op": "buff", "stat": "hp", "amount": 3, "duration": "combat", "target": "zoneAllies" }] },
+            "4": { "effects": [{ "op": "buff", "stat": "attack", "amount": 2, "duration": "combat", "target": "zoneAllies" }, { "op": "buff", "stat": "hp", "amount": 5, "duration": "combat", "target": "zoneAllies" }] }
           }
         }
       ]
