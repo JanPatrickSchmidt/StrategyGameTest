@@ -46,6 +46,12 @@ export interface GreedyBotOptions {
   minLifeForBloodToll?: number;
   /** Ziel-Anteil Zauber im Deck: höchstens ein Zauber je so viele Karten; darunter gewinnt ein Zauber bei gleichen Kosten. */
   cardsPerSpell?: number;
+  /**
+   * B2b2: erzwungene Astwahl (R-7.7) für Messungen, Anführer-Id → Ast-Id (z. B. `{ brann: "reach" }`). Spielt der
+   * Bot einen dieser Anführer, wählt er diesen Ast statt des besten nach `branchScore`; nur wenn die Engine den
+   * Ast ablehnt, gilt die normale Reihenfolge. Andere Anführer wählen wie bisher.
+   */
+  forcedBranches?: Readonly<Record<string, string>>;
 }
 
 /** Bevorzugte Spalten einer Zeile: Mitte zuerst. */
@@ -62,12 +68,14 @@ export class GreedyBot implements Bot {
   private readonly minExtraBuyCost: number;
   private readonly minLifeForBloodToll: number;
   private readonly cardsPerSpell: number;
+  private readonly forcedBranches: Readonly<Record<string, string>>;
 
   constructor(seed: number, options: GreedyBotOptions = {}) {
     this.rng = createRngState(seed);
     this.minExtraBuyCost = options.minExtraBuyCost ?? 3;
     this.minLifeForBloodToll = options.minLifeForBloodToll ?? 15;
     this.cardsPerSpell = options.cardsPerSpell ?? 8;
+    this.forcedBranches = { ...(options.forcedBranches ?? {}) };
   }
 
   plan(state: GameState, data: GameData, player: PlayerIndex): Planning {
@@ -100,7 +108,8 @@ export class GreedyBot implements Bot {
   /**
    * B2a4: Astwahl (R-7.7) nach dem Ausspielen der Einheiten, damit das neue Brett zählt. Jeder Ast wird mit
    * `branchScore` bewertet (Stufen ab der aktuellen bis 4 zusammen, weil die Wahl bleibt); der beste wird
-   * gewählt. Gleichstand entscheidet der Bot-Seed (vorher mischen, dann stabil sortieren).
+   * gewählt. Gleichstand entscheidet der Bot-Seed (vorher mischen, dann stabil sortieren). Ein erzwungener Ast
+   * (`forcedBranches`, B2b2) kommt nach vorn; gemischt wird trotzdem, damit der Bot-Seed gleich weiterläuft.
    */
   private chooseBranch(draft: PlanningDraft, data: GameData): void {
     const p = getPlayer(draft.state, draft.player);
@@ -110,6 +119,8 @@ export class GreedyBot implements Bot {
     const scored = shuffleInPlace(this.rng, [...leader.active.branches])
       .map((b) => ({ id: b.id, score: branchScore(draft, data, leader, b.id) }))
       .sort((a, b) => b.score - a.score);
+    const forced = Object.hasOwn(this.forcedBranches, leader.id) ? this.forcedBranches[leader.id] : undefined;
+    if (forced !== undefined) scored.sort((a, b) => Number(b.id === forced) - Number(a.id === forced));
     scored.some((b) => draft.attempt({ type: "chooseBranch", branchId: b.id }) === null);
   }
 

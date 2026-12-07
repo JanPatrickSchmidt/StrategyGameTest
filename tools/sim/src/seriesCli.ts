@@ -6,7 +6,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { loadGameData } from "@game/engine";
-import { toCsv } from "./sim";
+import { toCsv, validateForcedBranches } from "./sim";
 import { analyzeSeries, cardsCsv, leadersCsv, neighborsCsv, parseSeriesArgs, roundsCsv, runSeries, seatsCsv, setupCount, setupsCsv, summarizeSeries, victoriesCsv } from "./series";
 
 function main(argv: readonly string[]): number {
@@ -15,10 +15,16 @@ function main(argv: readonly string[]): number {
     options = parseSeriesArgs(argv);
   } catch (error) {
     process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
-    process.stderr.write("Aufruf: npm run series -- [--games-per-setup 2000] [--seed 1] [--bots greedy|greedy,random,random,random] [--out ordner]\n");
+    process.stderr.write("Aufruf: npm run series -- [--games-per-setup 2000] [--seed 1] [--bots greedy|greedy,random,random,random] [--branch brann:reach[,ilyra:chain]] [--out ordner]\n");
     return 2;
   }
   const data = loadGameData();
+  try {
+    validateForcedBranches(data, options.forcedBranches ?? {});
+  } catch (error) {
+    process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
+    return 2;
+  }
   const total = setupCount(data) * options.gamesPerSetup;
   process.stderr.write(`Simulationsreihe: ${setupCount(data)} Sitzordnungen × ${options.gamesPerSetup} = ${total} Partien …\n`);
   const started = performance.now();
@@ -32,7 +38,8 @@ function main(argv: readonly string[]): number {
   });
   const seconds = (performance.now() - started) / 1000;
   const report = analyzeSeries(data, result);
-  const dir = resolve(options.out ?? `sim-output/reihe-${options.seed}-${options.gamesPerSetup}`);
+  const branchTag = Object.entries(options.forcedBranches ?? {}).map(([l, b]) => `-${l}-${b}`).join("");
+  const dir = resolve(options.out ?? `sim-output/reihe-${options.seed}-${options.gamesPerSetup}${branchTag}`);
   mkdirSync(dir, { recursive: true });
   writeFileSync(resolve(dir, "partien.csv"), toCsv(result));
   writeFileSync(resolve(dir, "anfuehrer.csv"), leadersCsv(report));

@@ -13,6 +13,7 @@ Aufgabe **B1b** (M4 Balancing). Grundlage: Werkzeug aus B1a (`npm run series`, `
 7. **Vorschlag für B2:** zuerst den GreedyBot verbessern (Kauf bei Gleichstand, Anführer bewegen, Schattenschritt), dann neu messen und erst danach Werte tunen. Sonst würden wir Werte an Schwächen des Bots anpassen.
 8. **Nachtrag 2026-12-05 (B2a5, Abschnitt am Ende):** Mit dem verbesserten Bot (24 × 500 Partien) gewinnt jetzt **Brann 45,8 %** (verfehlt), Morgra 21,8 %, Vex 20,3 %, Ilyra 12,1 %. Partien dauern 8,7 Runden. Morgras Ausreißer kam also vor allem vom Bot; Brann mit dem Ast „Standhaft“ ist der neue Ansatzpunkt für B2b.
 9. **Nachtrag 2026-12-06 (B2b1, Abschnitt am Ende):** Branns Ast „Standhaft“ abgeschwächt (Stufe 2/3/4 jetzt +1/+2, +2/+3, +2/+5 auf Angriff/Leben, vorher +2/+4, +3/+6, +3/+10). Vorschau 24 × 100: **Brann 45,6 → 26,6 %**, Morgra 21,7 → 31,8 %, Vex 21,0 → 24,3 %, Ilyra 11,7 → 17,2 %; alle Anführer im Ziel. Aber: Der Bot wählt „Standhaft“ jetzt nicht mehr. Wird der Ast erzwungen, gewinnt Brann damit noch 35,9 %, mit „Weite“ (unverändert) ebenfalls 35,9 %. Brann bleibt damit der Anführer, den ein guter Spieler am ehesten ausreizen kann (B2b2).
+10. **Nachtrag 2026-12-07 (B2b2a, Abschnitt am Ende):** Jeder Ast wurde mit der neuen Option `--branch` einzeln erzwungen (je 24 × 100). Zwei Äste liegen über 35 %: **Brann „Standhaft“ 36,1 %** und **„Weite“ 35,6 %**; knapp darunter **Ilyra „Sturm“ 33,7 %**, obwohl Ilyra mit dem normalen Bot nur 17 % gewinnt. Der Bot wählt oft den schwächeren Ast: Brann zu 78 % „Wucht“ (erzwungen 21,9 %), Ilyra nie „Sturm“. Morgra wählt immer „Schar“; ihre anderen Äste sind schwächer (26,7 / 20,7 %). Spielt Vex „Beute“, steigt Morgra auf 39,7 %. Nachsteuern folgt in B2b2b.
 
 ## Messaufbau
 
@@ -286,3 +287,51 @@ Auch eine Abschwächung um nur −25 % Leben (+2/+3, +3/+4, +3/+7) ließ Brann m
 2. **Ein Spieler, der „Standhaft“ oder „Weite“ gezielt spielt, gewinnt mit Brann noch etwa 36 %.** Leben-Stärkungen sind im Kampf offenbar mehr wert, als die Bot-Formel annimmt. Weitere Schritte am Ast „Standhaft“ sind kaum noch möglich (Stufe 2 steht bei beiden Zahlen an der −50-%-Grenze).
 3. **Nächster Schritt (B2b2):** Erzwungene Astwahl als Option der Simulationsreihe einbauen, damit jeder Ast eines Anführers getrennt gemessen werden kann; damit Brann über alle Äste prüfen („Weite“ 35,9 %) und wenn nötig an „Weite“ oder an Branns Grundwerten nachsteuern. Die Bot-Bewertung von Leben dabei überprüfen.
 
+## Nachtrag B2b2a: Jeder Ast einzeln erzwungen (2026-12-07)
+
+**Neue Option:** `npm run series -- --games-per-setup 100 --branch brann:reach` lässt alle GreedyBots, die Brann spielen, immer den Ast „Weite“ wählen (mehrere Anführer: `--branch brann:reach,ilyra:storm`). Alle anderen Anführer wählen wie bisher. Die Engine bleibt unverändert; die Vorgabe ist eine Option des Bots (`forcedBranches`).
+
+**Messung:** je Ast 24 × 100 Partien (Seeds 1–2.400, dieselben Seeds wie die Vorschau in P23), GreedyBots, Werte seit B2b1/P23. In jeder gemessenen Partie erreichten alle Anführer Stufe 2, also gilt die Vorgabe in allen 2.400 Partien. Die Siegquoten-CSVs je Ast liegen in `docs/sim/aeste-2026-12-07/`.
+
+### Siegquote des Anführers mit erzwungenem Ast
+
+| Anführer | Ast | wählt der Bot von sich aus | Siegquote erzwungen | 95-%-Bereich | Bewertung (≤ 35 %) |
+| --- | --- | ---: | ---: | ---: | --- |
+| Brann | „Weite“ | 22 % | **35,6 %** | 33,7–37,5 % | unsicher |
+| Brann | „Wucht“ | 78 % | 21,9 % | 20,3–23,6 % | im Ziel |
+| Brann | „Standhaft“ | 0 % | **36,1 %** | 34,2–38,0 % | unsicher |
+| Ilyra | „Kette“ | 36 % | 17,9 % | 16,4–19,4 % | im Ziel |
+| Ilyra | „Sturm“ | 0 % | **33,7 %** | 31,8–35,6 % | unsicher |
+| Ilyra | „Wucht“ | 64 % | 16,6 % | 15,2–18,2 % | im Ziel |
+| Vex | „Doppelt“ | 98 % | 23,2 % | 21,5–24,9 % | im Ziel |
+| Vex | „Hinterhalt“ | 2 % | 19,9 % | 18,4–21,6 % | im Ziel |
+| Vex | „Beute“ | 0 % | 15,9 % | 14,5–17,4 % | im Ziel |
+| Morgra | „Schar“ | 100 % | 34,1 % | 32,3–36,0 % | unsicher |
+| Morgra | „Ahnen“ | 0 % | 26,7 % | 25,0–28,5 % | im Ziel |
+| Morgra | „Seelenband“ | 0 % | 20,7 % | 19,1–22,3 % | im Ziel |
+| *alle normal* | – | – | Brann 25,7 / Ilyra 17,0 / Vex 23,1 / Morgra 34,1 % | – | – |
+
+„Wählt der Bot von sich aus“: Anteil der 2.400 Partien derselben Seeds, in denen der normale GreedyBot am Ende diesen Ast hatte (einmalige Auszählung, nicht Teil der CSVs).
+
+### Wirkung auf die anderen Anführer
+
+| Erzwungen | Brann | Ilyra | Vex | Morgra |
+| --- | ---: | ---: | ---: | ---: |
+| Brann „Weite“ | 35,6 % | 14,7 % | 20,1 % | 29,5 % |
+| Brann „Wucht“ | 21,9 % | 17,8 % | 24,7 % | **35,6 %** |
+| Brann „Standhaft“ | 36,1 % | 14,8 % | 22,5 % | 26,5 % |
+| Ilyra „Sturm“ | 18,8 % | 33,7 % | 21,9 % | 25,7 % |
+| Vex „Hinterhalt“ | 24,3 % | 18,3 % | 19,9 % | **37,6 %** |
+| Vex „Beute“ | 24,5 % | 19,9 % | 15,9 % | **39,7 %** |
+| Morgra „Ahnen“ | 31,7 % | 17,1 % | 24,4 % | 26,7 % |
+| Morgra „Seelenband“ | 32,6 % | 19,2 % | 27,5 % | 20,7 % |
+
+Siegarten in allen Messungen: Leben 85–87 %, Macht 12,5–15,2 % (Ziel je ≥ 10 %); Runden im Schnitt 8,8–9,1 (Ziel 15–20, unverändert verfehlt).
+
+### Einordnung
+
+1. **Brann ist mit zwei von drei Ästen an der Grenze.** „Standhaft“ (36,1 %) und „Weite“ (35,6 %) liegen knapp über 35 %, der 95-%-Bereich reicht auf beide Seiten. „Standhaft“ ist bei Stufe 2 schon an der −50-%-Grenze (B2b1); Spielraum gibt es noch bei „Weite“ und bei Branns Grundwerten. Das ist B2b2b.
+2. **Der Bot wählt bei Brann und Ilyra meist den schwächsten Ast.** Brann nimmt zu 78 % „Wucht“ (21,9 %), Ilyra zu 64 % „Wucht“ (16,6 %) und nie „Sturm“ (33,7 %). Die Formel aus B2a4 (Angriff doppelt, Leben einfach, Summe über die Einheiten einer Zone) bevorzugt also Äste, die im Kampf wenig bringen. Die normale Messung unterschätzt deshalb Brann und vor allem Ilyra. Ilyras niedrige Quote (17 %) ist zu einem großen Teil ein Bot-Effekt und kein Grund, Ilyra stärker zu machen.
+3. **Morgras 34 % hängen an „Schar“.** Der Bot wählt immer „Schar“; „Ahnen“ und „Seelenband“ sind deutlich schwächer. Morgra steigt über 35 %, sobald ein Nachbar schwächer spielt (Brann „Wucht“, Vex „Hinterhalt“/„Beute“). Für B2b3 ist „Schar“ der Ansatzpunkt, nicht Morgras Grundwerte.
+4. **Vex' Äste liegen alle im Ziel**, „Doppelt“ ist der beste und wird fast immer gewählt; „Beute“ ist mit 15,9 % der schwächste Ast im Spiel.
+5. **Vorschlag für B2b2b:** zuerst die Astbewertung des Bots an die Messung anpassen (technisch, ohne Regeländerung), damit die normale Messung zeigt, was ein guter Spieler erreicht; danach Brann („Weite“ oder Grundwerte) nachsteuern und mit erzwungenen Ästen gegenprüfen. Ilyra und Morgra folgen in B2b3.

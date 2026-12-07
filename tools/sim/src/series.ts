@@ -5,7 +5,7 @@
  * Rein und deterministisch; Ein-/Ausgabe nur in `seriesCli.ts`.
  */
 import type { GameData } from "@game/engine";
-import { type BotKind, leaderPermutations, runSimulation, type SimResult, type SimRow } from "./sim";
+import { type BotKind, leaderPermutations, parseForcedBranches, runSimulation, type SimResult, type SimRow } from "./sim";
 
 /** Ziele aus `docs/spec/balancing.md` B-3 (Partie-Simulationen). */
 export const SERIES_TARGETS = {
@@ -24,6 +24,8 @@ export interface SeriesOptions {
   /** Seed der ersten Partie; Partie g hat den Seed `seed + g`. */
   seed: number;
   bots: BotKind[];
+  /** B2b2: erzwungene Astwahl der GreedyBots, Anführer-Id → Ast-Id; fehlt = normale Astwahl. */
+  forcedBranches?: Readonly<Record<string, string>>;
 }
 
 export const DEFAULT_SERIES_OPTIONS: SeriesOptions = { gamesPerSetup: 2000, seed: 1, bots: ["greedy"] };
@@ -39,7 +41,7 @@ export function runSeries(data: GameData, options: SeriesOptions, onGame?: (done
     throw new RangeError(`--games-per-setup muss eine positive ganze Zahl sein, erhalten: ${options.gamesPerSetup}`);
   }
   const games = setupCount(data) * options.gamesPerSetup;
-  return runSimulation(data, { games, seed: options.seed, bots: options.bots, rotateBots: true, leaders: { kind: "permutations" } }, onGame);
+  return runSimulation(data, { games, seed: options.seed, bots: options.bots, rotateBots: true, leaders: { kind: "permutations" }, forcedBranches: options.forcedBranches ?? {} }, onGame);
 }
 
 /** Siegart nach B-3: Leben (letzter Spieler oder alle gleichzeitig ausgeschieden), Macht, Rundenlimit. */
@@ -417,6 +419,8 @@ export function summarizeSeries(report: SeriesReport, options: SeriesOptions, to
   out.push(
     `Simulationsreihe: ${report.games} Partien (${report.setups.length} Sitzordnungen × ${options.gamesPerSetup}), Bots ${options.bots.join(",")}, Seeds ${options.seed}–${options.seed + report.games + report.failures - 1}, ${report.failures} mit Fehler.`,
   );
+  const forced = Object.entries(options.forcedBranches ?? {});
+  if (forced.length > 0) out.push(`Erzwungene Äste (GreedyBots): ${forced.map(([l, b]) => `${l}:${b}`).join(", ")}.`);
   out.push("Geteilte Siege zählen anteilig. 95-%-Bereich nach Wilson; „unsicher“ = der Bereich reicht über die Zielgrenze.");
   out.push("");
   out.push(`| Anführer | Siegquote | 95-%-Bereich | Ø Platz | ausgeschieden | Siege Leben/Macht/Limit | Bewertung (≤ ${pct(t.leaderMaxWinRate)} %) |`);
@@ -462,7 +466,7 @@ export interface SeriesCliOptions extends SeriesOptions {
   out: string | null;
 }
 
-/** Befehlszeile: `--games-per-setup N --seed S --bots greedy[,…] --out ORDNER`. */
+/** Befehlszeile: `--games-per-setup N --seed S --bots greedy[,…] --branch anfuehrer:ast[,…] --out ORDNER`. */
 export function parseSeriesArgs(args: readonly string[]): SeriesCliOptions {
   const options: SeriesCliOptions = { ...DEFAULT_SERIES_OPTIONS, bots: [...DEFAULT_SERIES_OPTIONS.bots], out: null };
   const value = (i: number, flag: string): string => {
@@ -495,6 +499,10 @@ export function parseSeriesArgs(args: readonly string[]): SeriesCliOptions {
         i++;
         break;
       }
+      case "--branch":
+        options.forcedBranches = parseForcedBranches(value(i, flag), { ...(options.forcedBranches ?? {}) });
+        i++;
+        break;
       case "--out":
         options.out = value(i, flag);
         i++;

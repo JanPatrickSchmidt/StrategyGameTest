@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { loadGameData } from "@game/engine";
-import { leaderPermutations, leadersForGame, parseArgs, type SimResult, type SimRow } from "./sim";
+import { loadGameData, playBotGame } from "@game/engine";
+import { botSeed, createBot, leaderPermutations, leadersForGame, parseArgs, parseForcedBranches, type SimResult, type SimRow } from "./sim";
 import {
   analyzeSeries,
   cardsCsv,
@@ -223,6 +223,44 @@ describe("Simulationsreihe (B1a)", () => {
     expect(() => parseSeriesArgs(["--games-per-setup", "0"])).toThrow();
     expect(() => parseSeriesArgs(["--bots", "clever"])).toThrow();
     expect(() => parseSeriesArgs(["--games"])).toThrow();
+  });
+
+  it("B2b2: Befehlszeile `--branch` – mehrere Anführer, wiederholbar, falsche Angaben werden abgelehnt", () => {
+    expect(parseSeriesArgs(["--branch", "brann:reach"]).forcedBranches).toEqual({ brann: "reach" });
+    expect(parseSeriesArgs(["--branch", "brann:reach,ilyra:chain", "--branch", "vex:loot"]).forcedBranches).toEqual({ brann: "reach", ilyra: "chain", vex: "loot" });
+    expect(parseSeriesArgs([]).forcedBranches).toBeUndefined();
+    expect(() => parseSeriesArgs(["--branch", "brann"])).toThrow(/anfuehrer:ast/);
+    expect(() => parseSeriesArgs(["--branch", "brann:reach,brann:might"])).toThrow(/zwei Äste/);
+    expect(parseForcedBranches("brann:reach,brann:reach")).toEqual({ brann: "reach" });
+    expect(() => runSeries(data, { gamesPerSetup: 1, seed: 1, bots: ["greedy"], forcedBranches: { brann: "wings" } })).toThrow(/keinen Ast wings/);
+    expect(() => runSeries(data, { gamesPerSetup: 1, seed: 1, bots: ["greedy"], forcedBranches: { arthur: "reach" } })).toThrow(/unbekannter Anführer/);
+    const options = { gamesPerSetup: 1, seed: 1, bots: ["greedy" as const], forcedBranches: { brann: "might" } };
+    expect(summarizeSeries(analyzeSeries(data, result([])), options)).toContain("Erzwungene Äste (GreedyBots): brann:might.");
+  });
+
+  it("B2b2, R-7.7: erzwungene Astwahl – gleicher Seed + erzwungener Ast reproduzierbar, der Anführer spielt in jeder Partie den erzwungenen Ast", () => {
+    // „Wucht“ wählt der Bot von sich aus selten (Bericht, Nachtrag B2b1); erzwungen muss Brann ihn in jeder Partie haben.
+    const forcedBranches = { brann: "might", morgra: "soulbond" };
+    let chosen = 0;
+    for (let game = 0; game < 8; game++) {
+      const seed = 100 + game;
+      const leaders = leadersForGame(data, { kind: "permutations" }, game, seed);
+      const state = playBotGame(data, { seed, leaders, bots: leaders.map((_, p) => createBot("greedy", botSeed(seed, p), forcedBranches)) });
+      state.players.forEach((p, seat) => {
+        const forced = forcedBranches[leaders[seat] as keyof typeof forcedBranches];
+        if (forced === undefined || p.leader.branchId === null) return;
+        chosen++;
+        expect(p.leader.branchId).toBe(forced);
+      });
+    }
+    expect(chosen).toBeGreaterThanOrEqual(8);
+
+    const forced = { gamesPerSetup: 1, seed: 11, bots: ["greedy" as const], forcedBranches: { brann: "might" } };
+    const first = runSeries(data, forced);
+    expect(first.failures).toEqual([]);
+    expect(runSeries(data, forced)).toEqual(first);
+    // Die Vorgabe wirkt: ohne sie verläuft die Reihe anders.
+    expect(runSeries(data, { ...forced, forcedBranches: {} }).rows).not.toEqual(first.rows);
   });
 
   it("B-3: Wilson-Bereich enthält die Quote und wird mit mehr Partien enger", () => {

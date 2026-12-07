@@ -52,6 +52,11 @@ export interface SimOptions {
   /** Bots je Partie um einen Platz weiterschieben, damit kein Bot dauerhaft auf demselben Platz sitzt. */
   rotateBots: boolean;
   leaders: LeaderMode;
+  /**
+   * B2b2: erzwungene Astwahl für GreedyBots, Anführer-Id → Ast-Id (z. B. `{ brann: "reach" }`); fehlt oder leer =
+   * normale Astwahl. RandomBots wählen weiter zufällig.
+   */
+  forcedBranches?: Readonly<Record<string, string>>;
 }
 
 export const DEFAULT_SIM_OPTIONS: SimOptions = {
@@ -120,8 +125,30 @@ export function botSeed(gameSeed: number, player: number): number {
   return (z ^ (z >>> 15)) >>> 0;
 }
 
-export function createBot(kind: BotKind, seed: number): Bot {
-  return kind === "greedy" ? new GreedyBot(seed) : new RandomBot(seed);
+export function createBot(kind: BotKind, seed: number, forcedBranches: Readonly<Record<string, string>> = {}): Bot {
+  return kind === "greedy" ? new GreedyBot(seed, { forcedBranches }) : new RandomBot(seed);
+}
+
+/** B2b2: prüft erzwungene Äste gegen die Daten (Anführer und Ast müssen existieren). */
+export function validateForcedBranches(data: GameData, forced: Readonly<Record<string, string>>): void {
+  for (const [leaderId, branchId] of Object.entries(forced)) {
+    const leader = data.leaders.get(leaderId);
+    if (!leader) throw new Error(`--branch: unbekannter Anführer ${leaderId} (erlaubt: ${[...data.leaders.keys()].join(", ")})`);
+    const ids = leader.active.branches.map((b) => b.id);
+    if (!ids.includes(branchId)) throw new Error(`--branch: ${leaderId} hat keinen Ast ${branchId} (erlaubt: ${ids.join(", ")})`);
+  }
+}
+
+/** B2b2: `brann:reach,ilyra:chain` → `{ brann: "reach", ilyra: "chain" }`; je Anführer höchstens ein Ast. */
+export function parseForcedBranches(text: string, into: Record<string, string> = {}): Record<string, string> {
+  for (const part of text.split(",").map((s) => s.trim()).filter((s) => s.length > 0)) {
+    const m = /^([a-z0-9_-]+):([a-z0-9_-]+)$/i.exec(part);
+    if (!m) throw new Error(`--branch erwartet anfuehrer:ast (z. B. brann:reach), erhalten: ${part}`);
+    const [, leaderId, branchId] = m as unknown as [string, string, string];
+    if (Object.hasOwn(into, leaderId) && into[leaderId] !== branchId) throw new Error(`--branch: für ${leaderId} sind zwei Äste angegeben`);
+    into[leaderId] = branchId;
+  }
+  return into;
 }
 
 /** Bot-Art je Platz für Partie `game`. */
@@ -188,12 +215,14 @@ export function runSimulation(data: GameData, options: SimOptions, onGame?: (don
   const rows: SimRow[] = [];
   const games: SimGame[] = [];
   const failures: SimFailure[] = [];
+  const forced = options.forcedBranches ?? {};
+  validateForcedBranches(data, forced);
   for (let game = 0; game < options.games; game++) {
     const seed = (options.seed + game) >>> 0;
     const kinds = botsForGame(options, data.config.players, game);
     try {
       const leaders = leadersForGame(data, options.leaders, game, seed);
-      const bots = kinds.map((kind, p) => createBot(kind, botSeed(seed, p)));
+      const bots = kinds.map((kind, p) => createBot(kind, botSeed(seed, p), forced));
       const state = playBotGame(data, { seed, bots, leaders });
       rows.push(...rowsOfGame(state, data, game, leaders, kinds, buyColumns));
       games.push({

@@ -368,6 +368,30 @@ describe("GreedyBot: Heuristik (E14b)", () => {
     expect(actionsOf(new GreedyBot(1).plan(tank, data, 1), "chooseBranch")).toEqual([{ type: "chooseBranch", branchId: "might" }]);
   });
 
+  it("B2b2, R-7.7: erzwungener Ast – GreedyBot wählt den erzwungenen Ast seines Anführers, andere Anführer wählen wie bisher", () => {
+    const testData = withLeaderBranchAmounts(data, "brann", "steadfast", { "2": [2, 4], "3": [3, 6], "4": [3, 10] });
+    const concentrated = emptyBoard();
+    getPlayer(concentrated, 0).leader.level = 2;
+    for (const col of [1, 2, 3]) placeUnit(concentrated, 0, front("left", col, 2), "recruit");
+    // Ohne Vorgabe „Standhaft“ (siehe B2a4), mit Vorgabe jeder der drei Äste.
+    for (const branchId of ["reach", "might", "steadfast"]) {
+      for (const seed of [1, 2, 3]) {
+        const bot = new GreedyBot(seed, { forcedBranches: { brann: branchId } });
+        expect(actionsOf(bot.plan(concentrated, testData, 0), "chooseBranch")).toEqual([{ type: "chooseBranch", branchId }]);
+      }
+    }
+    // Eine Vorgabe für Brann ändert Ilyras Wahl nicht (beide haben einen Ast „might“).
+    const spread = emptyBoard();
+    getPlayer(spread, 1).leader.level = 2;
+    for (const col of [0, 2, 4]) placeUnit(spread, 2, front("left", col, 2), "recruit");
+    const forcedBrann = new GreedyBot(1, { forcedBranches: { brann: "might" } });
+    expect(actionsOf(forcedBrann.plan(spread, data, 1), "chooseBranch")).toEqual([{ type: "chooseBranch", branchId: "chain" }]);
+    // Gleicher Seed + gleiche Vorgabe = gleiche Planung.
+    const a = new GreedyBot(7, { forcedBranches: { brann: "reach" } }).plan(concentrated, testData, 0);
+    const b = new GreedyBot(7, { forcedBranches: { brann: "reach" } }).plan(concentrated, testData, 0);
+    expect(a).toEqual(b);
+  });
+
   it("B2a4, R-7.7, R-16.6: Vex wählt „Doppelt“ mit drei bewegbaren Einheiten und „Hinterhalt“ mit einer", () => {
     const many = emptyBoard();
     getPlayer(many, 2).leader.level = 2;
