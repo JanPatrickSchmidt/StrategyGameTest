@@ -6,6 +6,7 @@ import {
   cardsCsv,
   leadersCsv,
   neighborsCsv,
+  branchesCsv,
   parseSeriesArgs,
   roundsCsv,
   runSeries,
@@ -24,13 +25,14 @@ const leaderIds = [...data.leaders.keys()];
 const buyColumns = ["silver", "recruit"];
 
 /** Künstliche Partie: `winners` = Sitze auf Platz 1, `leaders` je Sitz, `buys` je Sitz. */
-function game(index: number, opts: { leaders?: string[]; winners: number[]; victory?: string; rounds?: number; buys?: Record<string, number>[] }): SimRow[] {
+function game(index: number, opts: { leaders?: string[]; branches?: string[]; winners: number[]; victory?: string; rounds?: number; buys?: Record<string, number>[] }): SimRow[] {
   const leaders = opts.leaders ?? leaderIds.slice(0, players);
   return leaders.map((leader, player) => ({
     game: index,
     seed: index + 1,
     player,
     leader,
+    branch: opts.branches?.[player] ?? "",
     bot: "greedy",
     placement: opts.winners.includes(player) ? 1 : 2 + player,
     winner: opts.winners.includes(player),
@@ -195,6 +197,33 @@ describe("Simulationsreihe (B1a)", () => {
     const lines = neighborsCsv(report).trim().split("\n");
     expect(lines[0]).toBe("leader,left_neighbor,right_neighbor,seats,wins,win_rate_pct");
     expect(lines).toContain(`${b},${a},${c},2,1.50,75.0`);
+  });
+
+  it("B2b2b1, R-7.7: gewählte Äste – Anteil und Siegquote je Ast, „kein Ast“ nur wenn vorgekommen, CSV", () => {
+    const [a, b, c, d] = leaderIds as [string, string, string, string];
+    const la = data.leaders.get(a);
+    const [x, y] = (la?.active.branches.map((br) => br.id) ?? []) as [string, string];
+    const report = analyzeSeries(
+      data,
+      result([
+        game(0, { leaders: [a, b, c, d], branches: [x], winners: [0] }),
+        game(1, { leaders: [a, b, c, d], branches: [x], winners: [1] }),
+        game(2, { leaders: [a, b, c, d], branches: [y], winners: [0, 2] }),
+        game(3, { leaders: [a, b, c, d], branches: [""], winners: [3] }),
+      ]),
+    );
+    const ofA = report.branches.filter((br) => br.leader === a);
+    expect(ofA.map((br) => br.branch)).toEqual([...(la?.active.branches.map((br) => br.id) ?? []), ""]);
+    expect(ofA.find((br) => br.branch === x)).toMatchObject({ seats: 2, share: 0.5, wins: 1, winRate: 0.5 });
+    expect(ofA.find((br) => br.branch === y)?.wins).toBeCloseTo(0.5);
+    expect(ofA.find((br) => br.branch === "")).toMatchObject({ seats: 1, name: "kein Ast", wins: 0 });
+    // b hatte nie einen Ast → nur „kein Ast“ mit allen Plätzen, die Äste mit 0.
+    expect(report.branches.find((br) => br.leader === b && br.branch === "")).toMatchObject({ seats: 4, share: 1 });
+    expect(report.branches.filter((br) => br.leader === a).reduce((s, br) => s + br.wins, 0)).toBeCloseTo(report.leaders.find((l) => l.id === a)?.wins ?? -1);
+    const lines = branchesCsv(report).trim().split("\n");
+    expect(lines[0]).toBe("leader,branch,name,seats,share_pct,wins,win_rate_pct");
+    expect(lines).toContain(`${a},${x},${la?.active.branches[0]?.name},2,50.0,1.00,50.0`);
+    expect(summarizeSeries(report, { gamesPerSetup: 1, seed: 1, bots: ["greedy"] })).toContain("Gewählte Äste");
   });
 
   it("B1b: Nachbarn über alle 24 Sitzordnungen – jede Kombination gleich oft, Siege passen zur Anführer-Quote", () => {

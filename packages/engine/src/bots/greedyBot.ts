@@ -338,13 +338,22 @@ const BRANCH_GOLD_VALUE = 2;
  * bringt vor allem XP; in der Vorschau spielte Morgra mit 8 schlechter (17,9 % statt 21,7 %), daher 4.
  */
 const BRANCH_RESONANCE_VALUE = 4;
+/**
+ * B2b2b1: Anteil, mit dem ein Gegner bei der Auflösung noch auf seinem Feld aus der Planung steht; der Rest
+ * verteilt sich auf die Nachbarfelder. Kalibriert an der Ast-Messung B2b2a (Ilyra „Sturm“ 33,7 %).
+ */
+const BRANCH_ENEMY_STAYS = 0.3;
+/** B2b2b1: typische Gegner-Leben, wenn kein Gegner kämpft (Mittel der Einheitenkarten ≈ 3,8). */
+const BRANCH_DEFAULT_ENEMY_HP = 4;
 
 /**
  * B2a4: Wert eines Asts für die aktuelle Lage in Stärkepunkten, summiert über die Stufen von der aktuellen
  * (mindestens 2) bis 4. Je Kategorie:
- * - `buff` (Brann): Stärkung je Einheit × kämpfende eigene Einheiten in den besten `zones` Zonen.
- * - `damage` (Ilyra): Schaden je getroffenem Gegner, gedeckelt durch dessen Leben, plus Verwunden; bei
- *   `hexEnemies` die besten `hexes` Felder, bei `hexAndNeighborEnemies` das beste Feld samt Nachbarn.
+ * - `buff` (Brann): Summe der Gewinne je kämpfender eigener Einheit (`zoneBuffGain`, B2b2b1) in den besten
+ *   `zones` Zonen.
+ * - `damage` (Ilyra): Schaden je getroffenem Gegner, gedeckelt durch dessen Leben, plus Verwunden, gewichtet mit
+ *   der Wahrscheinlichkeit, dass der Gegner dort steht (B2b2b1); bei `hexEnemies` die besten `hexes` Felder, bei
+ *   `hexAndNeighborEnemies` das beste Feld samt Nachbarn.
  * - `summon` (Morgra): Anzahl × Stärke des Geists; zählt er für die Resonanz und erreicht damit eine Stufe, mehr.
  * - `move` (Vex): bewegbare Einheiten (wie der Schattenschritt sie wählt) × (Bewegung + Stärkungen), Gold bei
  *   Frontsieg, wenn überhaupt eine Einheit gesetzt wird.
@@ -363,11 +372,12 @@ function branchLevelScore(draft: PlanningDraft, data: GameData, category: Leader
   const effects = params.effects;
   switch (category) {
     case "buff": {
-      const perUnit = effects.reduce((sum, e) => sum + buffValue(e), 0);
-      const counts = ARENA_REFS.map((a) => currentOwnUnits(draft).filter((u) => u.location.zone === a && fights(draft.state, u)).length).sort(
-        (a, b) => b - a,
-      );
-      return counts.slice(0, params.limits.zones ?? 1).reduce((s, n) => s + n, 0) * perUnit;
+      const zoneValues = ARENA_REFS.map((a) =>
+        currentOwnUnits(draft)
+          .filter((u) => u.location.zone === a && fights(draft.state, u))
+          .reduce((s, u) => s + zoneBuffGain(draft, data, u, effects), 0),
+      ).sort((a, b) => b - a);
+      return zoneValues.slice(0, params.limits.zones ?? 1).reduce((s, v) => s + v, 0);
     }
     case "damage":
       return damageScore(draft, data, effects, params.limits.hexes ?? 1);
@@ -390,6 +400,33 @@ function branchLevelScore(draft: PlanningDraft, data: GameData, category: Leader
   }
 }
 
+/**
+ * B2b2b1: Gewinn einer Kampf-Stärkung (Angriff/Leben) für eine Einheit. Modell: Kampfwert = wirksamer Angriff ×
+ * Leben, wobei der Angriff nur bis zu den typischen Leben eines Gegners zählt (`typicalEnemyHp`); mehr Angriff
+ * tötet nicht schneller. Damit verliert reiner Angriff gegen die kleinen Einheiten des Spiels an Wert, Leben
+ * nicht (Messung B2b2a: Brann „Standhaft“/„Weite“ ≈ 36 %, „Wucht“ 22 %).
+ */
+function zoneBuffGain(draft: PlanningDraft, data: GameData, unit: Unit, effects: readonly Effect[]): number {
+  const base = ownStats(draft.state, data, unit);
+  let attack = base.attack;
+  let hp = base.hp;
+  for (const e of effects) {
+    if (e.op !== "buff" || typeof e.amount !== "number") continue;
+    if (e.stat === "attack") attack += e.amount;
+    else if (e.stat === "hp") hp += e.amount;
+  }
+  const cap = typicalEnemyHp(draft, data);
+  return Math.min(attack, cap) * hp - Math.min(base.attack, cap) * base.hp;
+}
+
+/** Durchschnittliche Leben der kämpfenden Gegner-Einheiten (öffentlich, R-18.1); ohne Gegner `BRANCH_DEFAULT_ENEMY_HP`. */
+function typicalEnemyHp(draft: PlanningDraft, data: GameData): number {
+  const hps = Object.values(draft.state.units)
+    .filter((u) => u.owner !== draft.player && fights(draft.state, u))
+    .map((u) => unitHp(draft.state, data, u));
+  return hps.length === 0 ? BRANCH_DEFAULT_ENEMY_HP : hps.reduce((a, b) => a + b, 0) / hps.length;
+}
+
 /** Stärkepunkte einer Stärkung je Einheit: Angriff, Rüstung und Durchbruch doppelt, Leben einfach. */
 function buffValue(e: Effect): number {
   if (e.op === "grantKeyword") return BRANCH_KEYWORD_VALUE;
@@ -400,13 +437,29 @@ function buffValue(e: Effect): number {
 }
 
 function damageScore(draft: PlanningDraft, data: GameData, effects: readonly Effect[], maxHexes: number): number {
-  const hpByHex = new Map<string, number[]>();
+  // B2b2b1: Ziele werden in der Planung gewählt, die Gegner planen gleichzeitig (R-8.1) und können Einheiten
+  // setzen oder bewegen. Ein Gegner steht deshalb nur mit `BRANCH_ENEMY_STAYS` auf seinem Feld, den Rest
+  // verteilt die Bewertung gleichmäßig auf seine Nachbarfelder. Flächenschaden trifft so verlässlicher.
+  const hexByKey = new Map<string, ArenaHex>();
+  for (const hex of allArenaHexes(data.config)) hexByKey.set(globalHexKey(draft.state, draft.player, hex), hex);
+  const presence = new Map<string, { hp: number; weight: number }[]>();
+  const add = (key: string, hp: number, weight: number): void => {
+    presence.set(key, [...(presence.get(key) ?? []), { hp, weight }]);
+  };
   for (const u of Object.values(draft.state.units)) {
     if (u.owner === draft.player || !fights(draft.state, u)) continue;
-    const hex = unitArenaHex(data.config, u);
-    if (!hex) continue;
-    const key = globalHexKey(draft.state, u.owner, hex);
-    hpByHex.set(key, [...(hpByHex.get(key) ?? []), unitHp(draft.state, data, u)]);
+    const at = unitArenaHex(data.config, u);
+    if (!at) continue;
+    const key = globalHexKey(draft.state, u.owner, at);
+    const hex = hexByKey.get(key);
+    const hp = unitHp(draft.state, data, u);
+    const around = hex ? neighbors(hex.cell, arenaSize(data.config, hex.arena)) : [];
+    if (!hex || around.length === 0) {
+      add(key, hp, 1);
+      continue;
+    }
+    add(key, hp, BRANCH_ENEMY_STAYS);
+    for (const cell of around) add(globalHexKey(draft.state, draft.player, { arena: hex.arena, cell }), hp, (1 - BRANCH_ENEMY_STAYS) / around.length);
   }
   const hexes = allArenaHexes(data.config);
   let total = 0;
@@ -414,7 +467,10 @@ function damageScore(draft: PlanningDraft, data: GameData, effects: readonly Eff
     if (e.op !== "damage" || typeof e.amount !== "number") continue;
     const amount = e.amount;
     const onHex = (hex: ArenaHex): number =>
-      (hpByHex.get(globalHexKey(draft.state, draft.player, hex)) ?? []).reduce((s, hp) => s + Math.min(amount, hp) + (e.wound ? BRANCH_WOUND_VALUE : 0), 0);
+      (presence.get(globalHexKey(draft.state, draft.player, hex)) ?? []).reduce(
+        (s, x) => s + x.weight * (Math.min(amount, x.hp) + (e.wound ? BRANCH_WOUND_VALUE : 0)),
+        0,
+      );
     if (e.target === "hexEnemies") {
       total += hexes
         .map(onHex)

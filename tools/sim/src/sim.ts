@@ -72,6 +72,8 @@ export interface SimRow {
   seed: number;
   player: number;
   leader: string;
+  /** Am Ende gewählter Ast des Anführers (R-7.7), leer, wenn keiner gewählt wurde (B2b2b1). */
+  branch: string;
   bot: BotKind;
   /** 1 = beste; geteilte Plätze möglich (R-13.2). */
   placement: number;
@@ -195,6 +197,7 @@ export function rowsOfGame(state: GameState, data: GameData, game: number, leade
       seed: state.seed,
       player: i,
       leader: leaders[i] as string,
+      branch: p.leader.branchId ?? "",
       bot: bots[i] as BotKind,
       placement: p.placement,
       winner: p.placement === 1,
@@ -241,7 +244,7 @@ export function runSimulation(data: GameData, options: SimOptions, onGame?: (don
   return { rows, games, failures, buyColumns };
 }
 
-const BASE_COLUMNS = ["game", "seed", "player", "leader", "bot", "placement", "winner", "victory", "rounds", "life", "power", "eliminated", "buys_total"] as const;
+const BASE_COLUMNS = ["game", "seed", "player", "leader", "branch", "bot", "placement", "winner", "victory", "rounds", "life", "power", "eliminated", "buys_total"] as const;
 
 export function csvHeader(buyColumns: readonly string[]): string[] {
   return [...BASE_COLUMNS, ...buyColumns.map((id) => `buy_${id}`)];
@@ -258,7 +261,7 @@ export function toCsv(result: SimResult): string {
   for (const r of result.rows) {
     const buyCounts = result.buyColumns.map((id) => r.buys[id] ?? 0);
     const total = Object.values(r.buys).reduce((a, b) => a + b, 0);
-    const fields: (string | number)[] = [r.game, r.seed, r.player, r.leader, r.bot, r.placement, r.winner ? 1 : 0, r.victory, r.rounds, r.life, r.power, r.eliminated ? 1 : 0, total, ...buyCounts];
+    const fields: (string | number)[] = [r.game, r.seed, r.player, r.leader, r.branch, r.bot, r.placement, r.winner ? 1 : 0, r.victory, r.rounds, r.life, r.power, r.eliminated ? 1 : 0, total, ...buyCounts];
     lines.push(fields.map(csvField).join(","));
   }
   return `${lines.join("\n")}\n`;

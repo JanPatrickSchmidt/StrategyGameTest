@@ -171,6 +171,19 @@ export interface NeighborStat {
   winRate: number;
 }
 
+/** B2b2b1: wie oft ein Anführer am Partieende welchen Ast hatte und wie oft er damit gewann. */
+export interface BranchStat {
+  leader: string;
+  /** Ast-Kennung; leer = kein Ast gewählt (Stufe 2 nicht erreicht). */
+  branch: string;
+  name: string;
+  seats: number;
+  /** Anteil an allen Plätzen dieses Anführers. */
+  share: number;
+  wins: number;
+  winRate: number;
+}
+
 export interface SeriesReport {
   games: number;
   failures: number;
@@ -184,6 +197,8 @@ export interface SeriesReport {
   setups: SetupStat[];
   /** Nach Anführer, linkem und rechtem Nachbarn sortiert (B1b). */
   neighbors: NeighborStat[];
+  /** Je Anführer in Datenreihenfolge seiner Äste, danach „kein Ast“ (nur wenn vorgekommen). */
+  branches: BranchStat[];
   /** Alle Ziele aus B-3 sicher erreicht. */
   targetsMet: boolean;
 }
@@ -215,6 +230,7 @@ export function analyzeSeries(data: GameData, result: SimResult): SeriesReport {
   const setupAcc = new Map<string, SetupStat & { roundSum: number }>();
   const neighborAcc = new Map<string, NeighborStat>();
   const cardAcc = new Map(result.buyColumns.map((id) => [id, { buys: 0, bought: 0, winnerBought: 0 }]));
+  const branchAcc = new Map<string, { seats: number; wins: number }>();
   let winnerRows = 0;
 
   for (const rows of games) {
@@ -244,6 +260,11 @@ export function analyzeSeries(data: GameData, result: SimResult): SeriesReport {
       const acc = leaderAcc.get(r.leader);
       if (!acc) throw new Error(`Unbekannter Anführer in der Reihe: ${r.leader}`);
       acc.seats++;
+      const bKey = `${r.leader}:${r.branch}`;
+      const bAcc = branchAcc.get(bKey) ?? { seats: 0, wins: 0 };
+      bAcc.seats++;
+      if (r.winner) bAcc.wins += share;
+      branchAcc.set(bKey, bAcc);
       acc.placement += r.placement;
       if (r.eliminated) acc.eliminated++;
       const seat = seatAcc[r.player];
@@ -331,10 +352,21 @@ export function analyzeSeries(data: GameData, result: SimResult): SeriesReport {
     .map((nb) => ({ ...nb, winRate: nb.seats > 0 ? nb.wins / nb.seats : 0 }))
     .sort((a, b) => a.leader.localeCompare(b.leader) || a.left.localeCompare(b.left) || a.right.localeCompare(b.right));
 
+  const branches: BranchStat[] = [];
+  for (const [id, leader] of data.leaders) {
+    const seatsOf = leaderAcc.get(id)?.seats ?? 0;
+    const entries: [string, string][] = [...leader.active.branches.map((b): [string, string] => [b.id, b.name])];
+    if (branchAcc.has(`${id}:`)) entries.push(["", "kein Ast"]);
+    for (const [branch, name] of entries) {
+      const b = branchAcc.get(`${id}:${branch}`) ?? { seats: 0, wins: 0 };
+      branches.push({ leader: id, branch, name, seats: b.seats, share: seatsOf > 0 ? b.seats / seatsOf : 0, wins: b.wins, winRate: b.seats > 0 ? b.wins / b.seats : 0 });
+    }
+  }
+
   const targetsMet =
     gameCount > 0 && leaders.every((l) => l.verdict === "im Ziel") && victories.every((v) => v.verdict === "im Ziel") && roundStat.verdict === "im Ziel";
 
-  return { games: gameCount, failures: result.failures.length, players, leaders, victories, rounds: roundStat, cards, seats, setups, neighbors, targetsMet };
+  return { games: gameCount, failures: result.failures.length, players, leaders, victories, rounds: roundStat, cards, seats, setups, neighbors, branches, targetsMet };
 }
 
 // ---------- Ausgabe ----------
@@ -412,6 +444,13 @@ export function neighborsCsv(report: SeriesReport): string {
   ]);
 }
 
+export function branchesCsv(report: SeriesReport): string {
+  return csv([
+    ["leader", "branch", "name", "seats", "share_pct", "wins", "win_rate_pct"],
+    ...report.branches.map((b) => [b.leader, b.branch, b.name, b.seats, pct(b.share), b.wins.toFixed(2), pct(b.winRate)]),
+  ]);
+}
+
 /** Zusammenfassung als Markdown (für die Konsole und zum Einfügen in Berichte). */
 export function summarizeSeries(report: SeriesReport, options: SeriesOptions, topCards = 10): string {
   const out: string[] = [];
@@ -447,6 +486,12 @@ export function summarizeSeries(report: SeriesReport, options: SeriesOptions, to
   out.push("| Anführer | links | rechts | Plätze | Siegquote |");
   out.push("| --- | --- | --- | ---: | ---: |");
   for (const n of report.neighbors) out.push(`| ${leaderName(n.leader)} | ${leaderName(n.left)} | ${leaderName(n.right)} | ${n.seats} | ${pct(n.winRate)} % |`);
+  out.push("");
+  out.push("Gewählte Äste (Stand am Partieende; Siegquote mit diesem Ast ist keine Ast-Stärke, weil der Bot je nach Lage wählt – dafür `--branch`):");
+  out.push("");
+  out.push("| Anführer | Ast | Anteil | Siegquote mit Ast |");
+  out.push("| --- | --- | ---: | ---: |");
+  for (const b of report.branches) out.push(`| ${leaderName(b.leader)} | ${b.name} | ${pct(b.share)} % | ${b.seats > 0 ? `${pct(b.winRate)} %` : "–"} |`);
   out.push("");
   out.push(`Meistgekaufte Karten (Top ${Math.min(topCards, report.cards.length)}; Kaufquote = Anteil der Spieler-Partien mit mindestens einem Kauf):`);
   out.push("");

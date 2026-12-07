@@ -22,13 +22,14 @@ describe("Simulations-Werkzeug (E15)", () => {
     const table = parseCsv(toCsv(result));
     const header = table[0] as string[];
     expect(header).toEqual(csvHeader(buyableCardIds(data)));
-    expect(header.slice(0, 13)).toEqual(["game", "seed", "player", "leader", "bot", "placement", "winner", "victory", "rounds", "life", "power", "eliminated", "buys_total"]);
+    expect(header.slice(0, 14)).toEqual(["game", "seed", "player", "leader", "branch", "bot", "placement", "winner", "victory", "rounds", "life", "power", "eliminated", "buys_total"]);
     expect(new Set(header).size).toBe(header.length);
     expect(table).toHaveLength(1 + 6 * players);
     for (const row of table.slice(1)) {
       expect(row).toHaveLength(header.length);
       const field = (name: string): string => row[header.indexOf(name)] as string;
       expect(data.leaders.has(field("leader"))).toBe(true);
+      expect(["", ...(data.leaders.get(field("leader"))?.active.branches.map((b) => b.id) ?? [])]).toContain(field("branch"));
       expect(["greedy", "random"]).toContain(field("bot"));
       expect(["power", "lastPlayer", "allEliminated", "roundLimit"]).toContain(field("victory"));
       for (const name of ["game", "seed", "player", "placement", "rounds", "power", "buys_total"]) expect(field(name)).toMatch(/^\d+$/);

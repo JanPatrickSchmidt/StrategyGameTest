@@ -1,13 +1,13 @@
 /**
  * Befehlszeile der Simulationsreihe (B1a). Aufruf über `npm run series -- --games-per-setup 2000`.
  * Schreibt `partien.csv`, `anfuehrer.csv`, `siegarten.csv`, `runden.csv`, `karten.csv`, `sitze.csv`,
- * `aufstellungen.csv`, `nachbarn.csv` (Vorgabe `sim-output/reihe-<seed>-<n>/`) und eine Zusammenfassung als Markdown auf stdout.
+ * `aufstellungen.csv`, `nachbarn.csv`, `aeste.csv` (Vorgabe `sim-output/reihe-<seed>-<n>/`) und eine Zusammenfassung als Markdown auf stdout.
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { loadGameData } from "@game/engine";
 import { toCsv, validateForcedBranches } from "./sim";
-import { analyzeSeries, cardsCsv, leadersCsv, neighborsCsv, parseSeriesArgs, roundsCsv, runSeries, seatsCsv, setupCount, setupsCsv, summarizeSeries, victoriesCsv } from "./series";
+import { analyzeSeries, branchesCsv, cardsCsv, leadersCsv, neighborsCsv, parseSeriesArgs, roundsCsv, runSeries, seatsCsv, setupCount, setupsCsv, summarizeSeries, victoriesCsv } from "./series";
 
 function main(argv: readonly string[]): number {
   let options;
@@ -49,6 +49,7 @@ function main(argv: readonly string[]): number {
   writeFileSync(resolve(dir, "sitze.csv"), seatsCsv(report));
   writeFileSync(resolve(dir, "aufstellungen.csv"), setupsCsv(report, [...data.leaders.keys()]));
   writeFileSync(resolve(dir, "nachbarn.csv"), neighborsCsv(report));
+  writeFileSync(resolve(dir, "aeste.csv"), branchesCsv(report));
   process.stdout.write(`${summarizeSeries(report, options)}\n`);
   for (const f of result.failures) process.stderr.write(`FEHLER Partie ${f.game} (Seed ${f.seed}): ${f.message}\n`);
   process.stderr.write(`CSV geschrieben: ${dir}\nDauer: ${seconds.toFixed(1)} s\n`);

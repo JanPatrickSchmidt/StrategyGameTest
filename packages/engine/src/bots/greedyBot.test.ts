@@ -339,33 +339,73 @@ describe("GreedyBot: Heuristik (E14b)", () => {
     expect(actionsOf(planning, "setLeaderAbility")).toEqual([{ type: "setLeaderAbility", target: { kind: "hex", arena: "right", cell: at?.cell } }]);
   });
 
-  it("B2a4, R-7.7: Brann wählt „Standhaft“, wenn alle Einheiten in einer Zone stehen, „Weite“ bei drei besetzten Zonen", () => {
-    // Testwerte für „Standhaft“ (Stand vor B2b1), damit der Test nicht vom Balancing abhängt: Wert je Einheit 8/12/16
-    // gegen „Wucht“ 8/10/12 und „Weite“ 4/6/6 in bis zu 2/2/3 Zonen.
-    const testData = withLeaderBranchAmounts(data, "brann", "steadfast", { "2": [2, 4], "3": [3, 6], "4": [3, 10] });
-    const concentrated = emptyBoard();
-    getPlayer(concentrated, 0).leader.level = 2;
-    for (const col of [1, 2, 3]) placeUnit(concentrated, 0, front("left", col, 2), "recruit");
-    expect(actionsOf(new GreedyBot(1).plan(concentrated, testData, 0), "chooseBranch")).toEqual([{ type: "chooseBranch", branchId: "steadfast" }]);
+  it("B2b2b1, R-7.7: Brann wählt „Standhaft“ gegen kleine Gegner, „Wucht“ mit zähen Einheiten in einer Zone gegen zähe Gegner, „Weite“ dasselbe über drei Zonen verteilt", () => {
+    // Astwerte festgehalten (Stand B2b1), damit der Test nicht vom Balancing abhängt.
+    const testData = withLeaderBranchAmounts(
+      withLeaderBranchAmounts(withLeaderBranchAmounts(data, "brann", "steadfast", { "2": [1, 2], "3": [2, 3], "4": [2, 5] }), "brann", "might", {
+        "2": [4],
+        "3": [5],
+        "4": [6],
+      }),
+      "brann",
+      "reach",
+      { "2": [2], "3": [3], "4": [3] },
+    );
+    const choice = (state: GameState): string | undefined => actionsOf(new GreedyBot(1).plan(state, testData, 0), "chooseBranch")[0]?.branchId;
+
+    // Rekruten (2/2) gegen Rekruten: mehr als 2 Angriff tötet nicht schneller, Leben schon.
+    const small = emptyBoard();
+    getPlayer(small, 0).leader.level = 2;
+    for (const col of [1, 2, 3]) placeUnit(small, 0, front("left", col, 2), "recruit");
+    placeUnit(small, 1, front("right", 2, 2), "recruit");
+    expect(choice(small)).toBe("steadfast");
+
+    // Schildwall-Veteranen (1/6) gegen einen Ahnenpfahl (10 Leben): jeder Angriffspunkt zählt voll.
+    const tough = emptyBoard();
+    getPlayer(tough, 0).leader.level = 2;
+    for (const col of [1, 2, 3]) placeUnit(tough, 0, front("left", col, 2), "shieldwall_veteran");
+    placeUnit(tough, 1, front("right", 2, 2), "ancestor_pole");
+    expect(choice(tough)).toBe("might");
 
     const spread = emptyBoard();
     getPlayer(spread, 0).leader.level = 2;
-    for (const zone of ["left", "right"] as const) for (const col of [1, 2]) placeUnit(spread, 0, front(zone, col, 2), "recruit");
-    placeUnit(spread, 0, { zone: "center", position: 1 }, "recruit");
-    placeUnit(spread, 0, { zone: "center", position: 2 }, "recruit");
-    expect(actionsOf(new GreedyBot(1).plan(spread, testData, 0), "chooseBranch")).toEqual([{ type: "chooseBranch", branchId: "reach" }]);
+    placeUnit(spread, 0, front("left", 2, 2), "shieldwall_veteran");
+    placeUnit(spread, 0, front("right", 2, 2), "shieldwall_veteran");
+    placeUnit(spread, 0, { zone: "center", position: 1 }, "shieldwall_veteran");
+    placeUnit(spread, 1, front("right", 2, 2), "ancestor_pole");
+    expect(choice(spread)).toBe("reach");
   });
 
-  it("B2a4, R-7.7: Ilyra wählt „Kette“ gegen mehrere verstreute Gegner und „Wucht“ gegen einen zähen Gegner", () => {
+  it("B2b2b1, R-7.7, R-8.1: Ilyra rechnet damit, dass Gegner sich bis zum Aufdecken bewegen – „Sturm“ gegen verstreute Gegner, „Wucht“ nur gegen einen sehr zähen", () => {
+    const testData = withLeaderBranchAmounts(
+      withLeaderBranchAmounts(withLeaderBranchAmounts(data, "ilyra", "chain", { "2": [4], "3": [5], "4": [6] }), "ilyra", "storm", {
+        "2": [3],
+        "3": [4],
+        "4": [5],
+      }),
+      "ilyra",
+      "might",
+      { "2": [8], "3": [10], "4": [14] },
+    );
+    const choice = (state: GameState): string | undefined => actionsOf(new GreedyBot(1).plan(state, testData, 1), "chooseBranch")[0]?.branchId;
+    // Drei verstreute Rekruten: früher „Kette“ (drei Einzelfelder), jetzt trifft die Fläche verlässlicher.
     const spread = emptyBoard();
     getPlayer(spread, 1).leader.level = 2;
     for (const col of [0, 2, 4]) placeUnit(spread, 2, front("left", col, 2), "recruit");
-    expect(actionsOf(new GreedyBot(1).plan(spread, data, 1), "chooseBranch")).toEqual([{ type: "chooseBranch", branchId: "chain" }]);
+    expect(choice(spread)).toBe("storm");
 
+    // Ein einzelner Rekrut: ebenfalls die Fläche.
+    const single = emptyBoard();
+    getPlayer(single, 1).leader.level = 2;
+    placeUnit(single, 2, front("left", 2, 2), "recruit");
+    expect(choice(single)).toBe("storm");
+
+    // Ein ★3-Ahnenpfahl (32 Leben) nimmt den vollen Schaden von „Wucht“ samt Verwunden.
     const tank = emptyBoard();
     getPlayer(tank, 1).leader.level = 2;
-    placeUnit(tank, 2, front("left", 2, 2), "ancestor_pole");
-    expect(actionsOf(new GreedyBot(1).plan(tank, data, 1), "chooseBranch")).toEqual([{ type: "chooseBranch", branchId: "might" }]);
+    const pole = placeUnit(tank, 2, front("left", 2, 2), "ancestor_pole");
+    (tank.units[pole] as Unit).stars = 3;
+    expect(choice(tank)).toBe("might");
   });
 
   it("B2b2, R-7.7: erzwungener Ast – GreedyBot wählt den erzwungenen Ast seines Anführers, andere Anführer wählen wie bisher", () => {
@@ -373,7 +413,7 @@ describe("GreedyBot: Heuristik (E14b)", () => {
     const concentrated = emptyBoard();
     getPlayer(concentrated, 0).leader.level = 2;
     for (const col of [1, 2, 3]) placeUnit(concentrated, 0, front("left", col, 2), "recruit");
-    // Ohne Vorgabe „Standhaft“ (siehe B2a4), mit Vorgabe jeder der drei Äste.
+    // Mit Vorgabe jeder der drei Äste, unabhängig von der Bewertung.
     for (const branchId of ["reach", "might", "steadfast"]) {
       for (const seed of [1, 2, 3]) {
         const bot = new GreedyBot(seed, { forcedBranches: { brann: branchId } });
@@ -385,7 +425,9 @@ describe("GreedyBot: Heuristik (E14b)", () => {
     getPlayer(spread, 1).leader.level = 2;
     for (const col of [0, 2, 4]) placeUnit(spread, 2, front("left", col, 2), "recruit");
     const forcedBrann = new GreedyBot(1, { forcedBranches: { brann: "might" } });
-    expect(actionsOf(forcedBrann.plan(spread, data, 1), "chooseBranch")).toEqual([{ type: "chooseBranch", branchId: "chain" }]);
+    const unforced = actionsOf(new GreedyBot(1).plan(spread, data, 1), "chooseBranch");
+    expect(unforced).toHaveLength(1);
+    expect(actionsOf(forcedBrann.plan(spread, data, 1), "chooseBranch")).toEqual(unforced);
     // Gleicher Seed + gleiche Vorgabe = gleiche Planung.
     const a = new GreedyBot(7, { forcedBranches: { brann: "reach" } }).plan(concentrated, testData, 0);
     const b = new GreedyBot(7, { forcedBranches: { brann: "reach" } }).plan(concentrated, testData, 0);
