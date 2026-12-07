@@ -1,0 +1,5 @@
+leader,name,seats,wins,win_rate_pct,ci95_low_pct,ci95_high_pct,shared_wins,wins_life,wins_power,wins_round_limit,avg_placement,eliminated_pct,verdict
+brann,Hauptmann Brann,12000,3761.83,31.3,30.5,32.2,34,2991.83,770.00,0.00,2.495,68.9,im Ziel
+ilyra,Ilyra,12000,3126.83,26.1,25.3,26.8,60,2748.83,378.00,0.00,2.344,73.4,im Ziel
+vex,Vex,12000,2289.83,19.1,18.4,19.8,62,2090.83,199.00,0.00,2.560,80.8,im Ziel
+morgra,Morgra,12000,2821.50,23.5,22.8,24.3,57,2586.50,235.00,0.00,2.552,75.5,im Ziel

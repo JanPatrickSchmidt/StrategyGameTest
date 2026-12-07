@@ -15,6 +15,7 @@ Aufgabe **B1b** (M4 Balancing). Grundlage: Werkzeug aus B1a (`npm run series`, `
 9. **Nachtrag 2026-12-06 (B2b1, Abschnitt am Ende):** Branns Ast „Standhaft“ abgeschwächt (Stufe 2/3/4 jetzt +1/+2, +2/+3, +2/+5 auf Angriff/Leben, vorher +2/+4, +3/+6, +3/+10). Vorschau 24 × 100: **Brann 45,6 → 26,6 %**, Morgra 21,7 → 31,8 %, Vex 21,0 → 24,3 %, Ilyra 11,7 → 17,2 %; alle Anführer im Ziel. Aber: Der Bot wählt „Standhaft“ jetzt nicht mehr. Wird der Ast erzwungen, gewinnt Brann damit noch 35,9 %, mit „Weite“ (unverändert) ebenfalls 35,9 %. Brann bleibt damit der Anführer, den ein guter Spieler am ehesten ausreizen kann (B2b2).
 10. **Nachtrag 2026-12-07 (B2b2a, Abschnitt am Ende):** Jeder Ast wurde mit der neuen Option `--branch` einzeln erzwungen (je 24 × 100). Zwei Äste liegen über 35 %: **Brann „Standhaft“ 36,1 %** und **„Weite“ 35,6 %**; knapp darunter **Ilyra „Sturm“ 33,7 %**, obwohl Ilyra mit dem normalen Bot nur 17 % gewinnt. Der Bot wählt oft den schwächeren Ast: Brann zu 78 % „Wucht“ (erzwungen 21,9 %), Ilyra nie „Sturm“. Morgra wählt immer „Schar“; ihre anderen Äste sind schwächer (26,7 / 20,7 %). Spielt Vex „Beute“, steigt Morgra auf 39,7 %. Nachsteuern folgt in B2b2b.
 11. **Nachtrag 2026-12-07 (B2b2b1, Abschnitt am Ende):** Der Bot wählt seinen Ast jetzt nach einer besseren Bewertung (keine Regel- oder Zahlenänderung): Angriff über die Leben typischer Gegner hinaus zählt nicht mehr, und Flächenschaden gilt als verlässlicher, weil Gegner sich bis zum Aufdecken bewegen können. Jetzt wählt jeder Anführer seinen stärksten Ast (Brann „Standhaft“, Ilyra „Sturm“, Vex „Doppelt“, Morgra „Schar“). Vorschau 24 × 100: **Brann 31,5 %, Ilyra 26,0 %, Morgra 22,7 %, Vex 19,8 %** – alle im Ziel. Neu erzwungen liegt **kein Ast mehr über 35 %** (höchster: Brann „Standhaft“ 31,5 %). Brann kommt nur über 35 %, wenn ein Nachbar einen schwachen Ast spielt (bis 36,9 %). Ob Brann noch getunt werden muss, klärt die größere Messung in B2b2b2.
+12. **Nachtrag 2026-12-07 (B2b2b2, Abschnitt am Ende):** Die große Messung (24 × 500, 12.000 Partien) bestätigt die Vorschau: **Brann 31,3 % (95-%-Bereich 30,5–32,2 %)**, Ilyra 26,1 %, Morgra 23,5 %, Vex 19,1 %. Brann liegt sicher unter 35 %, deshalb wurde **nichts getunt**. Offen bleibt die starke Abhängigkeit von der Sitzordnung (Brann je nach Nachbarn 16–62 %) und die Partiedauer (Ø 8,9 Runden, B2c).
 
 ## Messaufbau
 
@@ -387,3 +388,45 @@ Brann steigt über 35 %, wenn ein anderer Anführer einen schwachen Ast spielt: 
 4. **Brann bleibt der stärkste Anführer (31,5 %)**, aber im Ziel. Weil der 95-%-Bereich bei 100 Partien je Sitzordnung bis 33,3 % reicht und Brann bei schwachen Nachbarn über 35 % kommt, prüft B2b2b2 das mit 24 × 500, bevor etwas getunt wird.
 5. Siegarten und Rundenzahl ändern sich kaum (Leben 87,6 %, Macht 12,4 %, Ø 8,9 Runden; B2c bleibt offen).
 
+## Nachtrag B2b2b2: Brann mit dem neuen Bot bestätigt (2026-12-07)
+
+**Frage:** Liegt Brann mit dem Bot aus B2b2b1 auch in der großen Messung sicher unter 35 %? Die Vorschau (24 × 100) ergab 31,5 % mit 95-%-Bereich bis 33,3 %. **Keine Spielwerte geändert.**
+
+- Befehl: `npm run series -- --games-per-setup 500` (Seeds 1–12.000, wie B2a5; 24 Sitzordnungen × 500 = 12.000 Partien), Dauer 393 Sekunden, keine Partie mit Fehler.
+- Zusammenfassungs-CSVs in `docs/sim/reihe-2026-12-07/` (wie B2a5, zusätzlich `aeste.csv`). `partien.csv` ist nicht eingecheckt und entsteht mit dem Befehl oben in `sim-output/reihe-1-500/`.
+
+### Ergebnis
+
+| Kennzahl | B2a5 (24 × 500, alter Ast-Bot) | Vorschau B2b2b1 (24 × 100) | **B2b2b2 (24 × 500)** | Ziel B-3 |
+| --- | ---: | ---: | ---: | --- |
+| Hauptmann Brann | 45,8 % | 31,5 % | **31,3 %** (30,5–32,2 %) | ≤ 35 % |
+| Ilyra | 12,1 % | 26,0 % | **26,1 %** (25,3–26,8 %) | ≤ 35 % (fair 25 %) |
+| Morgra | 21,8 % | 22,7 % | **23,5 %** (22,8–24,3 %) | ≤ 35 % |
+| Vex | 20,3 % | 19,8 % | **19,1 %** (18,4–19,8 %) | ≤ 35 % (fair 25 %) |
+| Siegart Leben / Macht / Limit | 86,9 / 13,1 / 0 % | 87,6 / 12,4 / 0 % | 86,8 / 13,2 / 0 % | je ≥ 10 % (Limit nach F73 nicht gewertet) |
+| Runden Schnitt (Median, Spanne) | 8,7 (9, 5–13) | 8,9 | 8,9 (9, 6–14) | 15–20 |
+| Sitzplätze 0–3 | 24,1–26,1 % | – | 24,1–25,6 % | – |
+| Gewählter Ast | – | Brann/Ilyra/Vex/Morgra 100/98/98/100 % stärkster Ast | Brann „Standhaft“ 100 %, Ilyra „Sturm“ 98,4 %, Vex „Doppelt“ 98,0 %, Morgra „Schar“ 100 % | – |
+
+Rundenverteilung: 6 Runden 0,3 %, 7 Runden 10,1 %, 8 Runden 31,3 %, 9 Runden 29,3 %, 10 Runden 16,6 %, 11 Runden 8,7 %, 12–14 Runden 3,5 %.
+
+### Sitzordnung und Nachbarn
+
+Die Siegquote hängt weiter stark davon ab, wer neben wem sitzt (`aufstellungen.csv`, `nachbarn.csv`):
+
+| Anführer | Spanne je Sitzordnung | Sitzordnungen über 35 % |
+| --- | ---: | ---: |
+| Brann | 16,4–62,1 % | 8 von 24 |
+| Ilyra | 10,0–52,5 % | 8 von 24 |
+| Morgra | 6,1–48,4 % | 4 von 24 |
+| Vex | 10,6–27,4 % | 0 von 24 |
+
+Brann ist am stärksten, wenn Vex nicht sein Nachbar ist: links Morgra, rechts Ilyra 58,1 %; links Ilyra, rechts Morgra 49,0 %. Sitzt Vex neben ihm, gewinnt Brann nur 17,7–24,9 %. Umgekehrt ist Vex' Nachbarschaft für alle anderen ungünstig (Morgra mit Vex links und Brann rechts 7,0 %).
+
+### Einordnung
+
+1. **Brann ist bestätigt und braucht kein Tuning.** Der 95-%-Bereich (30,5–32,2 %) liegt klar unter 35 %. Nach der Abnahme von B2b2b2 bleibt „Standhaft“ unverändert.
+2. **Die Vorschau mit 24 × 100 war verlässlich:** Alle vier Siegquoten liegen höchstens 0,8 Punkte neben der Vorschau.
+3. **Alle Anführer liegen im Ziel.** Ilyra (26,1 %) und Morgra (23,5 %) brauchen nach dieser Messung kein Tuning; das prüft B2b3 formal. Vex ist mit 19,1 % der schwächste Anführer, liegt aber im Ziel; B2b3 soll ihn „nahe 25 %“ halten.
+4. **Die Sitzordnung bleibt ein großer Faktor** (Brann 16–62 %). Das ist kein Ziel von B-3 (dort zählt die Siegquote über alle Sitzordnungen), sollte Jan aber bekannt sein: Vex bremst seine Nachbarn deutlich.
+5. **Partien bleiben zu kurz** (Ø 8,9 Runden statt 15–20) – unverändert offen für B2c bzw. Frage F74.

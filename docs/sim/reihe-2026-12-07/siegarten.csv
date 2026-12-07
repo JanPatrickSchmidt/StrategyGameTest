@@ -1,0 +1,4 @@
+kind,label,games,share_pct,ci95_low_pct,ci95_high_pct,verdict
+life,Leben,10418,86.8,86.2,87.4,im Ziel
+power,Macht,1582,13.2,12.6,13.8,im Ziel
+roundLimit,Rundenlimit,0,0.0,0.0,0.0,verfehlt
