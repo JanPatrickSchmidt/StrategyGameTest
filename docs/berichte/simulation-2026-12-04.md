@@ -17,6 +17,7 @@ Aufgabe **B1b** (M4 Balancing). Grundlage: Werkzeug aus B1a (`npm run series`, `
 11. **Nachtrag 2026-12-07 (B2b2b1, Abschnitt am Ende):** Der Bot wählt seinen Ast jetzt nach einer besseren Bewertung (keine Regel- oder Zahlenänderung): Angriff über die Leben typischer Gegner hinaus zählt nicht mehr, und Flächenschaden gilt als verlässlicher, weil Gegner sich bis zum Aufdecken bewegen können. Jetzt wählt jeder Anführer seinen stärksten Ast (Brann „Standhaft“, Ilyra „Sturm“, Vex „Doppelt“, Morgra „Schar“). Vorschau 24 × 100: **Brann 31,5 %, Ilyra 26,0 %, Morgra 22,7 %, Vex 19,8 %** – alle im Ziel. Neu erzwungen liegt **kein Ast mehr über 35 %** (höchster: Brann „Standhaft“ 31,5 %). Brann kommt nur über 35 %, wenn ein Nachbar einen schwachen Ast spielt (bis 36,9 %). Ob Brann noch getunt werden muss, klärt die größere Messung in B2b2b2.
 12. **Nachtrag 2026-12-07 (B2b2b2, Abschnitt am Ende):** Die große Messung (24 × 500, 12.000 Partien) bestätigt die Vorschau: **Brann 31,3 % (95-%-Bereich 30,5–32,2 %)**, Ilyra 26,1 %, Morgra 23,5 %, Vex 19,1 %. Brann liegt sicher unter 35 %, deshalb wurde **nichts getunt**. Offen bleibt die starke Abhängigkeit von der Sitzordnung (Brann je nach Nachbarn 16–62 %) und die Partiedauer (Ø 8,9 Runden, B2c).
 13. **Nachtrag 2026-12-08 (B2b3, Abschnitt am Ende):** Ilyra (26,1 %) und Morgra (23,5 %) liegen nahe 25 % und brauchen **kein Tuning**. Vex war mit 19,1 % der schwächste Anführer; seine Leben steigen von 6 auf **7** (+17 %, innerhalb ±50 %). Vorschau 24 × 100: **Vex 19,8 → 22,2 %**, Brann 31,5 → 29,8 %, Ilyra 26,0 → 25,7 %, Morgra 22,7 → 22,4 %; Machtsiege 11,8 %, Runden unverändert 8,9. Durchbruch 4 hätte Vex auf 24,4 % gebracht, drückt aber die Machtsiege auf 10,3 % (knapp am Ziel von 10 %) und verkürzt die Partien; deshalb die Leben.
+14. **Nachtrag 2026-12-08 (B2b4, Abschnitt am Ende):** Abschlussmessung 24 × 500 (12.000 Partien) mit Vex Leben 7: **Brann 30,1 %, Ilyra 25,4 %, Morgra 23,2 %, Vex 21,3 %** – alle vier im Ziel (≤ 35 %), der höchste 95-%-Bereich endet bei 30,9 %. Vex steigt gegenüber B2b2b2 um 2,2 Punkte (19,1 → 21,3 %). Damit ist **B2b abgeschlossen**. Offen bleiben die kurzen Partien (Ø 8,9 Runden, B2c) und die starke Abhängigkeit von der Sitzordnung.
 
 ## Messaufbau
 
@@ -458,3 +459,43 @@ Brann ist am stärksten, wenn Vex nicht sein Nachbar ist: links Morgra, rechts I
 4. Vex bleibt mit 22 % der schwächste Anführer, alle vier liegen zwischen 22 und 30 %. Die Abschlussmessung 24 × 500 folgt in B2b4.
 
 Zusammenfassungs-CSVs der Vorschau mit Leben 7: `docs/sim/vorschau-2026-12-08/`.
+
+## Nachtrag B2b4: Abschlussmessung B2b (2026-12-08)
+
+**Frage:** Bestätigt die große Messung den Stand nach B2b1–B2b3 (Brann „Standhaft“ abgeschwächt, Bot-Astwahl verbessert, Vex Leben 7)? **Keine Spielwerte geändert.**
+
+- Befehl: `npm run series -- --games-per-setup 500` (Seeds 1–12.000, wie B2a5 und B2b2b2; 24 Sitzordnungen × 500 = 12.000 Partien), Dauer 215 Sekunden, keine Partie mit Fehler.
+- Zusammenfassungs-CSVs in `docs/sim/reihe-2026-12-08/` (gleiche Dateien wie `reihe-2026-12-07/`). `partien.csv` ist nicht eingecheckt und entsteht mit dem Befehl oben in `sim-output/reihe-1-500/`.
+
+### Ergebnis
+
+| Kennzahl | B2a5 (Start B2b) | B2b2b2 (Vex Leben 6) | Vorschau B2b3 (24 × 100) | **B2b4 (24 × 500)** | Ziel B-3 |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Hauptmann Brann | 45,8 % | 31,3 % | 29,8 % | **30,1 %** (29,3–30,9 %) | ≤ 35 % |
+| Ilyra | 12,1 % | 26,1 % | 25,7 % | **25,4 %** (24,6–26,2 %) | ≤ 35 % (fair 25 %) |
+| Morgra | 21,8 % | 23,5 % | 22,4 % | **23,2 %** (22,5–24,0 %) | ≤ 35 % |
+| Vex | 20,3 % | 19,1 % | 22,2 % | **21,3 %** (20,5–22,0 %) | ≤ 35 % (fair 25 %) |
+| Siegart Leben / Macht / Limit | 86,9 / 13,1 / 0 % | 86,8 / 13,2 / 0 % | 88,2 / 11,8 / 0 % | 87,2 / 12,8 / 0 % | je ≥ 10 % (Limit nach F73 nicht gewertet) |
+| Runden Schnitt (Median, Spanne) | 8,7 (9, 5–13) | 8,9 (9, 6–14) | 8,9 | 8,9 (9, 6–14) | 15–20 |
+| Sitzplätze 0–3 | 24,1–26,1 % | 24,1–25,6 % | – | 24,1–25,6 % | – |
+| Gewählter Ast | – | Standhaft 100 / Sturm 98,4 / Doppelt 98,0 / Schar 100 % | – | Standhaft 100 / Sturm 98,4 / Doppelt 97,9 / Schar 100 % | – |
+
+Rundenverteilung: 6 Runden 0,4 %, 7 Runden 11,3 %, 8 Runden 32,2 %, 9 Runden 29,0 %, 10 Runden 16,1 %, 11 Runden 8,0 %, 12–14 Runden 3,0 %.
+
+### Sitzordnung
+
+| Anführer | Spanne je Sitzordnung | Sitzordnungen über 35 % |
+| --- | ---: | ---: |
+| Brann | 14,0–64,9 % | 8 von 24 |
+| Ilyra | 8,6–53,5 % | 8 von 24 |
+| Morgra | 4,9–49,0 % | 5 von 24 |
+| Vex | 12,0–28,3 % | 0 von 24 |
+
+Wie in B2b2b2 bremst Vex seine Nachbarn: Brann gewinnt ohne Vex als Nachbarn 49,7–59,7 %, mit Vex daneben 15,4–22,3 %; Morgra mit Vex links und Brann rechts nur 6,0 %.
+
+### Einordnung
+
+1. **B2b ist abgeschlossen.** Alle vier Anführer liegen sicher unter 35 % (höchster 95-%-Bereich: Brann bis 30,9 %), die Spanne zwischen stärkstem und schwächstem Anführer ist von 33,7 Punkten (B2a5) auf 8,8 Punkte geschrumpft.
+2. **Vex Leben 7 wirkt, etwas schwächer als in der Vorschau:** 19,1 → 21,3 % (Vorschau 22,2 %; die Bereiche überlappen). Vex bleibt der schwächste Anführer, aber im Ziel. Weiteres Nachsteuern an Vex (z. B. Durchbruch 4, siehe B2b3) erst zusammen mit B2c prüfen, weil es die Partiedauer betrifft.
+3. **Die Vorschau 24 × 100 bleibt verlässlich:** Alle Werte liegen höchstens 0,9 Punkte neben der Vorschau B2b3.
+4. **Offen:** Partien dauern weiter nur 8,9 Runden (Ziel 15–20, B2c und Frage F74); die Sitzordnung wirkt stark (siehe oben), ist aber kein Ziel von B-3.
