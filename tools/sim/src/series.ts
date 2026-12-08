@@ -6,6 +6,7 @@
  */
 import type { GameData } from "@game/engine";
 import { type BotKind, leaderPermutations, parseForcedBranches, runSimulation, type SimResult, type SimRow } from "./sim";
+import { type DataVariant, parseBreakthroughFactor, parseConfigOverrides } from "./variant";
 
 /** Ziele aus `docs/spec/balancing.md` B-3 (Partie-Simulationen). */
 export const SERIES_TARGETS = {
@@ -509,11 +510,21 @@ export function summarizeSeries(report: SeriesReport, options: SeriesOptions, to
 
 export interface SeriesCliOptions extends SeriesOptions {
   out: string | null;
+  /** B2c1: Messvariante (nur im Speicher, `--set`, `--breakthrough-factor`). */
+  variant: DataVariant;
 }
 
-/** Befehlszeile: `--games-per-setup N --seed S --bots greedy[,…] --branch anfuehrer:ast[,…] --out ORDNER`. */
+/**
+ * Befehlszeile: `--games-per-setup N --seed S --bots greedy[,…] --branch anfuehrer:ast[,…] --out ORDNER`,
+ * dazu Messvarianten (B2c1) `--set pfad=wert[,…]` und `--breakthrough-factor f`.
+ */
 export function parseSeriesArgs(args: readonly string[]): SeriesCliOptions {
-  const options: SeriesCliOptions = { ...DEFAULT_SERIES_OPTIONS, bots: [...DEFAULT_SERIES_OPTIONS.bots], out: null };
+  const options: SeriesCliOptions = {
+    ...DEFAULT_SERIES_OPTIONS,
+    bots: [...DEFAULT_SERIES_OPTIONS.bots],
+    out: null,
+    variant: { config: {}, breakthroughFactor: null },
+  };
   const value = (i: number, flag: string): string => {
     const v = args[i + 1];
     if (v === undefined || v.startsWith("--")) throw new Error(`${flag} braucht einen Wert`);
@@ -546,6 +557,14 @@ export function parseSeriesArgs(args: readonly string[]): SeriesCliOptions {
       }
       case "--branch":
         options.forcedBranches = parseForcedBranches(value(i, flag), { ...(options.forcedBranches ?? {}) });
+        i++;
+        break;
+      case "--set":
+        options.variant = { ...options.variant, config: parseConfigOverrides(value(i, flag), { ...options.variant.config }) };
+        i++;
+        break;
+      case "--breakthrough-factor":
+        options.variant = { ...options.variant, breakthroughFactor: parseBreakthroughFactor(value(i, flag)) };
         i++;
         break;
       case "--out":

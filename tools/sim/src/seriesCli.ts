@@ -7,6 +7,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { loadGameData } from "@game/engine";
 import { toCsv, validateForcedBranches } from "./sim";
+import { applyVariant, describeVariant, isEmptyVariant, variantTag } from "./variant";
 import { analyzeSeries, branchesCsv, cardsCsv, leadersCsv, neighborsCsv, parseSeriesArgs, roundsCsv, runSeries, seatsCsv, setupCount, setupsCsv, summarizeSeries, victoriesCsv } from "./series";
 
 function main(argv: readonly string[]): number {
@@ -15,10 +16,17 @@ function main(argv: readonly string[]): number {
     options = parseSeriesArgs(argv);
   } catch (error) {
     process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
-    process.stderr.write("Aufruf: npm run series -- [--games-per-setup 2000] [--seed 1] [--bots greedy|greedy,random,random,random] [--branch brann:reach[,ilyra:chain]] [--out ordner]\n");
+    process.stderr.write("Aufruf: npm run series -- [--games-per-setup 2000] [--seed 1] [--bots greedy|greedy,random,random,random] [--branch brann:reach[,ilyra:chain]] [--set powerToWin=7[,baseDamage.rampStartsAfterRound=15]] [--breakthrough-factor 0.5] [--out ordner]\n");
     return 2;
   }
-  const data = loadGameData();
+  let data = loadGameData();
+  try {
+    data = applyVariant(data, options.variant);
+  } catch (error) {
+    process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
+    return 2;
+  }
+  if (!isEmptyVariant(options.variant)) process.stderr.write(`Messvariante (nur im Speicher): ${describeVariant(options.variant)}\n`);
   try {
     validateForcedBranches(data, options.forcedBranches ?? {});
   } catch (error) {
@@ -39,7 +47,7 @@ function main(argv: readonly string[]): number {
   const seconds = (performance.now() - started) / 1000;
   const report = analyzeSeries(data, result);
   const branchTag = Object.entries(options.forcedBranches ?? {}).map(([l, b]) => `-${l}-${b}`).join("");
-  const dir = resolve(options.out ?? `sim-output/reihe-${options.seed}-${options.gamesPerSetup}${branchTag}`);
+  const dir = resolve(options.out ?? `sim-output/reihe-${options.seed}-${options.gamesPerSetup}${branchTag}${variantTag(options.variant)}`);
   mkdirSync(dir, { recursive: true });
   writeFileSync(resolve(dir, "partien.csv"), toCsv(result));
   writeFileSync(resolve(dir, "anfuehrer.csv"), leadersCsv(report));
@@ -50,6 +58,7 @@ function main(argv: readonly string[]): number {
   writeFileSync(resolve(dir, "aufstellungen.csv"), setupsCsv(report, [...data.leaders.keys()]));
   writeFileSync(resolve(dir, "nachbarn.csv"), neighborsCsv(report));
   writeFileSync(resolve(dir, "aeste.csv"), branchesCsv(report));
+  if (!isEmptyVariant(options.variant)) process.stdout.write(`Messvariante (nur im Speicher): ${describeVariant(options.variant)}\n\n`);
   process.stdout.write(`${summarizeSeries(report, options)}\n`);
   for (const f of result.failures) process.stderr.write(`FEHLER Partie ${f.game} (Seed ${f.seed}): ${f.message}\n`);
   process.stderr.write(`CSV geschrieben: ${dir}\nDauer: ${seconds.toFixed(1)} s\n`);

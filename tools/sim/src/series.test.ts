@@ -242,12 +242,13 @@ describe("Simulationsreihe (B1a)", () => {
   });
 
   it("B1a: Befehlszeile der Reihe", () => {
-    expect(parseSeriesArgs([])).toEqual({ gamesPerSetup: 2000, seed: 1, bots: ["greedy"], out: null });
+    expect(parseSeriesArgs([])).toEqual({ gamesPerSetup: 2000, seed: 1, bots: ["greedy"], out: null, variant: { config: {}, breakthroughFactor: null } });
     expect(parseSeriesArgs(["--games-per-setup", "50", "--seed", "0", "--bots", "greedy,random,random,random", "--out", "x"])).toEqual({
       gamesPerSetup: 50,
       seed: 0,
       bots: ["greedy", "random", "random", "random"],
       out: "x",
+      variant: { config: {}, breakthroughFactor: null },
     });
     expect(() => parseSeriesArgs(["--games-per-setup", "0"])).toThrow();
     expect(() => parseSeriesArgs(["--bots", "clever"])).toThrow();

@@ -18,6 +18,7 @@ Aufgabe **B1b** (M4 Balancing). Grundlage: Werkzeug aus B1a (`npm run series`, `
 12. **Nachtrag 2026-12-07 (B2b2b2, Abschnitt am Ende):** Die große Messung (24 × 500, 12.000 Partien) bestätigt die Vorschau: **Brann 31,3 % (95-%-Bereich 30,5–32,2 %)**, Ilyra 26,1 %, Morgra 23,5 %, Vex 19,1 %. Brann liegt sicher unter 35 %, deshalb wurde **nichts getunt**. Offen bleibt die starke Abhängigkeit von der Sitzordnung (Brann je nach Nachbarn 16–62 %) und die Partiedauer (Ø 8,9 Runden, B2c).
 13. **Nachtrag 2026-12-08 (B2b3, Abschnitt am Ende):** Ilyra (26,1 %) und Morgra (23,5 %) liegen nahe 25 % und brauchen **kein Tuning**. Vex war mit 19,1 % der schwächste Anführer; seine Leben steigen von 6 auf **7** (+17 %, innerhalb ±50 %). Vorschau 24 × 100: **Vex 19,8 → 22,2 %**, Brann 31,5 → 29,8 %, Ilyra 26,0 → 25,7 %, Morgra 22,7 → 22,4 %; Machtsiege 11,8 %, Runden unverändert 8,9. Durchbruch 4 hätte Vex auf 24,4 % gebracht, drückt aber die Machtsiege auf 10,3 % (knapp am Ziel von 10 %) und verkürzt die Partien; deshalb die Leben.
 14. **Nachtrag 2026-12-08 (B2b4, Abschnitt am Ende):** Abschlussmessung 24 × 500 (12.000 Partien) mit Vex Leben 7: **Brann 30,1 %, Ilyra 25,4 %, Morgra 23,2 %, Vex 21,3 %** – alle vier im Ziel (≤ 35 %), der höchste 95-%-Bereich endet bei 30,9 %. Vex steigt gegenüber B2b2b2 um 2,2 Punkte (19,1 → 21,3 %). Damit ist **B2b abgeschlossen**. Offen bleiben die kurzen Partien (Ø 8,9 Runden, B2c) und die starke Abhängigkeit von der Sitzordnung.
+15. **Nachtrag 2026-12-08 (B2c1, Abschnitt am Ende):** Alle für die Rundenzahl freigegebenen Hebel einzeln und kombiniert gemessen (24 × 100, nur im Speicher, neues Werkzeug `--set`/`--breakthrough-factor`). **Kein zulässiger Hebel bringt die Partien über 10,1 Runden** (Ziel 15–20): Durchbruch aller Karten −50 % → 9,8 Runden, dazu Grundschaden erst ab Runde 15 und Machtsieg 6 → 10,1 Runden, kostet aber Vex 8 Punkte (22,2 → 14,3 %). Ursache: Jede verlorene Front kostet im Schnitt 3,8 Leben (2,8 Durchbruch + 1 Grundschaden), jeder Spieler verliert fast jede Runde eine Front; für 15–20 Runden dürfte eine Niederlage nur etwa 1,9 Leben kosten. Daraus entsteht **Frage F76**.
 
 ## Messaufbau
 
@@ -499,3 +500,49 @@ Wie in B2b2b2 bremst Vex seine Nachbarn: Brann gewinnt ohne Vex als Nachbarn 49,
 2. **Vex Leben 7 wirkt, etwas schwächer als in der Vorschau:** 19,1 → 21,3 % (Vorschau 22,2 %; die Bereiche überlappen). Vex bleibt der schwächste Anführer, aber im Ziel. Weiteres Nachsteuern an Vex (z. B. Durchbruch 4, siehe B2b3) erst zusammen mit B2c prüfen, weil es die Partiedauer betrifft.
 3. **Die Vorschau 24 × 100 bleibt verlässlich:** Alle Werte liegen höchstens 0,9 Punkte neben der Vorschau B2b3.
 4. **Offen:** Partien dauern weiter nur 8,9 Runden (Ziel 15–20, B2c und Frage F74); die Sitzordnung wirkt stark (siehe oben), ist aber kein Ziel von B-3.
+
+## Nachtrag B2c1: Hebel für die Rundenzahl gemessen (2026-12-08)
+
+**Ziel:** Vor jeder Datenänderung messen, wie weit die freigegebenen Stellschrauben (F74: Machtsieg, Durchbruch der Karten, Grundschaden; Startleben bleiben 30) die Partien verlängern.
+
+**Werkzeug:** Die Simulationsreihe kennt jetzt Messvarianten, die nur im Speicher gelten (`tools/sim/src/variant.ts`, `packages/engine/data/` bleibt unverändert):
+
+- `--set pfad=wert[,…]` setzt Zahlen in `config.json`, z. B. `--set powerToWin=6,baseDamage.rampStartsAfterRound=15`.
+- `--breakthrough-factor f` multipliziert `breakthrough` aller Karten und Anführer mit `f` (gerundet, x,5 aufwärts; 0 bleibt 0, ein Wert über 0 bleibt mindestens 1). Mit `0.5` ergibt das die größte erlaubte Senkung (−50 %, B-3): 2 → 1, 3 → 2, 4 → 2, 5 → 3; Durchbruch 1 (Rekrut, Söldner, Geister, Goblin, Brann, Ilyra) kann nicht sinken.
+
+**Messung:** je 24 × 100 Partien, Seeds 1–2.400, GreedyBots (gleiche Seeds wie die Vorschau B2b3; die Basis stimmt mit ihr genau überein). CSV: `docs/sim/hebel-2026-12-08/hebel.csv`.
+
+| Variante | Brann | Ilyra | Vex | Morgra | Machtsiege | Ø Runden (Median, Spanne) |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| Basis (Stand B2b4) | 29,8 % | 25,7 % | 22,2 % | 22,4 % | 11,8 % | 8,9 (9, 6–13) |
+| Durchbruch × 0,5 | 33,1 % | 28,4 % | 13,7 % | 24,9 % | 21,5 % | 9,8 (10, 7–14) |
+| Machtsieg 7 | 29,2 % | 25,8 % | 22,5 % | 22,5 % | **2,5 %** | 9,0 (9, 6–13) |
+| Durchbruch × 0,5 + Machtsieg 7 | 31,7 % | 28,7 % | 14,2 % | 25,3 % | **5,8 %** | 10,1 (10, 7–14) |
+| Grundschaden-Anstieg erst nach Runde 15 | 29,8 % | 25,6 % | 22,3 % | 22,4 % | 12,7 % | 8,9 (9, 6–16) |
+| Durchbruch × 0,5 + Grundschaden ab 15 | 33,4 % | 28,1 % | 13,7 % | 24,7 % | 22,7 % | 9,8 (10, 7–16) |
+| **Durchbruch × 0,5 + Grundschaden ab 15 + Machtsieg 6** | 32,3 % | 28,0 % | **14,3 %** | 25,4 % | 13,1 % | **10,1** (10, 7–16) |
+| *zum Vergleich, nicht freigegeben:* Kapazität 4 | 28,0 % | 22,9 % | 23,6 % | 25,4 % | 12,2 % | 9,0 (9, 6–13) |
+| *zum Vergleich, nicht freigegeben:* Kapazität 3 | 26,5 % | 19,2 % | 23,8 % | 30,5 % | 16,1 % | 9,2 (9, 6–13) |
+| *zum Vergleich:* alles zusammen inkl. Kapazität 3 | 29,8 % | 19,6 % | 16,7 % | 33,9 % | 17,5 % | 10,4 (10, 7–16) |
+
+Die Kapazität (R-3.6) ist zwar ein [TUNING]-Wert, gehört aber nicht zu den Hebeln, die der Standard zu F74 für B2 nennt; sie wurde nur zur Einordnung gemessen.
+
+**Woher der Schaden kommt** (einmalige Auswertung der Ereignisse `breakthrough_damage` in 480 Partien, Seeds 1–480, mit einem Hilfsskript, das nicht im Repository bleibt):
+
+| | Basis | Alles zusammen (inkl. Kapazität 3) |
+| --- | ---: | ---: |
+| Verlorene Fronten je Partie | 31,8 | 38,0 |
+| Verlorene Fronten je Spieler und Runde | 0,90 | 0,91 |
+| Leben je verlorener Front (Durchbruch + Grundschaden) | 3,8 (2,8 + 1,0) | 3,1 (2,1 + 1,0) |
+| Leere Fronten (R-10.2) | selten (unter 4 %) | selten |
+| Leben, die Karten selbst kosten (`life_paid`) | fast keine | fast keine |
+
+### Einordnung
+
+1. **Das Ziel 15–20 Runden ist mit den freigegebenen Hebeln nicht erreichbar.** Die beste zulässige Kombination bringt 10,1 statt 8,9 Runden. Fast jede Front wird entschieden, und jeder Spieler verliert im Schnitt 0,9 Fronten je Runde. Mit 30 Leben müsste eine Niederlage für 15–20 Runden nur etwa 30 / (17,5 × 0,9) ≈ 1,9 Leben kosten; schon der Grundschaden allein ist 1, und der Durchbruch bleibt auch bei −50 % bei etwa 2,1 (viele Einheiten haben Durchbruch 1, ★2 verdoppelt ihn, Geister und Goblins zählen mit).
+2. **Durchbruch −50 % ist der einzige spürbare Hebel (+0,9 Runden), trifft aber Vex hart** (22,2 → 13,7 %): Sein eigener Durchbruch sinkt 3 → 2, Meisterdieb und Kopfgeldjäger verlieren am meisten. Gleichzeitig steigen die Machtsiege auf über 20 %, weil das Leben langsamer sinkt, die Mitte aber gleich schnell Macht bringt.
+3. **Machtsieg 7 allein bringt nichts** (+0,1 Runden) und drückt die Machtsiege unter 10 % (2,5 %). Mit Durchbruch −50 % passt **Machtsieg 6**: Machtsiege 13,1 %.
+4. **Grundschaden später ansteigen lassen wirkt praktisch nicht**, weil kaum eine Partie Runde 11 erreicht; erst bei längeren Partien wird dieser Hebel wichtig (dann eher als Bremse gegen zu lange Partien).
+5. **Kapazität 3** würde Morgra stärken (Geister zählen nicht, R-3.6) und verlängert kaum (9,2 Runden).
+
+**Vorschlag für B2c2** (keine Datenänderung in B2c1): Durchbruch nicht pauschal, sondern gezielt senken (Karten mit hohem Durchbruch, Vex' eigener Durchbruch möglichst nicht), Machtsieg so wählen, dass die Machtsiege bei 10–20 % bleiben, und dabei alle Anführer nahe 25 % halten. Ob das Rundenziel geändert oder ein weiterer Hebel freigegeben wird, klärt **F76**.

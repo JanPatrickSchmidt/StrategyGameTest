@@ -1,0 +1,11 @@
+variante,befehl_zusatz,brann,ilyra,vex,morgra,macht_anteil,macht_95_low,macht_95_high,runden_schnitt,runden_median,runden_min,runden_max,zulaessig_nach_F74
+Basis (Stand B2b4),,29.8,25.7,22.2,22.4,11.8,10.5,13.1,8.9,9,6,13,ja
+Durchbruch x0.5,--breakthrough-factor 0.5,33.1,28.4,13.7,24.9,21.5,19.9,23.1,9.8,10,7,14,ja
+Machtsieg 7,--set powerToWin=7,29.2,25.8,22.5,22.5,2.5,1.9,3.2,9.0,9,6,13,ja
+Durchbruch x0.5 + Machtsieg 7,--breakthrough-factor 0.5 --set powerToWin=7,31.7,28.7,14.2,25.3,5.8,4.9,6.8,10.1,10,7,14,ja
+Grundschaden ab Runde 15,--set baseDamage.rampStartsAfterRound=15,29.8,25.6,22.3,22.4,12.7,11.4,14.1,8.9,9,6,16,ja
+Durchbruch x0.5 + Grundschaden ab 15,--breakthrough-factor 0.5 --set baseDamage.rampStartsAfterRound=15,33.4,28.1,13.7,24.7,22.7,21.0,24.4,9.8,10,7,16,ja
+Durchbruch x0.5 + Grundschaden ab 15 + Machtsieg 6,--breakthrough-factor 0.5 --set baseDamage.rampStartsAfterRound=15,powerToWin=6,32.3,28.0,14.3,25.4,13.1,11.8,14.5,10.1,10,7,16,ja
+Kapazitaet 4,--set boardCapacity=4,28.0,22.9,23.6,25.4,12.2,11.0,13.6,9.0,9,6,13,nein (nicht unter den F74-Hebeln)
+Kapazitaet 3,--set boardCapacity=3,26.5,19.2,23.8,30.5,16.1,14.7,17.6,9.2,9,6,13,nein (nicht unter den F74-Hebeln)
+Alles zusammen (Durchbruch x0.5 + Grundschaden ab 15 + Machtsieg 6 + Kapazitaet 3),--breakthrough-factor 0.5 --set baseDamage.rampStartsAfterRound=15,powerToWin=6,boardCapacity=3,29.8,19.6,16.7,33.9,17.5,16.1,19.1,10.4,10,7,16,nein (Kapazitaet)
