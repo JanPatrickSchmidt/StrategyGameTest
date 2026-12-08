@@ -84,7 +84,7 @@
     "name": "Vex",
     "class": "rogue",
     "race": "goblin",
-    "stats": { "attack": 4, "hp": 6, "breakthrough": 3, "range": 1 },
+    "stats": { "attack": 4, "hp": 7, "breakthrough": 3, "range": 1 },
     "abilities": [{ "trigger": "onManaFull", "name": "Rückenstich", "effects": [{ "op": "damage", "amount": { "kind": "selfAttackTimes", "factor": 2 }, "target": "currentTarget" }] }],
     "active": {
       "name": "Schattenschritt",

@@ -16,6 +16,7 @@ Aufgabe **B1b** (M4 Balancing). Grundlage: Werkzeug aus B1a (`npm run series`, `
 10. **Nachtrag 2026-12-07 (B2b2a, Abschnitt am Ende):** Jeder Ast wurde mit der neuen Option `--branch` einzeln erzwungen (je 24 × 100). Zwei Äste liegen über 35 %: **Brann „Standhaft“ 36,1 %** und **„Weite“ 35,6 %**; knapp darunter **Ilyra „Sturm“ 33,7 %**, obwohl Ilyra mit dem normalen Bot nur 17 % gewinnt. Der Bot wählt oft den schwächeren Ast: Brann zu 78 % „Wucht“ (erzwungen 21,9 %), Ilyra nie „Sturm“. Morgra wählt immer „Schar“; ihre anderen Äste sind schwächer (26,7 / 20,7 %). Spielt Vex „Beute“, steigt Morgra auf 39,7 %. Nachsteuern folgt in B2b2b.
 11. **Nachtrag 2026-12-07 (B2b2b1, Abschnitt am Ende):** Der Bot wählt seinen Ast jetzt nach einer besseren Bewertung (keine Regel- oder Zahlenänderung): Angriff über die Leben typischer Gegner hinaus zählt nicht mehr, und Flächenschaden gilt als verlässlicher, weil Gegner sich bis zum Aufdecken bewegen können. Jetzt wählt jeder Anführer seinen stärksten Ast (Brann „Standhaft“, Ilyra „Sturm“, Vex „Doppelt“, Morgra „Schar“). Vorschau 24 × 100: **Brann 31,5 %, Ilyra 26,0 %, Morgra 22,7 %, Vex 19,8 %** – alle im Ziel. Neu erzwungen liegt **kein Ast mehr über 35 %** (höchster: Brann „Standhaft“ 31,5 %). Brann kommt nur über 35 %, wenn ein Nachbar einen schwachen Ast spielt (bis 36,9 %). Ob Brann noch getunt werden muss, klärt die größere Messung in B2b2b2.
 12. **Nachtrag 2026-12-07 (B2b2b2, Abschnitt am Ende):** Die große Messung (24 × 500, 12.000 Partien) bestätigt die Vorschau: **Brann 31,3 % (95-%-Bereich 30,5–32,2 %)**, Ilyra 26,1 %, Morgra 23,5 %, Vex 19,1 %. Brann liegt sicher unter 35 %, deshalb wurde **nichts getunt**. Offen bleibt die starke Abhängigkeit von der Sitzordnung (Brann je nach Nachbarn 16–62 %) und die Partiedauer (Ø 8,9 Runden, B2c).
+13. **Nachtrag 2026-12-08 (B2b3, Abschnitt am Ende):** Ilyra (26,1 %) und Morgra (23,5 %) liegen nahe 25 % und brauchen **kein Tuning**. Vex war mit 19,1 % der schwächste Anführer; seine Leben steigen von 6 auf **7** (+17 %, innerhalb ±50 %). Vorschau 24 × 100: **Vex 19,8 → 22,2 %**, Brann 31,5 → 29,8 %, Ilyra 26,0 → 25,7 %, Morgra 22,7 → 22,4 %; Machtsiege 11,8 %, Runden unverändert 8,9. Durchbruch 4 hätte Vex auf 24,4 % gebracht, drückt aber die Machtsiege auf 10,3 % (knapp am Ziel von 10 %) und verkürzt die Partien; deshalb die Leben.
 
 ## Messaufbau
 
@@ -430,3 +431,30 @@ Brann ist am stärksten, wenn Vex nicht sein Nachbar ist: links Morgra, rechts I
 3. **Alle Anführer liegen im Ziel.** Ilyra (26,1 %) und Morgra (23,5 %) brauchen nach dieser Messung kein Tuning; das prüft B2b3 formal. Vex ist mit 19,1 % der schwächste Anführer, liegt aber im Ziel; B2b3 soll ihn „nahe 25 %“ halten.
 4. **Die Sitzordnung bleibt ein großer Faktor** (Brann 16–62 %). Das ist kein Ziel von B-3 (dort zählt die Siegquote über alle Sitzordnungen), sollte Jan aber bekannt sein: Vex bremst seine Nachbarn deutlich.
 5. **Partien bleiben zu kurz** (Ø 8,9 Runden statt 15–20) – unverändert offen für B2c bzw. Frage F74.
+
+## Nachtrag B2b3: Ilyra und Morgra geprüft, Vex gestärkt (2026-12-08)
+
+**Frage:** Brauchen Ilyra und Morgra nach der Bestätigung B2b2b2 noch Tuning, und wie bleibt Vex nahe 25 %?
+
+**Ilyra und Morgra:** In der großen Messung B2b2b2 (24 × 500) liegen Ilyra bei 26,1 % (25,3–26,8 %) und Morgra bei 23,5 % (22,8–24,3 %). Beide sind nahe am fairen Wert 25 % und weit unter 35 %; **keine Änderung**.
+
+**Vex:** 19,1 % (18,4–19,8 %), der ganze Bereich liegt unter 20 %. Geprüft wurden einzelne Zahlen von Vex (Startwerte Angriff 4, Leben 6, Durchbruch 3, Rückenstich Faktor 2), jeweils Vorschau 24 × 100 mit den Seeds 1–2400 (gleiche Seeds wie die Vorschau B2b2b1):
+
+| Variante | Brann | Ilyra | Vex | Morgra | Machtsiege | Ø Runden |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| vorher (Vorschau B2b2b1) | 31,5 % | 26,0 % | 19,8 % | 22,7 % | 12,4 % | 8,9 |
+| **Leben 7 (+17 %), übernommen** | 29,8 % | 25,7 % | **22,2 %** (20,6–23,9 %) | 22,4 % | 11,8 % | 8,9 |
+| Leben 8 (+33 %) | 30,2 % | 25,2 % | 21,8 % | 22,8 % | 11,5 % | 8,9 |
+| Leben 9 (+50 %) | 29,2 % | 25,4 % | 22,7 % | 22,7 % | 11,5 % | 8,8 |
+| Durchbruch 4 (+33 %) | 30,3 % | 24,0 % | 24,4 % | 21,4 % | **10,3 %** (9,1–11,5 %) | 8,7 |
+| Rückenstich Faktor 3 (+50 %) | 31,3 % | 26,1 % | 19,9 % | 22,7 % | 12,4 % | 8,9 |
+| Leben 7 und Faktor 3 | 29,5 % | 25,7 % | 22,4 % | 22,4 % | 11,6 % | 8,9 |
+
+**Einordnung:**
+
+1. **Mehr Leben hilft Vex, aber nur bis etwa 22 %.** Ab 7 Leben bringt jedes weitere Leben nichts mehr messbar (alle Bereiche überlappen). Deshalb die kleinste wirksame Änderung: **Leben 6 → 7**.
+2. **Der Rückenstich ist kein Hebel.** Faktor 3 ändert nichts; die Mana-Fähigkeit des Anführers löst offenbar zu selten aus, um zu zählen.
+3. **Durchbruch 4 bringt Vex am nächsten an 25 %**, kostet aber Machtsiege (10,3 %, Bereich unter 10 % möglich) und verkürzt die Partien (8,7 Runden). Beides arbeitet gegen B-3 und gegen B2c. Nicht übernommen; kann nach B2c erneut geprüft werden.
+4. Vex bleibt mit 22 % der schwächste Anführer, alle vier liegen zwischen 22 und 30 %. Die Abschlussmessung 24 × 500 folgt in B2b4.
+
+Zusammenfassungs-CSVs der Vorschau mit Leben 7: `docs/sim/vorschau-2026-12-08/`.

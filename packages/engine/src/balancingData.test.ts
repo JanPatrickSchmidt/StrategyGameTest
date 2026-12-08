@@ -128,6 +128,13 @@ describe("B-3: Kartenwerte nach der Kampf-Kalibrierung", () => {
     expect(steadfastAmounts()).toEqual({ "2": [1, 2], "3": [2, 3], "4": [2, 5] });
   });
 
+  it("B-3: B2b3 – Vex Leben 7 (Vex 19,1 % Siegquote, fair 25 %); Angriff 4 und Durchbruch 3 unverändert", () => {
+    // Startwert Leben 6; die ±50-%-Grenze prüft `startValues.test.ts`.
+    const vex = data.leaders.get("vex");
+    if (!vex) throw new Error("Vex erwartet");
+    expect(vex.stats).toMatchObject({ attack: 4, hp: 7, breakthrough: 3 });
+  });
+
 });
 
 function steadfastAmounts(): Record<string, number[]> {
