@@ -20,6 +20,7 @@ Aufgabe **B1b** (M4 Balancing). Grundlage: Werkzeug aus B1a (`npm run series`, `
 14. **Nachtrag 2026-12-08 (B2b4, Abschnitt am Ende):** Abschlussmessung 24 × 500 (12.000 Partien) mit Vex Leben 7: **Brann 30,1 %, Ilyra 25,4 %, Morgra 23,2 %, Vex 21,3 %** – alle vier im Ziel (≤ 35 %), der höchste 95-%-Bereich endet bei 30,9 %. Vex steigt gegenüber B2b2b2 um 2,2 Punkte (19,1 → 21,3 %). Damit ist **B2b abgeschlossen**. Offen bleiben die kurzen Partien (Ø 8,9 Runden, B2c) und die starke Abhängigkeit von der Sitzordnung.
 15. **Nachtrag 2026-12-08 (B2c1, Abschnitt am Ende):** Alle für die Rundenzahl freigegebenen Hebel einzeln und kombiniert gemessen (24 × 100, nur im Speicher, neues Werkzeug `--set`/`--breakthrough-factor`). **Kein zulässiger Hebel bringt die Partien über 10,1 Runden** (Ziel 15–20): Durchbruch aller Karten −50 % → 9,8 Runden, dazu Grundschaden erst ab Runde 15 und Machtsieg 6 → 10,1 Runden, kostet aber Vex 8 Punkte (22,2 → 14,3 %). Ursache: Jede verlorene Front kostet im Schnitt 3,8 Leben (2,8 Durchbruch + 1 Grundschaden), jeder Spieler verliert fast jede Runde eine Front; für 15–20 Runden dürfte eine Niederlage nur etwa 1,9 Leben kosten. Daraus entsteht **Frage F76**.
 16. **Nachtrag 2026-12-09 (B2c2, Abschnitt am Ende):** Durchbruch von sechs Karten gezielt gesenkt (Funkenreiter, Goblin-Plänkler, Kopfgeldjäger, Klingentänzerin, Champion der Arena, Meisterdieb) und Grundschaden-Anstieg erst nach Runde 15. Vorschau 24 × 100: **9,3 Runden** (vorher 8,9), Brann 29,6 %, Ilyra 24,3 %, Morgra 23,3 %, Vex 22,7 %, Machtsiege 15,9 %. Der Taschendieb bleibt bei Durchbruch 2, weil seine Senkung allein Vex auf 18 % drückt. Machtsieg bleibt 5 (bei 6 nur 8,3 % Machtsiege). Mehr ist mit den freigegebenen Hebeln nicht drin, ohne Vex unter 20 % oder die Machtsiege unter 10 % zu drücken (F76).
+17. **Nachtrag 2026-12-09 (B2c3, Abschnitt am Ende):** Abschlussmessung 24 × 500 (12.000 Partien) mit den Werten aus B2c2 bestätigt die Vorschau: **Brann 29,8 %, Ilyra 24,0 %, Morgra 24,1 %, Vex 22,1 %** – alle im Ziel, keiner unter 20 %. Machtsiege 16,6 %. **Die Partien dauern 9,3 Runden** (Median 9, längste 16; vorher 8,9). Das ist die Meldung für F76: Mit den freigegebenen Hebeln ist nicht mehr drin; für 15–20 Runden brauche ich deine Entscheidung zu F76/F74.
 
 ## Messaufbau
 
@@ -592,3 +593,43 @@ Die Kapazität (R-3.6) ist zwar ein [TUNING]-Wert, gehört aber nicht zu den Heb
 5. **Der späte Grundschaden ändert den Schnitt kaum** (9,3 Runden mit Anstieg nach 10, 13 oder 15), lässt aber die längsten Partien länger laufen (14 → 16 Runden). Er wurde übernommen, weil er die Partien nicht verkürzt und für längere Partien (nach F76) ohnehin später ansetzen muss.
 6. **Das Ziel 15–20 Runden bleibt außer Reichweite.** Die gezielte Senkung bringt +0,4 Runden, die pauschale Senkung aus B2c1 +0,9 Runden, aber auf Kosten von Vex. Die Entscheidung liegt bei Jan (**F76**). Die Abschlussmessung 24 × 500 folgt in B2c3.
 
+
+## Nachtrag B2c3: Abschlussmessung B2c (2026-12-09)
+
+**Frage:** Bestätigt die große Messung die Vorschau aus B2c2 (Durchbruch von sechs Karten gesenkt, Grundschaden-Anstieg erst nach Runde 15)? Wie viele Runden dauern die Partien jetzt (Meldung für **F76**)? **Keine Spielwerte geändert.**
+
+- Befehl: `npm run series -- --games-per-setup 500` (Seeds 1–12.000, wie B2a5, B2b2b2 und B2b4; 24 Sitzordnungen × 500 = 12.000 Partien), Dauer 260 Sekunden, keine Partie mit Fehler.
+- Zusammenfassungs-CSVs in `docs/sim/reihe-2026-12-09/` (gleiche Dateien wie `reihe-2026-12-08/`). `partien.csv` ist nicht eingecheckt und entsteht mit dem Befehl oben in `sim-output/reihe-1-500/`.
+
+### Ergebnis
+
+| Kennzahl | B2b4 (Start B2c) | Vorschau B2c2 (24 × 100) | **B2c3 (24 × 500)** | Ziel B-3 |
+| --- | ---: | ---: | ---: | --- |
+| Hauptmann Brann | 30,1 % | 29,6 % | **29,8 %** (29,0–30,6 %) | ≤ 35 % |
+| Ilyra | 25,4 % | 24,3 % | **24,0 %** (23,2–24,8 %) | ≤ 35 % (fair 25 %) |
+| Morgra | 23,2 % | 23,3 % | **24,1 %** (23,3–24,9 %) | ≤ 35 % |
+| Vex | 21,3 % | 22,7 % | **22,1 %** (21,4–22,8 %) | ≤ 35 % (fair 25 %) |
+| Siegart Leben / Macht / Limit | 87,2 / 12,8 / 0 % | 84,1 / 15,9 / 0 % | 83,4 / 16,6 / 0 % | je ≥ 10 % (Limit nach F73 nicht gewertet) |
+| Runden Schnitt (Median, Spanne) | 8,9 (9, 6–14) | 9,3 (9, 7–16) | **9,3** (9, 6–16) | 15–20 |
+| Sitzplätze 0–3 | 24,1–25,6 % | – | 23,9–25,7 % | – |
+| Gewählter Ast | Standhaft 100 / Sturm 98,4 / Doppelt 97,9 / Schar 100 % | – | Standhaft 100 / Sturm 98,4 / Doppelt 97,9 / Schar 100 % | – |
+
+Rundenverteilung: 6 Runden 0,03 %, 7 Runden 4,8 %, 8 Runden 25,3 %, 9 Runden 31,2 %, 10 Runden 21,2 %, 11 Runden 11,0 %, 12 Runden 4,3 %, 13–16 Runden 2,2 %. Gegenüber B2b4 haben sich die Partien um etwa eine halbe Runde nach hinten verschoben (7 Runden 11,3 → 4,8 %, 10 Runden und mehr 27,1 → 38,3 %).
+
+### Sitzordnung
+
+| Anführer | Spanne je Sitzordnung | Sitzordnungen über 35 % |
+| --- | ---: | ---: |
+| Brann | 12,8–64,9 % | 8 von 24 |
+| Ilyra | 7,5–52,1 % | 8 von 24 |
+| Morgra | 5,9–50,6 % | 6 von 24 |
+| Vex | 10,1–29,5 % | 0 von 24 |
+
+Das Muster aus B2b4 bleibt: Vex bremst seine Nachbarn (Brann ohne Vex als Nachbarn 48,9–59,8 %, mit Vex daneben 14,4–21,8 %).
+
+### Einordnung
+
+1. **Die Vorschau ist bestätigt.** Alle Anführer liegen höchstens 0,8 Punkte neben der Vorschau B2c2 und sicher unter 35 % (höchster 95-%-Bereich: Brann bis 30,6 %). Die Spanne stärkster/schwächster Anführer ist von 8,8 (B2b4) auf 7,7 Punkte gesunken, keiner liegt unter 20 %.
+2. **Machtsiege 16,6 %** (B2b4 12,8 %) – im Zielbereich 10–20 %.
+3. **Meldung für F76: Die Partien dauern jetzt im Schnitt 9,3 Runden** (Median 9, längste 16; vorher 8,9). Mehr geben die freigegebenen Hebel nicht her, ohne Vex unter 20 % oder die Machtsiege unter 10 % zu drücken (B2c1, B2c2). Für 15–20 Runden braucht es eine Entscheidung von Jan: Rundenziel senken, Startleben erhöhen (F74) oder eine Regeländerung (F76).
+4. **B2c ist damit abgeschlossen**, das Ziel 15–20 Runden ist mit den freigegebenen Hebeln nicht erreicht.
