@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="420" viewBox="0 0 720 420" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<rect width="720" height="420" fill="#fff"/>
+<text x="16" y="26" font-size="17" font-weight="bold" fill="#222">Siegquote je Anführer im Verlauf des Balancings</text>
+<text x="16" y="46" font-size="12" fill="#666">je Messung der Simulationsreihe (GreedyBots, alle Sitzordnungen)</text>
+<rect x="70" y="56" width="12" height="12" fill="#4e79a7"/>
+<text x="87" y="66" font-size="12" fill="#222">Hauptmann Brann</text>
+<rect x="205" y="56" width="12" height="12" fill="#f28e2b"/>
+<text x="222" y="66" font-size="12" fill="#222">Ilyra</text>
+<rect x="270" y="56" width="12" height="12" fill="#59a14f"/>
+<text x="287" y="66" font-size="12" fill="#222">Vex</text>
+<rect x="321" y="56" width="12" height="12" fill="#b07aa1"/>
+<text x="338" y="66" font-size="12" fill="#222">Morgra</text>
+<line x1="70" y1="370" x2="690" y2="370" stroke="#ddd"/>
+<text x="64" y="374" font-size="11" text-anchor="end" fill="#666">0 %</text>
+<line x1="70" y1="311.6" x2="690" y2="311.6" stroke="#ddd"/>
+<text x="64" y="315.6" font-size="11" text-anchor="end" fill="#666">10 %</text>
+<line x1="70" y1="253.2" x2="690" y2="253.2" stroke="#ddd"/>
+<text x="64" y="257.2" font-size="11" text-anchor="end" fill="#666">20 %</text>
+<line x1="70" y1="194.8" x2="690" y2="194.8" stroke="#ddd"/>
+<text x="64" y="198.8" font-size="11" text-anchor="end" fill="#666">30 %</text>
+<line x1="70" y1="136.4" x2="690" y2="136.4" stroke="#ddd"/>
+<text x="64" y="140.4" font-size="11" text-anchor="end" fill="#666">40 %</text>
+<line x1="70" y1="78" x2="690" y2="78" stroke="#ddd"/>
+<text x="64" y="82" font-size="11" text-anchor="end" fill="#666">50 %</text>
+<text transform="translate(16 224) rotate(-90)" font-size="12" text-anchor="middle" fill="#666">Siegquote</text>
+<text x="100" y="388" font-size="12" text-anchor="middle" fill="#222">B1b</text>
+<text x="240" y="388" font-size="12" text-anchor="middle" fill="#222">B2a5</text>
+<text x="380" y="388" font-size="12" text-anchor="middle" fill="#222">B2b2b2</text>
+<text x="520" y="388" font-size="12" text-anchor="middle" fill="#222">B2b4</text>
+<text x="660" y="388" font-size="12" text-anchor="middle" fill="#222">B2c3</text>
+<path class="line" d="M100 179L240 102.5L380 187.2L520 194.2L660 196" stroke="#4e79a7" stroke-width="2.5" fill="none"/>
+<circle class="point" data-value="32.7" cx="100" cy="179" r="4" fill="#4e79a7"/>
+<circle class="point" data-value="45.8" cx="240" cy="102.5" r="4" fill="#4e79a7"/>
+<circle class="point" data-value="31.3" cx="380" cy="187.2" r="4" fill="#4e79a7"/>
+<circle class="point" data-value="30.1" cx="520" cy="194.2" r="4" fill="#4e79a7"/>
+<circle class="point" data-value="29.8" cx="660" cy="196" r="4" fill="#4e79a7"/>
+<path class="line" d="M100 261.4L240 299.3L380 217.6L520 221.7L660 229.8" stroke="#f28e2b" stroke-width="2.5" fill="none"/>
+<circle class="point" data-value="18.6" cx="100" cy="261.4" r="4" fill="#f28e2b"/>
+<circle class="point" data-value="12.1" cx="240" cy="299.3" r="4" fill="#f28e2b"/>
+<circle class="point" data-value="26.1" cx="380" cy="217.6" r="4" fill="#f28e2b"/>
+<circle class="point" data-value="25.4" cx="520" cy="221.7" r="4" fill="#f28e2b"/>
+<circle class="point" data-value="24" cx="660" cy="229.8" r="4" fill="#f28e2b"/>
+<path class="line" d="M100 346.6L240 251.4L380 258.5L520 245.6L660 240.9" stroke="#59a14f" stroke-width="2.5" fill="none"/>
+<circle class="point" data-value="4" cx="100" cy="346.6" r="4" fill="#59a14f"/>
+<circle class="point" data-value="20.3" cx="240" cy="251.4" r="4" fill="#59a14f"/>
+<circle class="point" data-value="19.1" cx="380" cy="258.5" r="4" fill="#59a14f"/>
+<circle class="point" data-value="21.3" cx="520" cy="245.6" r="4" fill="#59a14f"/>
+<circle class="point" data-value="22.1" cx="660" cy="240.9" r="4" fill="#59a14f"/>
+<path class="line" d="M100 109L240 242.7L380 232.8L520 234.5L660 229.3" stroke="#b07aa1" stroke-width="2.5" fill="none"/>
+<circle class="point" data-value="44.7" cx="100" cy="109" r="4" fill="#b07aa1"/>
+<circle class="point" data-value="21.8" cx="240" cy="242.7" r="4" fill="#b07aa1"/>
+<circle class="point" data-value="23.5" cx="380" cy="232.8" r="4" fill="#b07aa1"/>
+<circle class="point" data-value="23.2" cx="520" cy="234.5" r="4" fill="#b07aa1"/>
+<circle class="point" data-value="24.1" cx="660" cy="229.3" r="4" fill="#b07aa1"/>
+<text x="668" y="200" font-size="11" fill="#4e79a7">29,8 %</text>
+<text x="668" y="233.3" font-size="11" fill="#b07aa1">24,1 %</text>
+<text x="668" y="245.3" font-size="11" fill="#f28e2b">24,0 %</text>
+<text x="668" y="257.3" font-size="11" fill="#59a14f">22,1 %</text>
+<line class="ref" x1="70" y1="224" x2="690" y2="224" stroke="#2e86de" stroke-dasharray="6 4" stroke-width="1.5"/>
+<text x="74" y="220" font-size="11" fill="#2e86de" stroke="#fff" stroke-width="3" paint-order="stroke">fair 25 %</text>
+<line class="ref" x1="70" y1="165.6" x2="690" y2="165.6" stroke="#c0392b" stroke-dasharray="6 4" stroke-width="1.5"/>
+<text x="74" y="161.6" font-size="11" fill="#c0392b" stroke="#fff" stroke-width="3" paint-order="stroke">Grenze 35 % (B-3)</text>
+<line x1="70" y1="370" x2="690" y2="370" stroke="#666"/>
+</svg>

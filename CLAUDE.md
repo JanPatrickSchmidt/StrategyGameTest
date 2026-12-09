@@ -66,6 +66,7 @@ Lieber eine Aufgabe sauber abschließen als drei anfangen.
 | `npm run sim -- --games 100` | Simulation mit Bots (`tools/sim`), CSV nach `sim-output/`; Optionen siehe `docs/STATUS.md` „Zum Ausprobieren“ |
 | `npm run calibrate -- --battles 2000 --budget 6,10,15` | Kampf-Kalibrierung (B0, `tools/sim/src/calibration.ts`): Siegquote je Karte und Sternstufe, ★2 gegen dreifache Kosten; CSVs nach `sim-output/` |
 | `npm run series -- --games-per-setup 2000` | Simulationsreihe (B1a, `tools/sim/src/series.ts`): alle 24 Sitzordnungen der Anführer gleich oft mit GreedyBots, Kennzahlen und Bewertung nach B-3; CSVs nach `sim-output/reihe-<seed>-<n>/` |
+| `npm run charts -- --current docs/sim/reihe-<datum> --history "B1b=docs/sim/reihe-…,…" --out ordner` | Berichtsdiagramme (B3a, `tools/sim/src/charts.ts`): SVG-Bilder aus den CSVs der Simulationsreihe (Siegquoten, Runden, Siegarten, Karten, Sitzordnung, Verlauf) |
 
 ## Commits
 

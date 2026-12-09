@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="420" viewBox="0 0 720 420" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<rect width="720" height="420" fill="#fff"/>
+<text x="16" y="26" font-size="17" font-weight="bold" fill="#222">Wie viele Runden dauert eine Partie?</text>
+<text x="16" y="46" font-size="12" fill="#666">12000 Partien, Ø 9,3 Runden; blau: Ziel 15–20</text>
+<line x1="70" y1="370" x2="700" y2="370" stroke="#ddd"/>
+<text x="64" y="374" font-size="11" text-anchor="end" fill="#666">0 %</text>
+<line x1="70" y1="297" x2="700" y2="297" stroke="#ddd"/>
+<text x="64" y="301" font-size="11" text-anchor="end" fill="#666">10 %</text>
+<line x1="70" y1="224" x2="700" y2="224" stroke="#ddd"/>
+<text x="64" y="228" font-size="11" text-anchor="end" fill="#666">20 %</text>
+<line x1="70" y1="151" x2="700" y2="151" stroke="#ddd"/>
+<text x="64" y="155" font-size="11" text-anchor="end" fill="#666">30 %</text>
+<line x1="70" y1="78" x2="700" y2="78" stroke="#ddd"/>
+<text x="64" y="82" font-size="11" text-anchor="end" fill="#666">40 %</text>
+<text transform="translate(16 224) rotate(-90)" font-size="12" text-anchor="middle" fill="#666">Anteil der Partien</text>
+<rect class="bar" data-value="0" x="74.9" y="370" width="21.6" height="0" fill="#4e79a7"/>
+<text x="85.8" y="388" font-size="12" text-anchor="middle" fill="#222">1</text>
+<rect class="bar" data-value="0" x="106.4" y="370" width="21.6" height="0" fill="#4e79a7"/>
+<text x="117.3" y="388" font-size="12" text-anchor="middle" fill="#222">2</text>
+<rect class="bar" data-value="0" x="137.9" y="370" width="21.6" height="0" fill="#4e79a7"/>
+<text x="148.8" y="388" font-size="12" text-anchor="middle" fill="#222">3</text>
+<rect class="bar" data-value="0" x="169.4" y="370" width="21.6" height="0" fill="#4e79a7"/>
+<text x="180.3" y="388" font-size="12" text-anchor="middle" fill="#222">4</text>
+<rect class="bar" data-value="0" x="200.9" y="370" width="21.6" height="0" fill="#4e79a7"/>
+<text x="211.8" y="388" font-size="12" text-anchor="middle" fill="#222">5</text>
+<rect class="bar" data-value="0" x="232.4" y="370" width="21.6" height="0" fill="#4e79a7"/>
+<text x="243.3" y="388" font-size="12" text-anchor="middle" fill="#222">6</text>
+<rect class="bar" data-value="4.8" x="263.9" y="335" width="21.6" height="35" fill="#4e79a7"/>
+<text x="274.8" y="388" font-size="12" text-anchor="middle" fill="#222">7</text>
+<rect class="bar" data-value="25.3" x="295.4" y="185.3" width="21.6" height="184.7" fill="#4e79a7"/>
+<text x="306.3" y="388" font-size="12" text-anchor="middle" fill="#222">8</text>
+<rect class="bar" data-value="31.2" x="326.9" y="142.2" width="21.6" height="227.8" fill="#4e79a7"/>
+<text x="337.8" y="388" font-size="12" text-anchor="middle" fill="#222">9</text>
+<rect class="bar" data-value="21.2" x="358.4" y="215.2" width="21.6" height="154.8" fill="#4e79a7"/>
+<text x="369.3" y="388" font-size="12" text-anchor="middle" fill="#222">10</text>
+<rect class="bar" data-value="11" x="389.9" y="289.7" width="21.6" height="80.3" fill="#4e79a7"/>
+<text x="400.8" y="388" font-size="12" text-anchor="middle" fill="#222">11</text>
+<rect class="bar" data-value="4.3" x="421.4" y="338.6" width="21.6" height="31.4" fill="#4e79a7"/>
+<text x="432.3" y="388" font-size="12" text-anchor="middle" fill="#222">12</text>
+<rect class="bar" data-value="1.5" x="452.9" y="359.1" width="21.6" height="10.9" fill="#4e79a7"/>
+<text x="463.8" y="388" font-size="12" text-anchor="middle" fill="#222">13</text>
+<rect class="bar" data-value="0.5" x="484.4" y="366.4" width="21.6" height="3.6" fill="#4e79a7"/>
+<text x="495.3" y="388" font-size="12" text-anchor="middle" fill="#222">14</text>
+<rect class="bar" data-value="0.1" x="515.9" y="369.3" width="21.6" height="0.7" fill="#4e79a7"/>
+<text x="526.8" y="388" font-size="12" text-anchor="middle" fill="#222">15</text>
+<rect class="bar" data-value="0.1" x="547.4" y="369.3" width="21.6" height="0.7" fill="#4e79a7"/>
+<text x="558.3" y="388" font-size="12" text-anchor="middle" fill="#222">16</text>
+<rect class="bar" data-value="0" x="578.9" y="370" width="21.6" height="0" fill="#4e79a7"/>
+<text x="589.8" y="388" font-size="12" text-anchor="middle" fill="#222">17</text>
+<rect class="bar" data-value="0" x="610.4" y="370" width="21.6" height="0" fill="#4e79a7"/>
+<text x="621.3" y="388" font-size="12" text-anchor="middle" fill="#222">18</text>
+<rect class="bar" data-value="0" x="641.9" y="370" width="21.6" height="0" fill="#4e79a7"/>
+<text x="652.8" y="388" font-size="12" text-anchor="middle" fill="#222">19</text>
+<rect class="bar" data-value="0" x="673.4" y="370" width="21.6" height="0" fill="#4e79a7"/>
+<text x="684.3" y="388" font-size="12" text-anchor="middle" fill="#222">20</text>
+<line x1="70" y1="370" x2="700" y2="370" stroke="#666"/>
+<rect class="band" x="511" y="78" width="189" height="292" fill="#2e86de" fill-opacity="0.12"/>
+<text x="605.5" y="92" font-size="11" text-anchor="middle" fill="#2e86de">Ziel 15–20 Runden (B-3)</text>
+</svg>

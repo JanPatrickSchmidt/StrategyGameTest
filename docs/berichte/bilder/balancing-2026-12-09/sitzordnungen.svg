@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="420" viewBox="0 0 720 420" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<rect width="720" height="420" fill="#fff"/>
+<text x="16" y="26" font-size="17" font-weight="bold" fill="#222">Einfluss der Sitzordnung</text>
+<text x="16" y="46" font-size="12" fill="#666">Siegquote je Anführer in 24 Sitzordnungen: Balken = Mittel, Strich = kleinster bis größter Wert</text>
+<line x1="70" y1="370" x2="700" y2="370" stroke="#ddd"/>
+<text x="64" y="374" font-size="11" text-anchor="end" fill="#666">0 %</text>
+<line x1="70" y1="297" x2="700" y2="297" stroke="#ddd"/>
+<text x="64" y="301" font-size="11" text-anchor="end" fill="#666">20 %</text>
+<line x1="70" y1="224" x2="700" y2="224" stroke="#ddd"/>
+<text x="64" y="228" font-size="11" text-anchor="end" fill="#666">40 %</text>
+<line x1="70" y1="151" x2="700" y2="151" stroke="#ddd"/>
+<text x="64" y="155" font-size="11" text-anchor="end" fill="#666">60 %</text>
+<line x1="70" y1="78" x2="700" y2="78" stroke="#ddd"/>
+<text x="64" y="82" font-size="11" text-anchor="end" fill="#666">80 %</text>
+<text transform="translate(16 224) rotate(-90)" font-size="12" text-anchor="middle" fill="#666">Siegquote</text>
+<rect class="bar" data-value="29.82083333333333" x="119.8" y="261.2" width="58" height="108.8" fill="#bab0ac"/>
+<path class="ci" d="M148.8 323.3V133.1M143.8 323.3H153.8M143.8 133.1H153.8" stroke="#222" stroke-width="1.2" fill="none"/>
+<text x="148.8" y="388" font-size="12" text-anchor="middle" fill="#222">Hauptmann Brann</text>
+<rect class="bar" data-value="23.991666666666664" x="277.3" y="282.4" width="58" height="87.6" fill="#bab0ac"/>
+<path class="ci" d="M306.3 342.6V179.8M301.3 342.6H311.3M301.3 179.8H311.3" stroke="#222" stroke-width="1.2" fill="none"/>
+<text x="306.3" y="388" font-size="12" text-anchor="middle" fill="#222">Ilyra</text>
+<rect class="bar" data-value="22.087500000000002" x="434.8" y="289.4" width="58" height="80.6" fill="#bab0ac"/>
+<path class="ci" d="M463.8 333.1V262.3M458.8 333.1H468.8M458.8 262.3H468.8" stroke="#222" stroke-width="1.2" fill="none"/>
+<text x="463.8" y="388" font-size="12" text-anchor="middle" fill="#222">Vex</text>
+<rect class="bar" data-value="24.104166666666657" x="592.3" y="282" width="58" height="88" fill="#bab0ac"/>
+<path class="ci" d="M621.3 348.5V185.3M616.3 348.5H626.3M616.3 185.3H626.3" stroke="#222" stroke-width="1.2" fill="none"/>
+<text x="621.3" y="388" font-size="12" text-anchor="middle" fill="#222">Morgra</text>
+<line class="ref" x1="70" y1="278.8" x2="700" y2="278.8" stroke="#2e86de" stroke-dasharray="6 4" stroke-width="1.5"/>
+<text x="74" y="274.8" font-size="11" fill="#2e86de" stroke="#fff" stroke-width="3" paint-order="stroke">fair 25 %</text>
+<line class="ref" x1="70" y1="242.3" x2="700" y2="242.3" stroke="#c0392b" stroke-dasharray="6 4" stroke-width="1.5"/>
+<text x="74" y="238.3" font-size="11" fill="#c0392b" stroke="#fff" stroke-width="3" paint-order="stroke">Grenze 35 % (B-3)</text>
+<line x1="70" y1="370" x2="700" y2="370" stroke="#666"/>
+<text x="158.8" y="137.1" font-size="11" fill="#222">64,9 %</text>
+<text x="158.8" y="327.3" font-size="11" fill="#222">12,8 %</text>
+<text x="316.3" y="183.8" font-size="11" fill="#222">52,1 %</text>
+<text x="316.3" y="346.6" font-size="11" fill="#222">7,5 %</text>
+<text x="473.8" y="266.3" font-size="11" fill="#222">29,5 %</text>
+<text x="473.8" y="337.1" font-size="11" fill="#222">10,1 %</text>
+<text x="631.3" y="189.3" font-size="11" fill="#222">50,6 %</text>
+<text x="631.3" y="352.5" font-size="11" fill="#222">5,9 %</text>
+</svg>

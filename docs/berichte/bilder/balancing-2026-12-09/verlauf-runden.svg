@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="420" viewBox="0 0 720 420" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<rect width="720" height="420" fill="#fff"/>
+<text x="16" y="26" font-size="17" font-weight="bold" fill="#222">Ø Rundenzahl im Verlauf des Balancings</text>
+<text x="16" y="46" font-size="12" fill="#666">je Messung der Simulationsreihe; blau: Ziel 15–20</text>
+<rect class="band" x="70" y="136.4" width="620" height="58.4" fill="#2e86de" fill-opacity="0.12"/>
+<text x="686" y="150.4" font-size="11" text-anchor="end" fill="#2e86de">Ziel 15–20 Runden (B-3)</text>
+<line x1="70" y1="370" x2="690" y2="370" stroke="#ddd"/>
+<text x="64" y="374" font-size="11" text-anchor="end" fill="#666">0</text>
+<line x1="70" y1="311.6" x2="690" y2="311.6" stroke="#ddd"/>
+<text x="64" y="315.6" font-size="11" text-anchor="end" fill="#666">5</text>
+<line x1="70" y1="253.2" x2="690" y2="253.2" stroke="#ddd"/>
+<text x="64" y="257.2" font-size="11" text-anchor="end" fill="#666">10</text>
+<line x1="70" y1="194.8" x2="690" y2="194.8" stroke="#ddd"/>
+<text x="64" y="198.8" font-size="11" text-anchor="end" fill="#666">15</text>
+<line x1="70" y1="136.4" x2="690" y2="136.4" stroke="#ddd"/>
+<text x="64" y="140.4" font-size="11" text-anchor="end" fill="#666">20</text>
+<line x1="70" y1="78" x2="690" y2="78" stroke="#ddd"/>
+<text x="64" y="82" font-size="11" text-anchor="end" fill="#666">25</text>
+<text transform="translate(16 224) rotate(-90)" font-size="12" text-anchor="middle" fill="#666">Runden je Partie</text>
+<text x="100" y="388" font-size="12" text-anchor="middle" fill="#222">B1b</text>
+<text x="240" y="388" font-size="12" text-anchor="middle" fill="#222">B2a5</text>
+<text x="380" y="388" font-size="12" text-anchor="middle" fill="#222">B2b2b2</text>
+<text x="520" y="388" font-size="12" text-anchor="middle" fill="#222">B2b4</text>
+<text x="660" y="388" font-size="12" text-anchor="middle" fill="#222">B2c3</text>
+<path class="line" d="M100 258L240 268.5L380 265.8L520 266.6L660 261.3" stroke="#4e79a7" stroke-width="2.5" fill="none"/>
+<circle class="point" data-value="9.585166666666666" cx="100" cy="258" r="4" fill="#4e79a7"/>
+<circle class="point" data-value="8.6935" cx="240" cy="268.5" r="4" fill="#4e79a7"/>
+<circle class="point" data-value="8.92475" cx="380" cy="265.8" r="4" fill="#4e79a7"/>
+<circle class="point" data-value="8.853666666666667" cx="520" cy="266.6" r="4" fill="#4e79a7"/>
+<circle class="point" data-value="9.309083333333334" cx="660" cy="261.3" r="4" fill="#4e79a7"/>
+<text x="668" y="265.3" font-size="11" fill="#4e79a7">9,3</text>
+<line x1="70" y1="370" x2="690" y2="370" stroke="#666"/>
+</svg>
