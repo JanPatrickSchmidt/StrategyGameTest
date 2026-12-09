@@ -140,13 +140,16 @@ describe("C6b: Spielende", () => {
 
   it("R-13.2: alle übrigen scheiden gleichzeitig aus – zwei Spieler teilen sich Platz 1", () => {
     // Alle Spieler planen nichts (R-7.9); nur die Anführer kämpfen, bis alle gleichzeitig ausscheiden.
-    const state = createGame(data, defaultLeaders(data), 1);
-    for (let i = 0; i < data.config.maxRounds + 2; i++) {
-      const step = advance(state, data);
+    // Das Szenario braucht den Grundschaden-Anstieg nach Runde 10 (Startwert R-10.5; seit B2c2 in den Daten 15),
+    // damit Bot 3 und Bot 4 in derselben Runde ausscheiden. Geprüft wird hier R-13.2, nicht die Zahl.
+    const rampData = { ...data, config: { ...data.config, baseDamage: { ...data.config.baseDamage, rampStartsAfterRound: 10 } } };
+    const state = createGame(rampData, defaultLeaders(rampData), 1);
+    for (let i = 0; i < rampData.config.maxRounds + 2; i++) {
+      const step = advance(state, rampData);
       if (step.waitingFor === "nothing") break;
       for (const p of step.players) submitPlanning(state, p, { play: [], buy: [], position: [] });
     }
-    const summary = gameEndSummary(data, playerView(state, HUMAN));
+    const summary = gameEndSummary(rampData, playerView(state, HUMAN));
     if (!summary) throw new Error("kein Ergebnis");
     expect(summary.reason).toBe("allEliminated");
     expect(summary.winners).toEqual([2, 3]);

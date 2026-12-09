@@ -19,6 +19,7 @@ Aufgabe **B1b** (M4 Balancing). Grundlage: Werkzeug aus B1a (`npm run series`, `
 13. **Nachtrag 2026-12-08 (B2b3, Abschnitt am Ende):** Ilyra (26,1 %) und Morgra (23,5 %) liegen nahe 25 % und brauchen **kein Tuning**. Vex war mit 19,1 % der schwächste Anführer; seine Leben steigen von 6 auf **7** (+17 %, innerhalb ±50 %). Vorschau 24 × 100: **Vex 19,8 → 22,2 %**, Brann 31,5 → 29,8 %, Ilyra 26,0 → 25,7 %, Morgra 22,7 → 22,4 %; Machtsiege 11,8 %, Runden unverändert 8,9. Durchbruch 4 hätte Vex auf 24,4 % gebracht, drückt aber die Machtsiege auf 10,3 % (knapp am Ziel von 10 %) und verkürzt die Partien; deshalb die Leben.
 14. **Nachtrag 2026-12-08 (B2b4, Abschnitt am Ende):** Abschlussmessung 24 × 500 (12.000 Partien) mit Vex Leben 7: **Brann 30,1 %, Ilyra 25,4 %, Morgra 23,2 %, Vex 21,3 %** – alle vier im Ziel (≤ 35 %), der höchste 95-%-Bereich endet bei 30,9 %. Vex steigt gegenüber B2b2b2 um 2,2 Punkte (19,1 → 21,3 %). Damit ist **B2b abgeschlossen**. Offen bleiben die kurzen Partien (Ø 8,9 Runden, B2c) und die starke Abhängigkeit von der Sitzordnung.
 15. **Nachtrag 2026-12-08 (B2c1, Abschnitt am Ende):** Alle für die Rundenzahl freigegebenen Hebel einzeln und kombiniert gemessen (24 × 100, nur im Speicher, neues Werkzeug `--set`/`--breakthrough-factor`). **Kein zulässiger Hebel bringt die Partien über 10,1 Runden** (Ziel 15–20): Durchbruch aller Karten −50 % → 9,8 Runden, dazu Grundschaden erst ab Runde 15 und Machtsieg 6 → 10,1 Runden, kostet aber Vex 8 Punkte (22,2 → 14,3 %). Ursache: Jede verlorene Front kostet im Schnitt 3,8 Leben (2,8 Durchbruch + 1 Grundschaden), jeder Spieler verliert fast jede Runde eine Front; für 15–20 Runden dürfte eine Niederlage nur etwa 1,9 Leben kosten. Daraus entsteht **Frage F76**.
+16. **Nachtrag 2026-12-09 (B2c2, Abschnitt am Ende):** Durchbruch von sechs Karten gezielt gesenkt (Funkenreiter, Goblin-Plänkler, Kopfgeldjäger, Klingentänzerin, Champion der Arena, Meisterdieb) und Grundschaden-Anstieg erst nach Runde 15. Vorschau 24 × 100: **9,3 Runden** (vorher 8,9), Brann 29,6 %, Ilyra 24,3 %, Morgra 23,3 %, Vex 22,7 %, Machtsiege 15,9 %. Der Taschendieb bleibt bei Durchbruch 2, weil seine Senkung allein Vex auf 18 % drückt. Machtsieg bleibt 5 (bei 6 nur 8,3 % Machtsiege). Mehr ist mit den freigegebenen Hebeln nicht drin, ohne Vex unter 20 % oder die Machtsiege unter 10 % zu drücken (F76).
 
 ## Messaufbau
 
@@ -546,3 +547,48 @@ Die Kapazität (R-3.6) ist zwar ein [TUNING]-Wert, gehört aber nicht zu den Heb
 5. **Kapazität 3** würde Morgra stärken (Geister zählen nicht, R-3.6) und verlängert kaum (9,2 Runden).
 
 **Vorschlag für B2c2** (keine Datenänderung in B2c1): Durchbruch nicht pauschal, sondern gezielt senken (Karten mit hohem Durchbruch, Vex' eigener Durchbruch möglichst nicht), Machtsieg so wählen, dass die Machtsiege bei 10–20 % bleiben, und dabei alle Anführer nahe 25 % halten. Ob das Rundenziel geändert oder ein weiterer Hebel freigegeben wird, klärt **F76**.
+
+## Nachtrag B2c2: Durchbruch gezielt gesenkt (2026-12-09)
+
+**Ziel (Standard zu F76):** mit den freigegebenen Hebeln möglichst viele Runden, alle Anführer höchstens 35 % und möglichst nahe 25 % (keiner unter 20 %), Machtsiege 10–20 %.
+
+**Werkzeug:** neue Messoption `--card id.pfad=wert[,…]` für einzelne Werte von Karten oder Anführern, nur im Speicher (z. B. `--card master_thief.stats.breakthrough=3,vex.stats.hp=8`). Sie gilt nach `--breakthrough-factor`, ein Einzelwert gewinnt also.
+
+**Messung:** je 24 × 100 Partien, Seeds 1–2.400, GreedyBots (gleiche Seeds wie B2c1; die Basis stimmt mit B2c1 genau überein). Gesenkt wurden die sieben Karten mit Durchbruch 2 oder mehr, jeweils so weit, wie B-3 erlaubt (Meisterdieb 5 → 3 statt 2,5). Durchbruch 1 kann nicht weiter sinken. CSV: `docs/sim/hebel-2026-12-09/hebel.csv`.
+
+| Variante | Brann | Ilyra | Vex | Morgra | Machtsiege | Ø Runden (Median, Spanne) |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| Basis (Stand B2b4) | 29,8 % | 25,7 % | 22,2 % | 22,4 % | 11,8 % | 8,9 (9, 6–13) |
+| nur Funkenreiter 3 → 2 | 29,3 % | 25,5 % | 22,3 % | 23,0 % | 12,1 % | 8,9 (9, 6–13) |
+| nur Goblin-Plänkler 2 → 1 | 29,8 % | 25,8 % | 21,7 % | 22,8 % | 11,8 % | 8,9 (9, 6–13) |
+| nur Taschendieb 2 → 1 | 32,0 % | 27,1 % | **18,1 %** | 22,7 % | 14,1 % | 9,0 (9, 6–13) |
+| nur Kopfgeldjäger 4 → 2 | 30,3 % | 24,9 % | 22,7 % | 22,1 % | 13,7 % | 9,1 (9, 6–14) |
+| nur Klingentänzerin 3 → 2 | 30,0 % | 25,1 % | 22,3 % | 22,7 % | 12,0 % | 8,9 (9, 6–13) |
+| nur Champion der Arena 3 → 2 | 29,7 % | 26,0 % | 22,1 % | 22,3 % | 12,1 % | 8,9 (9, 6–13) |
+| nur Meisterdieb 5 → 3 | 29,8 % | 25,6 % | 22,1 % | 22,6 % | 11,9 % | 8,9 (9, 6–13) |
+| alle 7 hohen Durchbrüche (−33 bis −50 %) | 31,0 % | 27,0 % | 18,3 % | 23,7 % | 17,6 % | 9,5 (9, 7–14) |
+| alle 7 + Machtsieg 6 | 30,3 % | 26,5 % | 19,0 % | 24,2 % | 9,3 % | 9,6 (9, 7–14) |
+| alle 7 + Grundschaden ab 15 | 31,2 % | 26,8 % | 18,5 % | 23,5 % | 18,4 % | 9,5 (9, 7–16) |
+| alle 7 + Grundschaden ab 15 + Machtsieg 6 | 30,3 % | 26,4 % | 19,3 % | 23,9 % | 10,2 % | 9,7 (9, 7–16) |
+| alle 7 + Grundschaden ab 15 + Meisterdieb 4 | 31,2 % | 26,9 % | 18,3 % | 23,6 % | 18,3 % | 9,5 (9, 7–16) |
+| alle 7 + Grundschaden ab 15 + Vex Leben 8 | 30,8 % | 27,3 % | 17,9 % | 24,0 % | 17,0 % | 9,5 (9, 7–16) |
+| alle 7 + Grundschaden ab 15 + Machtsieg 6 + Vex Leben 8 | 30,4 % | 27,0 % | 18,5 % | 24,1 % | 9,3 % | 9,7 (10, 7–16) |
+| alle 7 + Grundschaden ab 15 + Vex Angriff 5 | 29,2 % | 28,5 % | 16,9 % | 25,5 % | 16,9 % | 9,5 (9, 7–16) |
+| alle 7 + Grundschaden ab 15 + Machtsieg 6 + Vex Angriff 5 | 28,6 % | 28,4 % | 17,0 % | 26,1 % | 8,9 % | 9,7 (9, 7–16) |
+| alle 7 + Grundschaden ab 15 + Vex Durchbruch 4 | 28,1 % | 23,9 % | 25,0 % | 23,1 % | 15,2 % | 9,2 (9, 7–16) |
+| alle 7 + Grundschaden ab 15 + Machtsieg 6 + Vex Durchbruch 4 | 28,1 % | 23,7 % | 25,1 % | 23,1 % | 8,2 % | 9,4 (9, 7–16) |
+| 6 ohne Taschendieb | 29,6 % | 24,3 % | 22,6 % | 23,5 % | 15,1 % | 9,3 (9, 7–14) |
+| 6 ohne Taschendieb + Grundschaden ab 13 | 29,6 % | 24,3 % | 22,7 % | 23,3 % | 15,9 % | 9,3 (9, 7–15) |
+| **6 ohne Taschendieb + Grundschaden ab 15 (übernommen)** | 29,6 % | 24,3 % | 22,7 % | 23,3 % | 15,9 % | **9,3** (9, 7–16) |
+| 6 ohne Taschendieb + Grundschaden ab 15 + Machtsieg 6 | 28,9 % | 24,5 % | 23,3 % | 23,3 % | **8,3 %** | 9,5 (9, 7–16) |
+| **Vorschau mit den neuen Daten (ohne Variante)** | **29,6 %** | **24,3 %** | **22,7 %** | **23,3 %** | **15,9 %** | **9,3** (9, 7–16) |
+
+### Einordnung
+
+1. **Übernommen:** Funkenreiter 3 → 2, Goblin-Plänkler 2 → 1, Kopfgeldjäger 4 → 2, Klingentänzerin 3 → 2, Champion der Arena 3 → 2, Meisterdieb 5 → 3 und Grundschaden-Anstieg erst nach Runde 15. Die Partien dauern **9,3 statt 8,9 Runden**, die längsten 16 statt 13. Alle Anführer liegen zwischen 22,7 und 29,6 %, die Machtsiege bei 15,9 %.
+2. **Der Taschendieb ist Vex' Startkarte** (Startkarte der Schurken, zwei Stück im Startdeck). Einzeln gesenkt ändert nur er die Siegquoten spürbar (Vex 22,2 → 18,1 %); die anderen sechs Karten kosten Vex fast nichts. Ohne den Taschendieb gehen 0,2 Runden verloren (9,5 → 9,3), dafür bleibt Vex über 20 %.
+3. **Vex lässt sich mit den Taschendieb-Senkungen nicht gut ausgleichen.** Vex Leben 8 oder Angriff 5 helfen nicht (17,9 / 16,9 %). Vex Durchbruch 4 bringt ihn auf 25 %, verkürzt die Partien aber wieder auf 9,2 Runden.
+4. **Machtsieg bleibt 5.** Mit 6 dauern die Partien 0,2 Runden länger, aber die Machtsiege fallen auf 8,3 % (Ziel mindestens 10 %). Die Variante mit allen sieben Karten und Machtsieg 6 (9,7 Runden, Machtsiege 10,2 %) scheidet aus, weil Vex auf 19,3 % fällt.
+5. **Der späte Grundschaden ändert den Schnitt kaum** (9,3 Runden mit Anstieg nach 10, 13 oder 15), lässt aber die längsten Partien länger laufen (14 → 16 Runden). Er wurde übernommen, weil er die Partien nicht verkürzt und für längere Partien (nach F76) ohnehin später ansetzen muss.
+6. **Das Ziel 15–20 Runden bleibt außer Reichweite.** Die gezielte Senkung bringt +0,4 Runden, die pauschale Senkung aus B2c1 +0,9 Runden, aber auf Kosten von Vex. Die Entscheidung liegt bei Jan (**F76**). Die Abschlussmessung 24 × 500 folgt in B2c3.
+

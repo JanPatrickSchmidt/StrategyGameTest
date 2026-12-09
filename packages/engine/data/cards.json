@@ -25,10 +25,10 @@
       "abilities": [{ "trigger": "onAllyDeath", "effects": [{ "op": "gainMana", "amount": 10, "target": "allAllies" }] }] },
 
     { "id": "spark_rider", "name": "Funkenreiter", "type": "unit", "cost": 2, "race": "goblin", "class": "rogue", "pool": "kingdom",
-      "stats": { "attack": 4, "hp": 2, "breakthrough": 3, "range": 1 },
+      "stats": { "attack": 4, "hp": 2, "breakthrough": 2, "range": 1 },
       "altCost": { "bloodToll": 2 } },
     { "id": "goblin_skirmisher", "name": "Goblin-Plänkler", "type": "unit", "cost": 2, "race": "goblin", "class": "warrior", "pool": "kingdom",
-      "stats": { "attack": 2, "hp": 4, "breakthrough": 2, "range": 1 },
+      "stats": { "attack": 2, "hp": 4, "breakthrough": 1, "range": 1 },
       "abilities": [{ "trigger": "onDeath", "effects": [{ "op": "gainGold", "amount": 1, "when": "now", "to": "treasury" }] }] },
     { "id": "tinker", "name": "Kesselflicker", "type": "unit", "cost": 3, "race": "goblin", "class": "shaman", "pool": "kingdom",
       "stats": { "attack": 1, "hp": 4, "breakthrough": 0, "range": 2 },
@@ -39,7 +39,7 @@
       "stats": { "attack": 2, "hp": 5, "breakthrough": 0, "range": 3 },
       "abilities": [{ "trigger": "onFrontWin", "effects": [{ "op": "giveCurse", "to": "frontOpponent" }] }] },
     { "id": "bounty_hunter", "name": "Kopfgeldjäger", "type": "unit", "cost": 5, "race": "human", "class": "rogue", "pool": "kingdom",
-      "stats": { "attack": 5, "hp": 4, "breakthrough": 4, "range": 1 },
+      "stats": { "attack": 5, "hp": 4, "breakthrough": 2, "range": 1 },
       "altCost": { "gold": 2, "sacrifice": 1 } },
     { "id": "shieldwall_veteran", "name": "Schildwall-Veteran", "type": "unit", "cost": 3, "race": "dwarf", "class": "warrior", "pool": "kingdom",
       "stats": { "attack": 1, "hp": 6, "breakthrough": 0, "range": 1, "armor": 1 } },
@@ -53,7 +53,7 @@
       "stats": { "attack": 2, "hp": 3, "breakthrough": 1, "range": 4 },
       "abilities": [{ "trigger": "onManaFull", "effects": [{ "op": "damage", "amount": 1, "target": { "kind": "nearestEnemies", "count": 3 } }] }] },
     { "id": "blade_dancer", "name": "Klingentänzerin", "type": "unit", "cost": 4, "race": "elf", "class": "rogue", "pool": "kingdom",
-      "stats": { "attack": 3, "hp": 3, "breakthrough": 3, "range": 1 },
+      "stats": { "attack": 3, "hp": 3, "breakthrough": 2, "range": 1 },
       "keywords": ["firstStrike"] },
     { "id": "moon_priestess", "name": "Mondpriesterin", "type": "unit", "cost": 5, "race": "elf", "class": "shaman", "pool": "kingdom",
       "stats": { "attack": 2, "hp": 7, "breakthrough": 0, "range": 2 },
@@ -92,7 +92,7 @@
       "effects": [{ "op": "buff", "stat": "hp", "amount": 2, "duration": "combat", "target": "zoneAllies" }]
     },
     { "id": "arena_champion", "name": "Champion der Arena", "type": "unit", "cost": 6, "race": null, "class": "warrior", "pool": "class:warrior",
-      "stats": { "attack": 5, "hp": 6, "breakthrough": 3, "range": 1 },
+      "stats": { "attack": 5, "hp": 6, "breakthrough": 2, "range": 1 },
       "abilities": [{ "trigger": "onKill", "effects": [{ "op": "buff", "stat": "attack", "amount": 1, "duration": "permanent", "target": "self" }] }] },
 
     {
@@ -118,7 +118,7 @@
       "stats": { "attack": 1, "hp": 3, "breakthrough": 0, "range": 1 },
       "abilities": [{ "trigger": "onRoundStart", "condition": { "kind": "inReserve" }, "effects": [{ "op": "gainGold", "amount": 1, "when": "now", "to": "pool" }] }] },
     { "id": "master_thief", "name": "Meisterdieb", "type": "unit", "cost": 5, "race": null, "class": "rogue", "pool": "class:rogue",
-      "stats": { "attack": 4, "hp": 5, "breakthrough": 5, "range": 1 },
+      "stats": { "attack": 4, "hp": 5, "breakthrough": 3, "range": 1 },
       "abilities": [{ "trigger": "onFrontWin", "effects": [{ "op": "stealGold", "amount": 2, "from": "frontOpponentTreasury" }] }] },
 
     {

@@ -16,7 +16,7 @@ function main(argv: readonly string[]): number {
     options = parseSeriesArgs(argv);
   } catch (error) {
     process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
-    process.stderr.write("Aufruf: npm run series -- [--games-per-setup 2000] [--seed 1] [--bots greedy|greedy,random,random,random] [--branch brann:reach[,ilyra:chain]] [--set powerToWin=7[,baseDamage.rampStartsAfterRound=15]] [--breakthrough-factor 0.5] [--out ordner]\n");
+    process.stderr.write("Aufruf: npm run series -- [--games-per-setup 2000] [--seed 1] [--bots greedy|greedy,random,random,random] [--branch brann:reach[,ilyra:chain]] [--set powerToWin=7[,baseDamage.rampStartsAfterRound=15]] [--breakthrough-factor 0.5] [--card master_thief.stats.breakthrough=3[,vex.stats.hp=7]] [--out ordner]\n");
     return 2;
   }
   let data = loadGameData();

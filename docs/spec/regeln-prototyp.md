@@ -168,7 +168,7 @@ Ein Kampf läuft höchstens **300 Ticks** [TUNING]. In jedem Tick werden die leb
 - **R-10.2 Leere Front:** Gewinnt eine Seite, weil die Gegenseite keine Einheiten hatte, gilt R-10.1 mit allen Einheiten des Siegers, und der Sieger erhält zusätzlich **2 Gold Beute** [TUNING].
 - **R-10.3 Gold sofort in die Schatzkammer:** Beute, Mitte-Gold, Schwung/Trotz-Gold und alle Gold-Gewinne aus Effekten nach der Planung gehen **sofort in die Schatzkammer** (zählen also schon für die Zinsen der nächsten Runde). Gold-Gewinne während der Planung (z. B. Hehler, R-17a.1) gehen in den Rundenvorrat dieser Runde.
 - **R-10.4 Mitte:** Der Halter erhöht seine Halteserie um 1, alle anderen setzen ihre auf 0. Belohnung nach Länge der Serie: 1 → +2 Gold (R-10.3); 2 → +2 Gold und +1 Karte beim Nachziehen am Rundenende (R-12.6); ≥ 3 → +2 Gold, +1 Karte und sofort +1 Machtpunkt [TUNING].
-- **R-10.5 Grundschaden** = `1 + max(0, Runde − 10)` [TUNING].
+- **R-10.5 Grundschaden** = `1 + max(0, Runde − 10)` [TUNING] (Startwert; seit 2026-12-09 Anstieg erst nach Runde 15, `baseDamage.rampStartsAfterRound` in `config.json`, siehe `docs/ENTSCHEIDUNGEN.md`).
 - **R-10.6 Schwung und Trotz:** Eine Runde gilt für einen Spieler als **gewonnen**, wenn er mehr Frontkämpfe gewonnen als verloren hat, als **verloren** bei umgekehrt, sonst neutral (die Serie bleibt unverändert). Serien zählen gewonnene bzw. verlorene Runden in Folge. Bonusgold (R-10.3): Serie 2 → +1, 3–4 → +2, ≥ 5 → +3 [TUNING], für Sieges- und Niederlagenserien gleich.
 - **R-10.7 Einheiten-XP:** Jede Karten-Einheit, die einen Kampf überlebt hat, erhält +1 XP.
 - **R-10.8 Anführer-XP:** +1, wenn der Anführer an einem Kampf teilgenommen und überlebt hat.

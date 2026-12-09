@@ -79,12 +79,13 @@ function result(state: GameState, first: PlayerIndex, second: PlayerIndex, over:
 }
 
 describe("R-10.5: Grundschaden", () => {
-  it("R-10.5: Grundschaden = 1 + max(0, Runde − 10)", () => {
+  it("R-10.5: Grundschaden = 1 + max(0, Runde − 15) (B2c2, Startwert Runde 10)", () => {
     expect(baseDamage(data.config, 1)).toBe(1);
     expect(baseDamage(data.config, 10)).toBe(1);
-    expect(baseDamage(data.config, 11)).toBe(2);
-    expect(baseDamage(data.config, 15)).toBe(6);
-    expect(baseDamage(data.config, 30)).toBe(21);
+    expect(baseDamage(data.config, 15)).toBe(1);
+    expect(baseDamage(data.config, 16)).toBe(2);
+    expect(baseDamage(data.config, 20)).toBe(6);
+    expect(baseDamage(data.config, 30)).toBe(16);
   });
 
   it("R-10.5: die Formel kommt aus config.baseDamage", () => {
@@ -95,10 +96,10 @@ describe("R-10.5: Grundschaden", () => {
 
   it("R-10.5: in späten Runden steigt der Schaden an der Front mit", () => {
     const state = emptyBoard();
-    state.round = 12;
+    state.round = 17;
     state.frontResults = [result(state, 0, 1, { winner: 0, winnerBreakthrough: 2 })];
     resolveFrontDamage(state, data);
-    // 2 Durchbruch + Grundschaden 3 (Runde 12).
+    // 2 Durchbruch + Grundschaden 3 (Runde 17, Anstieg nach Runde 15).
     expect(getPlayer(state, 1).life).toBe(30 - 5);
     expect(eventsOf(state, "breakthrough_damage")).toEqual([
       expect.objectContaining({ winner: 0, loser: 1, breakthrough: 2, baseDamage: 3, amount: 5, life: 25 }),

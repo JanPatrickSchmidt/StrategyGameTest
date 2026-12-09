@@ -12,7 +12,7 @@
   "interestPer": 5,
   "interestMax": 2,
   "emptyFrontLoot": 2,
-  "baseDamage": { "base": 1, "rampStartsAfterRound": 10, "perRound": 1 },
+  "baseDamage": { "base": 1, "rampStartsAfterRound": 15, "perRound": 1 },
   "center": {
     "rewards": [
       { "streak": 1, "gold": 2, "cards": 0, "power": 0 },

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { baseDamage, loadGameData } from "@game/engine";
 import { analyzeSeries, parseSeriesArgs, runSeries } from "./series";
-import { applyVariant, describeVariant, EMPTY_VARIANT, parseConfigOverrides, scaleBreakthrough, variantTag } from "./variant";
+import { applyVariant, describeVariant, EMPTY_VARIANT, parseCardOverrides, parseConfigOverrides, scaleBreakthrough, variantTag } from "./variant";
 
 const data = loadGameData();
 
@@ -64,5 +64,32 @@ describe("Messvarianten der Simulationsreihe (B2c1)", () => {
     const report = analyzeSeries(variant, runSeries(variant, options));
     expect(report.games).toBe(24);
     expect(report.victories.find((v) => v.kind === "power")?.games ?? 0).toBe(0);
+  });
+
+  it("B2c2: --card setzt Einzelwerte von Karten und Anführern nur in der Kopie, mehrere --card sammeln sich", () => {
+    const options = parseSeriesArgs(["--card", "master_thief.stats.breakthrough=3", "--card", "vex.stats.hp=8,spark_rider.stats.breakthrough=2"]);
+    expect(options.variant.cards).toEqual({ "master_thief.stats.breakthrough": 3, "vex.stats.hp": 8, "spark_rider.stats.breakthrough": 2 });
+    expect(describeVariant(options.variant)).toBe("master_thief.stats.breakthrough=3, vex.stats.hp=8, spark_rider.stats.breakthrough=2");
+    expect(variantTag(options.variant)).toBe("-master_thief_breakthrough3-vex_hp8-spark_rider_breakthrough2");
+    const before = JSON.stringify({ cards: [...data.cards], leaders: [...data.leaders] });
+    const variant = applyVariant(data, options.variant);
+    expect(unitBreakthrough(variant, "master_thief")).toBe(3);
+    expect(unitBreakthrough(variant, "spark_rider")).toBe(2);
+    expect(variant.leaders.get("vex")?.stats.hp).toBe(8);
+    expect(unitBreakthrough(variant, "bounty_hunter")).toBe(unitBreakthrough(data, "bounty_hunter"));
+    expect(JSON.stringify({ cards: [...data.cards], leaders: [...data.leaders] })).toBe(before);
+  });
+
+  it("B2c2: Einzelwert gewinnt gegen den Durchbruch-Faktor", () => {
+    const variant = applyVariant(data, { config: {}, breakthroughFactor: 0.5, cards: { "master_thief.stats.breakthrough": 4 } });
+    expect(unitBreakthrough(variant, "master_thief")).toBe(4);
+    expect(unitBreakthrough(variant, "bounty_hunter")).toBe(scaleBreakthrough(unitBreakthrough(data, "bounty_hunter"), 0.5));
+  });
+
+  it("B2c2: unbekannte ID, unbekannter Pfad oder falsche Schreibweise in --card ist ein Fehler", () => {
+    expect(() => parseCardOverrides("master_thief=3")).toThrow(/id.pfad=zahl/);
+    expect(() => applyVariant(data, { config: {}, breakthroughFactor: null, cards: { "nobody.stats.hp": 1 } })).toThrow(/unbekannte Karte/);
+    expect(() => applyVariant(data, { config: {}, breakthroughFactor: null, cards: { "master_thief.stats.speed": 1 } })).toThrow(/keine Zahl in Karte master_thief/);
+    expect(() => applyVariant(data, { config: {}, breakthroughFactor: null, cards: { "vex.stats": 1 } })).toThrow(/keine Zahl in Anführer vex/);
   });
 });

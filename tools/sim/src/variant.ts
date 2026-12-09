@@ -11,12 +11,17 @@ export interface DataVariant {
   config: Readonly<Record<string, number>>;
   /** Faktor für `stats.breakthrough` aller Karten und Anführer (gerundet, 0 bleibt 0); null = unverändert. */
   breakthroughFactor: number | null;
+  /**
+   * B2c2: Einzelwerte von Karten oder Anführern nach `id.pfad` (z. B. `master_thief.stats.breakthrough`,
+   * `vex.stats.hp`). Wird nach dem Durchbruch-Faktor angewendet, ein Einzelwert gewinnt also.
+   */
+  cards?: Readonly<Record<string, number>>;
 }
 
 export const EMPTY_VARIANT: DataVariant = { config: {}, breakthroughFactor: null };
 
 export function isEmptyVariant(variant: DataVariant): boolean {
-  return Object.keys(variant.config).length === 0 && variant.breakthroughFactor === null;
+  return Object.keys(variant.config).length === 0 && variant.breakthroughFactor === null && Object.keys(variant.cards ?? {}).length === 0;
 }
 
 /** `pfad=wert[,pfad=wert…]` → Einträge; Werte sind endliche Zahlen. */
@@ -41,7 +46,18 @@ export function scaleBreakthrough(value: number, factor: number): number {
   return Math.max(1, Math.round(value * factor));
 }
 
-function setNumberAt(target: unknown, path: string, value: number): void {
+/** `id.pfad=wert[,…]` für `--card`; die ID steht vor dem ersten Punkt, danach mindestens ein Pfadteil. */
+export function parseCardOverrides(text: string, into: Record<string, number> = {}): Record<string, number> {
+  const result = { ...into };
+  for (const part of text.split(",").map((s) => s.trim()).filter((s) => s.length > 0)) {
+    const match = /^([A-Za-z0-9_]+\.[A-Za-z0-9_.]+)=(-?\d+(?:\.\d+)?)$/.exec(part);
+    if (!match) throw new Error(`--card erwartet id.pfad=zahl, erhalten: ${part}`);
+    result[match[1] as string] = Number(match[2]);
+  }
+  return result;
+}
+
+function setNumberAt(target: unknown, path: string, value: number, source = "config.json"): void {
   const keys = path.split(".");
   let node: unknown = target;
   for (let i = 0; i < keys.length - 1; i++) {
@@ -50,7 +66,7 @@ function setNumberAt(target: unknown, path: string, value: number): void {
   }
   const last = keys[keys.length - 1] as string;
   if (typeof node !== "object" || node === null || typeof (node as Record<string, unknown>)[last] !== "number") {
-    throw new Error(`--set: ${path} ist keine Zahl in config.json`);
+    throw new Error(`${source === "config.json" ? "--set" : "--card"}: ${path} ist keine Zahl in ${source}`);
   }
   (node as Record<string, unknown>)[last] = value;
 }
@@ -77,6 +93,29 @@ export function applyVariant(data: GameData, variant: DataVariant): GameData {
       ]),
     );
   }
+  const cardOverrides = Object.entries(variant.cards ?? {});
+  if (cardOverrides.length > 0) {
+    const cardMap = new Map(cards);
+    const leaderMap = new Map(leaders);
+    for (const [key, value] of cardOverrides) {
+      const dot = key.indexOf(".");
+      const id = key.slice(0, dot);
+      const path = key.slice(dot + 1);
+      if (cardMap.has(id)) {
+        const copy = structuredClone(cardMap.get(id)) as CardData;
+        setNumberAt(copy, path, value, `Karte ${id}`);
+        cardMap.set(id, copy);
+      } else if (leaderMap.has(id)) {
+        const copy = structuredClone(leaderMap.get(id)) as LeaderData;
+        setNumberAt(copy, path, value, `Anführer ${id}`);
+        leaderMap.set(id, copy);
+      } else {
+        throw new Error(`--card: unbekannte Karte oder unbekannter Anführer: ${id}`);
+      }
+    }
+    cards = cardMap;
+    leaders = leaderMap;
+  }
   return { ...data, config, cards, leaders };
 }
 
@@ -84,6 +123,7 @@ export function applyVariant(data: GameData, variant: DataVariant): GameData {
 export function describeVariant(variant: DataVariant): string {
   const parts = Object.entries(variant.config).map(([k, v]) => `${k}=${v}`);
   if (variant.breakthroughFactor !== null) parts.push(`Durchbruch ×${variant.breakthroughFactor}`);
+  for (const [k, v] of Object.entries(variant.cards ?? {})) parts.push(`${k}=${v}`);
   return parts.join(", ");
 }
 
@@ -91,5 +131,6 @@ export function describeVariant(variant: DataVariant): string {
 export function variantTag(variant: DataVariant): string {
   const parts = Object.entries(variant.config).map(([k, v]) => `-${k.replace(/\./g, "_")}${v}`);
   if (variant.breakthroughFactor !== null) parts.push(`-bt${variant.breakthroughFactor}`);
+  for (const [k, v] of Object.entries(variant.cards ?? {})) parts.push(`-${k.replace(/\.stats\./, "_").replace(/\./g, "_")}${v}`);
   return parts.join("");
 }

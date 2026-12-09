@@ -89,11 +89,11 @@ describe("D1 Kampf-Sandbox: Katalog und Aufstellung", () => {
 });
 
 describe("D1 Kampf-Sandbox: Kampf und Ergebnis", () => {
-  it("R-10.5: Grundschaden 1 bis Runde 10, danach +1 je Runde", () => {
+  it("R-10.5: Grundschaden 1 bis Runde 15, danach +1 je Runde (B2c2)", () => {
     expect(baseDamage(data.config, 1)).toBe(1);
-    expect(baseDamage(data.config, 10)).toBe(1);
-    expect(baseDamage(data.config, 11)).toBe(2);
-    expect(baseDamage(data.config, 15)).toBe(6);
+    expect(baseDamage(data.config, 15)).toBe(1);
+    expect(baseDamage(data.config, 16)).toBe(2);
+    expect(baseDamage(data.config, 20)).toBe(6);
   });
 
   it("R-9.7, R-10.1: Sieger, Überlebende und Durchbruch-Schaden wie in der Engine", () => {
@@ -149,9 +149,16 @@ describe("D1 Kampf-Sandbox: Kampf und Ergebnis", () => {
     expect(outcome.winner).toBe(1);
     expect(outcome.ticks).toBe(0);
     expect(outcome.survivors).toEqual([1, 2]);
-    // Taschendieb 2 + Funkenreiter ★2 (3 × 2,0 = 6) = 8, Grundschaden Runde 12 = 3 (B0c1).
-    expect(outcome.breakthrough).toBe(8);
-    expect(outcome.damage).toBe(11);
+    // Taschendieb + Funkenreiter ★2 (Durchbruch × Sternfaktor, abgerundet; seit B2c2 2 + 2 × 2,0 = 6), Grundschaden Runde 12 = 1.
+    const bt = (id: string): number => {
+      const card = data.cards.get(id);
+      return card && "stats" in card ? card.stats.breakthrough : -1;
+    };
+    const expected = bt("pickpocket") + Math.floor(bt("spark_rider") * (data.config.starMultiplier["2"] ?? 0));
+    expect(expected).toBe(6);
+    expect(outcome.breakthrough).toBe(expected);
+    expect(outcome.damage).toBe(expected + baseDamage(data.config, 12));
+    expect(outcome.damage).toBe(7);
     expect(outcome.loot).toBe(data.config.emptyFrontLoot);
   });
 

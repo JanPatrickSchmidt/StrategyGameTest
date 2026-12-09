@@ -13,7 +13,8 @@ describe("B-3: Kartenwerte nach der Kampf-Kalibrierung", () => {
   it("B-3: B0c2/B0c3c1 – Champion der Arena 5/6, Bannerträger Leben 3, Schildwall-Veteran Angriff 1 / Leben 6 (V2–V5)", () => {
     // B0c2: Champion 6/12 → 5/9, Bannerträger Leben 6 → 4, Veteran Leben 8 → 6.
     // B0c3c1: Champion Leben 9 → 6, Bannerträger Leben 4 → 3, Veteran Angriff 2 → 1.
-    expect(statsOf("arena_champion")).toEqual({ attack: 5, hp: 6, breakthrough: 3 });
+    // Champion seit B2c2 Durchbruch 2 (siehe unten).
+    expect(statsOf("arena_champion")).toMatchObject({ attack: 5, hp: 6 });
     expect(statsOf("banner_bearer")).toEqual({ attack: 2, hp: 3, breakthrough: 1 });
     expect(statsOf("shieldwall_veteran")).toEqual({ attack: 1, hp: 6, breakthrough: 0 });
   });
@@ -28,7 +29,8 @@ describe("B-3: Kartenwerte nach der Kampf-Kalibrierung", () => {
     // Waldläuferin seit B0c3c3b 2/3, Klingentänzerin seit B0c3c3c Leben 3 (siehe unten).
     expect(statsOf("blade_dancer").attack).toBe(3);
     expect(statsOf("thunder_gun").attack).toBe(3);
-    expect(statsOf("bounty_hunter")).toEqual({ attack: 5, hp: 4, breakthrough: 4 });
+    // Kopfgeldjäger seit B2c2 Durchbruch 2 (siehe unten).
+    expect(statsOf("bounty_hunter")).toMatchObject({ attack: 5, hp: 4 });
     expect(statsOf("soul_shepherd")).toEqual({ attack: 3, hp: 6, breakthrough: 1 });
   });
 
@@ -59,7 +61,8 @@ describe("B-3: Kartenwerte nach der Kampf-Kalibrierung", () => {
 
   it("B-3: B0c3c3c – Klingentänzerin Leben 3, Donnerbüchse Zauberschaden 2 (★1 sicher zu stark)", () => {
     // B0c3b: Klingentänzerin Angriff 4 → 3; B0c3c3c: Klingentänzerin Leben 4 → 3, Donnerbüchse Zauberschaden 3 → 2.
-    expect(statsOf("blade_dancer")).toEqual({ attack: 3, hp: 3, breakthrough: 3 });
+    // Klingentänzerin seit B2c2 Durchbruch 2 (siehe unten).
+    expect(statsOf("blade_dancer")).toMatchObject({ attack: 3, hp: 3 });
     const thunderGun = data.cards.get("thunder_gun");
     expect(thunderGun?.type === "unit" ? thunderGun.abilities?.[0]?.effects[0] : undefined).toMatchObject({
       op: "damage",
@@ -82,7 +85,8 @@ describe("B-3: Kartenwerte nach der Kampf-Kalibrierung", () => {
   it("B-3: B0c4c – Funkenreiter Angriff 4, Totengräber Leben 3 (★1 zu schwach)", () => {
     // B0c4c: Funkenreiter Angriff 3 → 4 (★1 40,7 → 45,4 %), Totengräber Leben 2 → 3 (Startwert, ★1 43,4 → 48,8 %;
     // ★2 59,7 % in Armeen und 63,2 % in der Tauschprobe, nach F67 hingenommen).
-    expect(statsOf("spark_rider")).toEqual({ attack: 4, hp: 2, breakthrough: 3 });
+    // Funkenreiter seit B2c2 Durchbruch 2 (siehe unten).
+    expect(statsOf("spark_rider")).toMatchObject({ attack: 4, hp: 2 });
     expect(statsOf("gravedigger")).toEqual({ attack: 1, hp: 3, breakthrough: 0 });
     const gravedigger = data.cards.get("gravedigger");
     expect(gravedigger?.type === "unit" ? gravedigger.abilities?.[0]?.effects[0] : undefined).toMatchObject({
@@ -133,6 +137,25 @@ describe("B-3: Kartenwerte nach der Kampf-Kalibrierung", () => {
     const vex = data.leaders.get("vex");
     if (!vex) throw new Error("Vex erwartet");
     expect(vex.stats).toMatchObject({ attack: 4, hp: 7, breakthrough: 3 });
+  });
+
+  it("B-3: B2c2 – Durchbruch gezielt gesenkt (Funkenreiter, Goblin-Plänkler, Kopfgeldjäger, Klingentänzerin, Champion, Meisterdieb), Taschendieb und Vex unverändert", () => {
+    // Startwerte 3, 2, 4, 3, 3, 5 → 2, 1, 2, 2, 2, 3 (−33 bis −50 %); Rundenzahl 8,9 → 9,3 (24 × 100, Bericht Nachtrag B2c2).
+    // Taschendieb 2 → 1 hätte Vex auf 18 % gedrückt, deshalb bleibt er bei 2.
+    expect(statsOf("spark_rider")).toEqual({ attack: 4, hp: 2, breakthrough: 2 });
+    expect(statsOf("goblin_skirmisher")).toEqual({ attack: 2, hp: 4, breakthrough: 1 });
+    expect(statsOf("bounty_hunter")).toEqual({ attack: 5, hp: 4, breakthrough: 2 });
+    expect(statsOf("blade_dancer")).toEqual({ attack: 3, hp: 3, breakthrough: 2 });
+    expect(statsOf("arena_champion")).toEqual({ attack: 5, hp: 6, breakthrough: 2 });
+    expect(statsOf("master_thief")).toEqual({ attack: 4, hp: 5, breakthrough: 3 });
+    expect(statsOf("pickpocket").breakthrough).toBe(2);
+    expect(data.leaders.get("vex")?.stats.breakthrough).toBe(3);
+  });
+
+  it("B-3: B2c2 – Grundschaden-Anstieg erst nach Runde 15 (R-10.5 [TUNING], Startwert 10), Machtsieg bleibt 5", () => {
+    expect(data.config.baseDamage).toEqual({ base: 1, rampStartsAfterRound: 15, perRound: 1 });
+    // Machtsieg 6 senkt die Machtsiege auf 8,3 % (Ziel B-3: mindestens 10 %), deshalb unverändert.
+    expect(data.config.powerToWin).toBe(5);
   });
 
 });

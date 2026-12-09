@@ -6,7 +6,7 @@
  */
 import type { GameData } from "@game/engine";
 import { type BotKind, leaderPermutations, parseForcedBranches, runSimulation, type SimResult, type SimRow } from "./sim";
-import { type DataVariant, parseBreakthroughFactor, parseConfigOverrides } from "./variant";
+import { type DataVariant, parseBreakthroughFactor, parseCardOverrides, parseConfigOverrides } from "./variant";
 
 /** Ziele aus `docs/spec/balancing.md` B-3 (Partie-Simulationen). */
 export const SERIES_TARGETS = {
@@ -516,7 +516,7 @@ export interface SeriesCliOptions extends SeriesOptions {
 
 /**
  * Befehlszeile: `--games-per-setup N --seed S --bots greedy[,…] --branch anfuehrer:ast[,…] --out ORDNER`,
- * dazu Messvarianten (B2c1) `--set pfad=wert[,…]` und `--breakthrough-factor f`.
+ * dazu Messvarianten (B2c1) `--set pfad=wert[,…]` und `--breakthrough-factor f` sowie (B2c2) `--card id.pfad=wert[,…]`.
  */
 export function parseSeriesArgs(args: readonly string[]): SeriesCliOptions {
   const options: SeriesCliOptions = {
@@ -561,6 +561,10 @@ export function parseSeriesArgs(args: readonly string[]): SeriesCliOptions {
         break;
       case "--set":
         options.variant = { ...options.variant, config: parseConfigOverrides(value(i, flag), { ...options.variant.config }) };
+        i++;
+        break;
+      case "--card":
+        options.variant = { ...options.variant, cards: parseCardOverrides(value(i, flag), { ...(options.variant.cards ?? {}) }) };
         i++;
         break;
       case "--breakthrough-factor":

@@ -9,9 +9,12 @@ import { addRoundMark } from "./marks";
 import { activeResonance, resonanceCounts, resonanceSummonAdjuster, resonanceTier } from "./resonance";
 import { advance } from "./round";
 import { createGame, defaultLeaders } from "./setup";
+import { withUnitStats } from "./testData";
 import { type GameEvent, type GameState, getPlayer, PLAYER_INDICES, type PlayerIndex, type Unit, type UnitId, type UnitLocation } from "./state";
 
-const data = loadGameData();
+// P21: feste Testwerte statt echter Kartenwerte; die Rechnungen unten gehen von Funkenreiter Durchbruch 3 aus
+// (echter Wert seit B2c2: 2, geprüft in `balancingData.test.ts`).
+const data = withUnitStats(loadGameData(), { spark_rider: { breakthrough: 3 } });
 const manaMax = data.config.combat.defaultManaMax;
 
 const front = (zone: "left" | "right", col: number, row: number): UnitLocation => ({ zone, cell: { col, row } });
