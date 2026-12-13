@@ -15,7 +15,7 @@ Ausführliche Herleitungen stehen in zwei Arbeitsberichten:
 4. **Kampf-Kalibrierung: abgeschlossen.** 36 von 48 Karten-Sternstufen liegen im Ziel 45–55 %, zwölf sind begründete Ausnahmen (**F71**). ★2-Einheiten sind jetzt etwa so stark wie ★1-Karten mit dreifachen Kosten (Sternfaktor 2,0 statt 1,8).
 5. **Die Sitzordnung wirkt stark.** Je nachdem, wer neben wem sitzt, gewinnt Brann zwischen 12,8 % und 64,9 %. Über alle 24 Sitzordnungen gleicht sich das aus, in einer einzelnen Partie aber nicht. Ein guter Teil davon kommt von den Bots (siehe „Aussagekraft“).
 6. **Geändert wurden nur Zahlen, keine Regeln und keine Kartentexte**, alle innerhalb ±50 % der Startwerte. Einzige Ausnahme ist das Mana-Maximum 100 → 30, das du mit F66 freigegeben hast. Insgesamt 18 Karten (dazu der Totengräber, der wieder auf dem Startwert steht), Branns Ast „Standhaft“, Vex' Leben, Sternfaktor und Grundschaden (Tabelle unten).
-7. **Was ich von dir brauche, in dieser Reihenfolge:** F76 (wie kommen wir auf 15–20 Runden, oder gilt ein kürzeres Ziel?), F71 (Ausnahmeliste der Kalibrierung), F73 (Rundenlimit als Siegart), F77 (darf M5 Evolution schon beginnen, solange B2 auf F76 wartet?). Bis dahin bleibt B2 offen; alles andere läuft nach den Standards in `docs/FRAGEN_AN_JAN.md` weiter.
+7. **Was ich von dir brauche, in dieser Reihenfolge:** F76 (wie kommen wir auf 15–20 Runden, oder gilt ein kürzeres Ziel?), F71 (Ausnahmeliste der Kalibrierung), F73 (Rundenlimit als Siegart), F77 (darf M5 Evolution schon beginnen, solange B2 auf F76 wartet?). Dazu seit 2026-12-13 F79 (Branns „Standhaft“ Stufe 2 gibt weniger Angriff als der Sammelruf, ist das gewollt?). Bis dahin bleibt B2 offen; alles andere läuft nach den Standards in `docs/FRAGEN_AN_JAN.md` weiter.
 
 ## Ziele aus B-3 auf einen Blick
 
@@ -149,6 +149,12 @@ Damit die Werte nicht an Schwächen des Bots angepasst werden, wurde zuerst der 
 ## Aussagekraft: was die Zahlen zeigen und was nicht
 
 - **Es spielen Bots, keine Menschen.** Der GreedyBot kauft die teuerste bezahlbare Karte, plant einfach und blufft nicht. Starke Kombinationen, die ein Mensch findet, kommen in den Messungen kaum vor. Die Zahlen zeigen grobe Ungleichgewichte zuverlässig, Feinheiten nicht.
+- **Einige Bot-Bewertungszahlen wurden nach gemessenen Siegquoten gewählt.** Sie sind keine Spielregeln und stehen deshalb im Bot-Code (`packages/engine/src/bots/greedyBot.ts`), nicht in `data/`. Drei davon wurden ausdrücklich so eingestellt, dass die Messung „passt“:
+  - `BRANCH_RESONANCE_VALUE` = 4 (Wert, wenn ein beschworener Geist eine Resonanz-Stufe erreicht): Mit 8 wählte Morgra öfter „Seelenband“ und gewann seltener (17,9 % statt 21,7 %), deshalb 4.
+  - `BRANCH_ENEMY_STAYS` = 0,3 (Anteil, mit dem ein Gegner bei der Auflösung noch auf seinem geplanten Feld steht): eingestellt an der Ast-Messung B2b2a, damit der Bot Ilyras Flächenschaden („Sturm“) so hoch bewertet, wie er erzwungen gewinnt (33,7 %).
+  - Angriffs-Deckel in `zoneBuffGain`: Angriff zählt bei der Astbewertung nur bis zu den typischen Leben der Gegner (B2b2b1); seitdem wählt Brann wieder „Standhaft“.
+
+  Damit hängen die Anführer-Siegquoten und die gewählten Äste **auch von diesen Bot-Zahlen ab**, nicht nur von den Spieldaten. Eine andere, ebenso vernünftige Bewertung kann einen Anführer um einige Punkte verschieben (Beispiel Morgra: 4 Punkte). Die Zahlen zeigen also, wie ausgeglichen die Anführer **für diesen Bot** sind; ob Menschen dieselben Äste gleich stark finden, ist offen. Zu Branns „Standhaft“ siehe F79.
 - **Die Sitzordnung ist ein großer Faktor.** Über alle 24 Sitzordnungen gemittelt sind die Anführer ausgeglichen; in einer einzelnen Partie kann ein Anführer je nach Nachbarn trotzdem deutlich vorne liegen.
 - **Die Stichprobe ist groß genug.** 12.000 Partien ergeben für jede Siegquote einen 95-%-Bereich von etwa ±0,8 Punkten. Unterschiede unter etwa 1,5 Punkten zwischen zwei Messungen sind Zufall.
 - **Die Kampf-Kalibrierung misst Kämpfe ohne Anführer, Zauber und Rassen-Boni** in Armeen gleichen Goldwerts und gleicher Einheitenzahl (F62). Karten, deren Stärke außerhalb des Kampfes liegt (Hehler, Fluchweber, Seelenhirte), wirken dort schwächer, als sie im Spiel sind.
