@@ -139,4 +139,4 @@ Spieler geben Ziele von Zaubern (`setSpell`, R-7.3) und Anführer-Fähigkeiten (
 
 ## ±50-%-Wächter (B-3)
 
-Jede Zahl in `cards.json` und `leaders.json` und jeder [TUNING]-Wert in `config.json` wird vom Test `packages/engine/src/startValues/startValues.test.ts` gegen die eingefrorene erste Fassung geprüft (höchstens ±50 %). Einzelheiten, [TUNING]-Liste und Ausnahmen (nur mit Jans Freigabe): `packages/engine/src/startValues/README.md`.
+Jede Zahl in `cards.json`, `leaders.json` und `config.json` wird vom Test `packages/engine/src/startValues/startValues.test.ts` gegen die eingefrorene erste Fassung geprüft. Agenten dürfen nur Angriff, Leben, Durchbruch und Effektzahlen (`amount`, bei Anführern auch `count` eines Effekts) sowie die [TUNING]-Werte in `config.json` ändern, höchstens ±50 %. Alle anderen Zahlen (Kosten, alternative Kosten, Reichweite, Panzer, Wirkungsbereiche, Regelwerte in `config.json`) sind Kartentext oder Regel und müssen gleich bleiben (P24, F78). Einzelheiten, [TUNING]-Liste und Ausnahmen (nur mit Jans Freigabe): `packages/engine/src/startValues/README.md`.

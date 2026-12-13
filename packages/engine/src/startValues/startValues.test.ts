@@ -5,20 +5,43 @@ import currentLeaders from "../../data/leaders.json";
 import startCards from "./cards.json";
 import startConfig from "./config.json";
 import startLeaders from "./leaders.json";
-import { type GuardViolation, checkStartValues, collectNumbers, numberAt, type StartValueOverride, withinFiftyPercent } from "./startValueGuard";
-import { CARD_START_OVERRIDES, CONFIG_START_OVERRIDES, LEADER_START_OVERRIDES, TUNING_CONFIG_PATHS } from "./tuning";
+import {
+  type GuardViolation,
+  checkStartValues,
+  collectNumbers,
+  isTunableCardPath,
+  isTunableLeaderPath,
+  numberAt,
+  type StartValueOverride,
+  withinFiftyPercent,
+} from "./startValueGuard";
+import { CARD_START_OVERRIDES, CONFIG_START_OVERRIDES, isTuningConfigPath, LEADER_START_OVERRIDES, TUNING_CONFIG_PATHS } from "./tuning";
 
 type DataSet = { cards: unknown; config: unknown; leaders: unknown };
 
-/** Alle Prüfungen des Wächters für einen Datenstand (Karten über `cards`, Anführer als Liste, [TUNING]-Werte in `config`). */
+const ruleConfigPaths = collectNumbers(startConfig)
+  .map((l) => l.path)
+  .filter((p) => !isTuningConfigPath(p));
+
+/**
+ * Alle Prüfungen des Wächters für einen Datenstand: Karten über `cards`, Anführer als Liste, [TUNING]-Werte in `config`
+ * (±50 %) und alle übrigen Zahlen in `config` (Regelwerte, unverändert). Bei Karten und Anführern dürfen nur
+ * freigegebene Felder abweichen (P24).
+ */
 function guard(now: DataSet): GuardViolation[] {
   return [
-    ...checkStartValues(startCards.cards, now.cards, { overrides: CARD_START_OVERRIDES, label: "Karte" }),
-    ...checkStartValues(startLeaders, now.leaders, { overrides: LEADER_START_OVERRIDES, label: "Anführer" }),
+    ...checkStartValues(startCards.cards, now.cards, { overrides: CARD_START_OVERRIDES, label: "Karte", tunable: isTunableCardPath }),
+    ...checkStartValues(startLeaders, now.leaders, { overrides: LEADER_START_OVERRIDES, label: "Anführer", tunable: isTunableLeaderPath }),
     ...checkStartValues(startConfig, now.config, {
       paths: TUNING_CONFIG_PATHS.map((t) => t.path),
-      overrides: CONFIG_START_OVERRIDES,
+      overrides: CONFIG_START_OVERRIDES.filter((o) => isTuningConfigPath(o.path)),
       label: "[TUNING]",
+    }),
+    ...checkStartValues(startConfig, now.config, {
+      paths: ruleConfigPaths,
+      overrides: CONFIG_START_OVERRIDES.filter((o) => !isTuningConfigPath(o.path)),
+      label: "Regelwert",
+      tunable: () => false,
     }),
   ];
 }
@@ -143,5 +166,84 @@ describe("B-3: ±50-%-Wächter gegen die eingefrorenen Startwerte (P22)", () => 
     expect(withinFiftyPercent(0, 0)).toBe(true);
     expect(withinFiftyPercent(-2, -3)).toBe(true);
     expect(withinFiftyPercent(-2, -4)).toBe(false);
+  });
+});
+
+describe("B-3: nur freigegebene Zahlen dürfen sich ändern (P24)", () => {
+  const notAllowed = /– nicht freigegeben \(B-3: Kartentext oder Regel, Änderung nur mit Jans Freigabe\)$/;
+
+  it("B-3: Einteilung – Angriff, Leben, Durchbruch und Effektzahlen frei, Kosten, Reichweite, Panzer und Wirkungsbereiche fest", () => {
+    for (const p of ["recruit.stats.attack", "recruit.stats.hp", "recruit.stats.breakthrough", "archmage.abilities.0.effects.0.amount", "purify.effects.0.amount"]) {
+      expect(isTunableCardPath(p), p).toBe(true);
+    }
+    for (const p of ["archmage.cost", "spark_rider.altCost.bloodToll", "ranger.stats.range", "shieldwall_veteran.stats.armor", "silver.gold", "silver.pileSize", "purify.target.max", "tinker.abilities.0.effects.0.count", "ranger.abilities.0.effects.0.target.count"]) {
+      expect(isTunableCardPath(p), p).toBe(false);
+    }
+    for (const p of ["vex.stats.hp", "brann.active.base.effects.0.amount", "brann.active.branches.steadfast.levels.2.effects.1.amount", "morgra.active.branches.horde.levels.2.effects.0.count"]) {
+      expect(isTunableLeaderPath(p), p).toBe(true);
+    }
+    for (const p of ["ilyra.stats.range", "brann.active.branches.reach.levels.4.zones", "ilyra.active.branches.chain.levels.2.hexes", "brann.abilities.0.effects.0.ticks", "vex.active.branches.double.levels.2.count", "vex.active.target.count"]) {
+      expect(isTunableLeaderPath(p), p).toBe(false);
+    }
+    expect(isTuningConfigPath("powerToWin")).toBe(true);
+    expect(isTuningConfigPath("combat.manaPerHitTaken")).toBe(false);
+    expect(isTuningConfigPath("pileSizeByCost.0.copies")).toBe(false);
+  });
+
+  it("B-3: der heutige Datenstand ändert nur freigegebene Felder (Regelwerte in config.json sind alle geprüft)", () => {
+    expect(ruleConfigPaths).toContain("startingLife");
+    expect(ruleConfigPaths).toContain("combat.manaPerAttack");
+    expect(ruleConfigPaths).toContain("classPoolPileSize");
+    expect(ruleConfigPaths).not.toContain("powerToWin");
+    expect(guard(current)).toEqual([]);
+  });
+
+  it("B-3: Probe – Kosten einer Karte +1 fallen auf", () => {
+    expect(guard(withChange("cards", "archmage.cost", (v) => v + 1)).map((v) => v.message)).toEqual([
+      expect.stringMatching(/^Karte: archmage\.cost: Start 6, jetzt 7 /),
+    ]);
+    expect(guard(withChange("cards", "archmage.cost", (v) => v + 1))[0]?.message).toMatch(notAllowed);
+    expect(guard(withChange("cards", "spark_rider.altCost.bloodToll", (v) => v + 1)).map((v) => v.path)).toEqual(["spark_rider.altCost.bloodToll"]);
+  });
+
+  it("B-3: Probe – Reichweite einer Karte +1 fällt auf", () => {
+    const violations = guard(withChange("cards", "archmage.stats.range", (v) => v + 1));
+    expect(violations.map((v) => v.path)).toEqual(["archmage.stats.range"]);
+    expect(violations[0]?.message).toMatch(notAllowed);
+  });
+
+  it("B-3: Probe – Panzer einer Karte +1 fällt auf", () => {
+    const violations = guard(withChange("cards", "shieldwall_veteran.stats.armor", (v) => v + 1));
+    expect(violations.map((v) => v.message)).toEqual([
+      "Karte: shieldwall_veteran.stats.armor: Start 1, jetzt 2 – nicht freigegeben (B-3: Kartentext oder Regel, Änderung nur mit Jans Freigabe)",
+    ]);
+  });
+
+  it("B-3: Probe – Reichweite eines Anführers +1 und ein Wirkungsbereich +1 fallen auf", () => {
+    expect(guard(withChange("leaders", "ilyra.stats.range", (v) => v + 1)).map((v) => v.message)).toEqual([
+      "Anführer: ilyra.stats.range: Start 3, jetzt 4 – nicht freigegeben (B-3: Kartentext oder Regel, Änderung nur mit Jans Freigabe)",
+    ]);
+    expect(guard(withChange("leaders", "brann.active.branches.reach.levels.4.zones", (v) => v + 1)).map((v) => v.path)).toEqual([
+      "brann.active.branches.reach.levels.4.zones",
+    ]);
+  });
+
+  it("B-3: Probe – pileSizeByCost geändert fällt auf (R-4.5)", () => {
+    expect(guard(withChange("config", "pileSizeByCost.0.copies", (v) => v + 2)).map((v) => v.message)).toEqual([
+      "Regelwert: pileSizeByCost.0.copies: Start 12, jetzt 14 – nicht freigegeben (B-3: Kartentext oder Regel, Änderung nur mit Jans Freigabe)",
+    ]);
+    expect(guard(withChange("config", "classPoolPileSize", (v) => v + 2)).map((v) => v.path)).toEqual(["classPoolPileSize"]);
+  });
+
+  it("B-3: Probe – combat.manaPerHitTaken geändert fällt auf (R-9.2)", () => {
+    expect(guard(withChange("config", "combat.manaPerHitTaken", () => 7)).map((v) => v.message)).toEqual([
+      "Regelwert: combat.manaPerHitTaken: Start 5, jetzt 7 – nicht freigegeben (B-3: Kartentext oder Regel, Änderung nur mit Jans Freigabe)",
+    ]);
+  });
+
+  it("B-3: Probe – freigegebene Felder bleiben auf ±50 % begrenzt, kleine Änderungen dort sind erlaubt", () => {
+    expect(guard(withChange("cards", "archmage.stats.attack", (v) => v + 1))).toEqual([]);
+    expect(guard(withChange("leaders", "vex.stats.hp", () => 6))).toEqual([]);
+    expect(guard(withChange("leaders", "vex.stats.hp", () => 10)).map((v) => v.path)).toEqual(["vex.stats.hp"]);
   });
 });

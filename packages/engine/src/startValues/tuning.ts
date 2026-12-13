@@ -42,9 +42,18 @@ export const TUNING_CONFIG_PATHS: readonly { path: string; rule: string }[] = [
   { path: "leader.level3StatBonus", rule: "R-16.3" },
 ];
 
+const TUNING_PATH_SET: ReadonlySet<string> = new Set(TUNING_CONFIG_PATHS.map((t) => t.path));
+
+/** Ist der Pfad in `config.json` ein [TUNING]-Wert (±50 %)? Alle anderen Zahlen dort sind Regeln und bleiben gleich (P24). */
+export function isTuningConfigPath(path: string): boolean {
+  return TUNING_PATH_SET.has(path);
+}
+
 /**
  * Ausnahmen vom ±50-%-Wächter, nur mit Jans Freigabe. Der angegebene Wert gilt ab dann als Startwert
- * (weitere Änderungen bleiben auf ±50 % davon begrenzt).
+ * (weitere Änderungen bleiben bei freigegebenen Zahlen auf ±50 % davon begrenzt, bei Regelwerten ganz fest).
+ * Gilt für [TUNING]-Werte und für Regelwerte in `config.json`. `manaPerAttack`/`manaPerHitTaken` sind seit F66
+ * unverändert; würden sie geändert, bräuchten sie hier eine Ausnahme mit Bezug auf F66 bzw. Jans Freigabe.
  */
 export const CONFIG_START_OVERRIDES: readonly StartValueOverride[] = [
   {

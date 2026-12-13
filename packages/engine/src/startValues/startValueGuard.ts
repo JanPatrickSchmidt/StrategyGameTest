@@ -54,13 +54,41 @@ export function withinFiftyPercent(start: number, now: number): boolean {
 }
 
 /**
+ * Einteilung nach B-3: Agenten dürfen nur Kartenwerte (Angriff, Leben, Durchbruch) und Effektzahlen ändern.
+ * Karten: `<id>.stats.attack|hp|breakthrough` und `amount` eines Effekts (Fähigkeiten und Zauber).
+ * Anführer: dieselben Grundwerte und `amount`/`count` eines Effekts (Grundfähigkeit, Äste, Stufen).
+ * Alles andere (Kosten, alternative Kosten, Reichweite, Panzer, Wirkungsbereiche `zones`/`hexes`, Stufen-`count`,
+ * Dauer in Ticks, Zielauswahl usw.) ist Kartentext oder Regel und muss gleich dem Startwert bleiben.
+ */
+const STAT_PATH = /^[^.]+\.stats\.(attack|hp|breakthrough)$/;
+const CARD_EFFECT_PATH = /\.effects\.\d+\.amount$/;
+const LEADER_EFFECT_PATH = /\.effects\.\d+\.(amount|count)$/;
+
+/** Darf ein Agent diese Kartenzahl ändern (±50 %)? Pfad wie `collectNumbers` über `cards`. */
+export function isTunableCardPath(path: string): boolean {
+  return STAT_PATH.test(path) || CARD_EFFECT_PATH.test(path);
+}
+
+/** Darf ein Agent diese Anführerzahl ändern (±50 %)? Pfad wie `collectNumbers` über die Anführerliste. */
+export function isTunableLeaderPath(path: string): boolean {
+  return STAT_PATH.test(path) || LEADER_EFFECT_PATH.test(path);
+}
+
+/**
  * Prüft die Zahlen `paths` (oder alle Zahlen der Startfassung, wenn `paths` fehlt) gegen ±50 % der Startwerte.
+ * Mit `tunable` müssen alle nicht freigegebenen Pfade gleich dem Startwert bleiben (P24).
  * Jede Zahl der Startfassung muss es noch geben; neue Zahlen ohne Startwert (z. B. neue Inhalte) prüft der Wächter nicht.
  */
 export function checkStartValues(
   start: unknown,
   now: unknown,
-  options: { paths?: readonly string[]; overrides?: readonly StartValueOverride[]; label?: string } = {},
+  options: {
+    paths?: readonly string[];
+    overrides?: readonly StartValueOverride[];
+    label?: string;
+    /** Welche Pfade ±50 % abweichen dürfen; alle anderen müssen gleich dem Startwert bleiben. Fehlt es, gilt ±50 % für alle. */
+    tunable?: (path: string) => boolean;
+  } = {},
 ): GuardViolation[] {
   const label = options.label ? `${options.label}: ` : "";
   const startLeaves = new Map(collectNumbers(start).map((leaf) => [leaf.path, leaf.value]));
@@ -80,6 +108,16 @@ export function checkStartValues(
     const current = nowLeaves.get(path);
     if (current === undefined) {
       violations.push({ path, start: startValue, now: undefined, message: `${label}${path}: Zahl fehlt (Start ${startValue})` });
+    } else if (options.tunable && !options.tunable(path)) {
+      if (Math.abs(current - startValue) > EPSILON) {
+        const source = override ? ` (Startwert nach Freigabe: ${override.reason})` : "";
+        violations.push({
+          path,
+          start: startValue,
+          now: current,
+          message: `${label}${path}: Start ${startValue}, jetzt ${current} – nicht freigegeben (B-3: Kartentext oder Regel, Änderung nur mit Jans Freigabe)${source}`,
+        });
+      }
     } else if (!withinFiftyPercent(startValue, current)) {
       const source = override ? ` (Startwert nach Freigabe: ${override.reason})` : "";
       violations.push({
