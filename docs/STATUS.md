@@ -1,7 +1,7 @@
 # Status
 
 **Aktueller Meilenstein:** M4 Balancing (M2 abgenommen am 2026-11-12; M3 Spielbarer Prototyp im Browser abgenommen am 2026-11-26 mit C7 – **jetzt online spielbar: https://janpatrickschmidt.github.io/StrategyGameTest/play/**)
-**Nächste Aufgabe:** keine offene Aufgabe vor Jans Antwort: B2 wartet auf F76 (Rundenzahl 9,3 statt 15–20), M5 beginnt laut Backlog erst nach Abnahme von M4 (Frage F77); bis dahin nur Statuseinträge. Zuerst lesen: `docs/berichte/balancing-2026-12-10.md`; siehe `docs/BACKLOG.md`
+**Nächste Aufgabe:** P24 (Wächter: nur freigegebene Zahlen dürfen sich ändern), dann P25 (Hinweise zu Jan bringen) – aus der Prüfung 2026-12-13, unabhängig von F76/F77. Danach wartet B2 weiter auf F76 (Rundenzahl 9,3 statt 15–20) und M5 auf F77. Zuerst lesen: `docs/berichte/pruefung-2026-12-13.md`, `docs/berichte/balancing-2026-12-10.md`; siehe `docs/BACKLOG.md`
 
 ## Zum Ausprobieren
 
@@ -35,6 +35,7 @@ Hier tragen Agenten alles ein, was Jan selbst testen kann, mit Pfad und kurzer A
 
 | Datum | Aufgabe | Ergebnis | Nächster Schritt |
 | --- | --- | --- | --- |
+| 2026-12-13 | Prüfung (unabhängiger Prüf-Agent) | Stand `75a46e8`: `npm ci`, `npm test` (88 Dateien, 1265 Tests), `npm run typecheck`, `check:spec` (115/115) grün, Builds ohne Diff. P22 und P23 erfüllt, Leitplanken eingehalten, Engine-Logik seit der letzten Prüfung unverändert, keine Regelabweichung. Befund: Der ±50-%-Wächter lässt auch Kosten, Reichweite, Panzer und Nicht-[TUNING]-Konfiguration ändern (Probe in einer Kopie: alle Tests grün) → **P24**; zwei Hinweise der letzten Prüfung (Branns „Standhaft“ Stufe 2 unter der Grundfähigkeit, Bot-Gewichte nach Siegquoten) fehlen in Fragen und Bericht → **P25**. Bericht `docs/berichte/pruefung-2026-12-13.md`. | P24, dann P25 (beide unabhängig von F76/F77) |
 | 2026-12-13 | Keine Aufgabe (wartet weiter auf Jan: F76, F77) | Nur Statuseintrag. `npm ci`, `npm test` (88 Dateien, 1265 Tests) und `npm run typecheck` grün. Weiterhin keine Antwort zu F76 (Rundenzahl 9,3 statt 15–20) und F77 (M5 schon beginnen?); nach dem Standard zu F77 (b) keine neue Aufgabe, keine Code- oder Datenänderung. | Jans Antwort zu F76/F77 abwarten; Bericht `docs/berichte/balancing-2026-12-10.md` |
 | 2026-12-12 | Keine Aufgabe (wartet weiter auf Jan: F76, F77) | Nur Statuseintrag (dritter Lauf am 2026-12-12). `npm ci`, `npm test` (88 Dateien, 1265 Tests) und `npm run typecheck` grün. Weiterhin keine Antwort zu F76 (Rundenzahl 9,3 statt 15–20) und F77 (M5 schon beginnen?); nach dem Standard zu F77 (b) keine neue Aufgabe, keine Code- oder Datenänderung. | Jans Antwort zu F76/F77 abwarten; Bericht `docs/berichte/balancing-2026-12-10.md` lesen. |
 | 2026-12-12 | Keine Aufgabe (wartet weiter auf Jan: F76, F77) | Nur Statuseintrag (zweiter Lauf am 2026-12-12). `npm ci`, `npm test` (88 Dateien, 1265 Tests) und `npm run typecheck` grün. Weiterhin keine Antwort zu F76 (Rundenzahl 9,3 statt 15–20) und F77 (M5 schon beginnen?); nach dem Standard zu F77 (b) keine neue Aufgabe, keine Code- oder Datenänderung. | Jans Antwort zu F76/F77 abwarten; Bericht `docs/berichte/balancing-2026-12-10.md` lesen. |
