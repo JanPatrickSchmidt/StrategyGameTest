@@ -633,3 +633,19 @@ Das Muster aus B2b4 bleibt: Vex bremst seine Nachbarn (Brann ohne Vex als Nachba
 2. **Machtsiege 16,6 %** (B2b4 12,8 %) – im Zielbereich 10–20 %.
 3. **Meldung für F76: Die Partien dauern jetzt im Schnitt 9,3 Runden** (Median 9, längste 16; vorher 8,9). Mehr geben die freigegebenen Hebel nicht her, ohne Vex unter 20 % oder die Machtsiege unter 10 % zu drücken (B2c1, B2c2). Für 15–20 Runden braucht es eine Entscheidung von Jan: Rundenziel senken, Startleben erhöhen (F74) oder eine Regeländerung (F76).
 4. **B2c ist damit abgeschlossen**, das Ziel 15–20 Runden ist mit den freigegebenen Hebeln nicht erreicht.
+
+## Nachtrag B2d1: Branns „Standhaft“ nach F79 (2026-12-15)
+
+Jan hat F79 entschieden: „Standhaft“ gibt auf Stufe 2 wieder +2 Angriff (wie der ersetzte Sammelruf), dafür weniger Leben. Neue Werte Stufe 2/3/4: **+2/+2, +2/+3, +3/+5** (vorher +1/+2, +2/+3, +2/+5; Startwerte +2/+4, +3/+6, +3/+10).
+
+Vorschau 24 × 100 (Seeds 1–2.400), vorher → nachher:
+
+| Anführer | vorher | nachher (95-%-Bereich) |
+| --- | --- | --- |
+| Hauptmann Brann | 29,6 % | **31,4 %** (29,6–33,3 %) |
+| Ilyra | 24,3 % | 23,7 % |
+| Vex | 22,7 % | 22,0 % |
+| Morgra | 23,3 % | 22,9 % |
+
+Machtsiege 15,9 → 16,2 %, Ø 9,3 Runden (unverändert). Mit erzwungenem Ast (`--branch brann:steadfast`) dasselbe Ergebnis, weil der Bot „Standhaft“ ohnehin immer wählt. Brann bleibt mit dem ganzen 95-%-Bereich unter 35 %, deshalb kein weiteres Nachsteuern. Die Abschlussmessung 24 × 500 folgt mit B2d4 zusammen mit den neuen Startleben.
+

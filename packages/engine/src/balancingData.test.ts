@@ -127,9 +127,10 @@ describe("B-3: Kartenwerte nach der Kampf-Kalibrierung", () => {
     expect(statsOf("ranger")).toEqual({ attack: 2, hp: 3, breakthrough: 1 });
   });
 
-  it("B-3: B2b1 – Brann „Standhaft“ Stufe 2/3/4: +1/+2, +2/+3, +2/+5 auf Angriff/Leben (Brann 45,8 % Siegquote)", () => {
-    // Startwerte +2/+4, +3/+6, +3/+10; die ±50-%-Grenze prüft `startValues.test.ts`.
-    expect(steadfastAmounts()).toEqual({ "2": [1, 2], "3": [2, 3], "4": [2, 5] });
+  it("B-3: B2d1/F79 – Brann „Standhaft“ Stufe 2/3/4: +2/+2, +2/+3, +3/+5 auf Angriff/Leben (Angriff nie unter Sammelruf +2)", () => {
+    // Startwerte +2/+4, +3/+6, +3/+10; B2b1 hatte +1/+2, +2/+3, +2/+5. Jan (F79): Stufe 2 wieder +2 Angriff.
+    // Die ±50-%-Grenze prüft `startValues.test.ts`.
+    expect(steadfastAmounts()).toEqual({ "2": [2, 2], "3": [2, 3], "4": [3, 5] });
   });
 
   it("B-3: B2b3 – Vex Leben 7 (Vex 19,1 % Siegquote, fair 25 %); Angriff 4 und Durchbruch 3 unverändert", () => {
