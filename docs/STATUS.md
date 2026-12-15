@@ -1,7 +1,7 @@
 # Status
 
 **Aktueller Meilenstein:** M4 Balancing (M2 abgenommen am 2026-11-12; M3 Spielbarer Prototyp im Browser abgenommen am 2026-11-26 mit C7 – **jetzt online spielbar: https://janpatrickschmidt.github.io/StrategyGameTest/play/**)
-**Nächste Aufgabe:** keine offene Aufgabe ohne Jan: B2 wartet auf F76 (Rundenzahl 9,3 statt 15–20), M5 auf F77; neu F79 (Branns „Standhaft“ Stufe 2). Zuerst lesen: `docs/berichte/balancing-2026-12-10.md`, `docs/FRAGEN_AN_JAN.md`; siehe `docs/BACKLOG.md`
+**Nächste Aufgabe:** B2d1 Branns „Standhaft“ nach F79 (Jan hat am 2026-12-15 F73, F74, F76, F77, F79 beantwortet, siehe `docs/ENTSCHEIDUNGEN.md`); danach B2d2–B2d4 (Startleben 45–60), dann M5 (V1); siehe `docs/BACKLOG.md`
 
 ## Zum Ausprobieren
 
@@ -35,6 +35,7 @@ Hier tragen Agenten alles ein, was Jan selbst testen kann, mit Pfad und kurzer A
 
 | Datum | Aufgabe | Ergebnis | Nächster Schritt |
 | --- | --- | --- | --- |
+| 2026-12-15 | Jans Antworten eingetragen (F73, F74, F76, F77, F79) | Nur Dokumentation. F79: „Standhaft“ +2/+2, +2/+3, +3/+5. F76/F74: Startleben erhöhen, Bereich 45–60. F77: M5 darf vor der Abnahme von M4 beginnen. F73: 10-%-Ziel nur für Leben und Macht, Rundenlimit bleibt 30. Fragen nach `docs/ENTSCHEIDUNGEN.md` verschoben, neue Teilaufgaben B2d1–B2d4 im Backlog. | B2d1 |
 | 2026-12-15 | Keine Aufgabe (wartet weiter auf Jan: F76, F77, F79) | Nur Statuseintrag. `npm ci`, `npm test` (88 Dateien, 1274 Tests) und `npm run typecheck` grün. Weiterhin keine Antwort zu F76 (Rundenzahl 9,3 statt 15–20), F77 (M5 schon beginnen?) und F79 (Branns „Standhaft“ Stufe 2); nach dem Standard zu F77 (b) keine neue Aufgabe, keine Code- oder Datenänderung. | Jans Antwort zu F76/F77/F79 abwarten; Bericht `docs/berichte/balancing-2026-12-10.md` |
 | 2026-12-14 | Keine Aufgabe (wartet weiter auf Jan: F76, F77, F79) | Nur Statuseintrag (dritte Sitzung des Tages). `npm ci`, `npm test` (88 Dateien, 1274 Tests) und `npm run typecheck` grün. Keine Antwort zu F76, F77 und F79; nach dem Standard zu F77 (b) keine neue Aufgabe, keine Code- oder Datenänderung. | Jans Antwort zu F76/F77/F79 abwarten; Bericht `docs/berichte/balancing-2026-12-10.md` |
 | 2026-12-14 | Keine Aufgabe (wartet weiter auf Jan: F76, F77, F79) | Nur Statuseintrag (zweite Sitzung des Tages). `npm ci`, `npm test` (88 Dateien, 1274 Tests) und `npm run typecheck` grün. Keine Antwort zu F76, F77 und F79; nach dem Standard zu F77 (b) keine neue Aufgabe, keine Code- oder Datenänderung. | Jans Antwort zu F76/F77/F79 abwarten; Bericht `docs/berichte/balancing-2026-12-10.md` |
