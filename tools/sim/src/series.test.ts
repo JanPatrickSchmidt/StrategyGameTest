@@ -14,6 +14,7 @@ import {
   setupCount,
   setupsCsv,
   summarizeSeries,
+  VICTORY_KINDS_WITH_TARGET,
   victoriesCsv,
   victoryKind,
   wilson,
@@ -135,10 +136,33 @@ describe("Simulationsreihe (B1a)", () => {
     const fair = Array.from({ length: 1200 }, (_, i) => game(i, { winners: [i % 4], victory: reasons[i % 3] as string, rounds: 16 + (i % 3) }));
     const good = analyzeSeries(data, result(fair));
     expect(good.leaders.every((l) => l.verdict === "im Ziel")).toBe(true);
-    expect(good.victories.every((v) => v.verdict === "im Ziel")).toBe(true);
+    expect(good.victories.filter((v) => v.kind !== "roundLimit").every((v) => v.verdict === "im Ziel")).toBe(true);
+    expect(good.victories.find((v) => v.kind === "roundLimit")?.verdict).toBe("ohne Ziel");
     expect(good.rounds.verdict).toBe("im Ziel");
     expect(good.targetsMet).toBe(true);
     expect(analyzeSeries(data, result([game(0, { winners: [0], rounds: 21 })])).rounds.verdict).toBe("zu lang");
+  });
+
+  it("B-3, F73: Rundenlimit zählt nicht zum 10-%-Ziel der Siegarten, wird aber weiter angezeigt", () => {
+    expect(VICTORY_KINDS_WITH_TARGET).toEqual(["life", "power"]);
+    // 1200 Partien, je Anführer 25 %, 17 Runden im Mittel, Leben 80 %, Macht 20 %, keine am Rundenlimit.
+    const noLimit = Array.from({ length: 1200 }, (_, i) => game(i, { winners: [i % 4], victory: i % 5 === 0 ? "power" : "lastPlayer", rounds: 16 + (i % 3) }));
+    const report = analyzeSeries(data, result(noLimit));
+    const limit = report.victories.find((v) => v.kind === "roundLimit");
+    expect(limit).toMatchObject({ games: 0, share: 0, verdict: "ohne Ziel" });
+    expect(report.victories.find((v) => v.kind === "life")?.verdict).toBe("im Ziel");
+    expect(report.victories.find((v) => v.kind === "power")?.verdict).toBe("im Ziel");
+    expect(report.targetsMet).toBe(true);
+    // Weiter angezeigt: CSV-Zeile und Bericht enthalten das Rundenlimit mit „ohne Ziel“.
+    expect(victoriesCsv(report)).toMatch(/roundLimit,Rundenlimit,0,.*ohne Ziel/);
+    const text = summarizeSeries(report, { gamesPerSetup: 50, seed: 1, bots: ["greedy"] });
+    expect(text).toMatch(/\| Rundenlimit \| 0 \| .*\| ohne Ziel \|/);
+    expect(text).toContain("nur Leben und Macht");
+    // Macht unter 10 % bleibt verfehlt.
+    const fewPower = Array.from({ length: 1200 }, (_, i) => game(i, { winners: [i % 4], victory: i % 50 === 0 ? "power" : "lastPlayer", rounds: 17 }));
+    const bad = analyzeSeries(data, result(fewPower));
+    expect(bad.victories.find((v) => v.kind === "power")?.verdict).toBe("verfehlt");
+    expect(bad.targetsMet).toBe(false);
   });
 
   it("B-3: Median der Runden bei gerader Anzahl Partien", () => {

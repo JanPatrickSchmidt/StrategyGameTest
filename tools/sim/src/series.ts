@@ -12,7 +12,7 @@ import { type DataVariant, parseBreakthroughFactor, parseCardOverrides, parseCon
 export const SERIES_TARGETS = {
   /** Kein Anführer über 35 % Siegquote in 4er-Partien. */
   leaderMaxWinRate: 0.35,
-  /** Keine Siegart unter 10 % Anteil. */
+  /** Keine Siegart unter 10 % Anteil – gilt nur für die Siegarten in `VICTORY_KINDS_WITH_TARGET` (F73). */
   victoryMinShare: 0.1,
   /** Partien im Mittel 15 bis 20 Runden. */
   roundsMin: 15,
@@ -48,6 +48,11 @@ export function runSeries(data: GameData, options: SeriesOptions, onGame?: (done
 /** Siegart nach B-3: Leben (letzter Spieler oder alle gleichzeitig ausgeschieden), Macht, Rundenlimit. */
 export type VictoryKind = "life" | "power" | "roundLimit";
 export const VICTORY_KINDS: readonly VictoryKind[] = ["life", "power", "roundLimit"];
+/**
+ * Siegarten mit Mindestanteil nach B-3 (F73, Jan 2026-12-15): nur Leben und Macht. Das Rundenlimit wird
+ * weiter gezählt und angezeigt, aber nicht bewertet (keine Partie am Rundenlimit ist in Ordnung).
+ */
+export const VICTORY_KINDS_WITH_TARGET: readonly VictoryKind[] = ["life", "power"];
 export const VICTORY_LABELS: Record<VictoryKind, string> = { life: "Leben", power: "Macht", roundLimit: "Rundenlimit" };
 
 export function victoryKind(reason: string): VictoryKind {
@@ -79,7 +84,7 @@ export function wilson(successes: number, n: number): Interval | null {
   return { low: Math.max(0, center - half), high: Math.min(1, center + half) };
 }
 
-export type TargetVerdict = "im Ziel" | "unsicher" | "verfehlt";
+export type TargetVerdict = "im Ziel" | "unsicher" | "verfehlt" | "ohne Ziel";
 
 /** „verfehlt“ nur, wenn der ganze Bereich auf der falschen Seite liegt; „im Ziel“ nur ganz auf der richtigen. */
 function verdictBelow(ci: Interval | null, max: number): TargetVerdict {
@@ -307,7 +312,7 @@ export function analyzeSeries(data: GameData, result: SimResult): SeriesReport {
 
   const victories: VictoryStat[] = VICTORY_KINDS.map((kind) => {
     const ci = wilson(kindCount[kind], gameCount);
-    return { kind, games: kindCount[kind], share: gameCount > 0 ? kindCount[kind] / gameCount : 0, ci, verdict: verdictAbove(ci, SERIES_TARGETS.victoryMinShare) };
+    return { kind, games: kindCount[kind], share: gameCount > 0 ? kindCount[kind] / gameCount : 0, ci, verdict: VICTORY_KINDS_WITH_TARGET.includes(kind) ? verdictAbove(ci, SERIES_TARGETS.victoryMinShare) : "ohne Ziel" };
   });
 
   const sorted = [...rounds].sort((a, b) => a - b);
@@ -365,7 +370,7 @@ export function analyzeSeries(data: GameData, result: SimResult): SeriesReport {
   }
 
   const targetsMet =
-    gameCount > 0 && leaders.every((l) => l.verdict === "im Ziel") && victories.every((v) => v.verdict === "im Ziel") && roundStat.verdict === "im Ziel";
+    gameCount > 0 && leaders.every((l) => l.verdict === "im Ziel") && victories.every((v) => v.verdict === "im Ziel" || v.verdict === "ohne Ziel") && roundStat.verdict === "im Ziel";
 
   return { games: gameCount, failures: result.failures.length, players, leaders, victories, rounds: roundStat, cards, seats, setups, neighbors, branches, targetsMet };
 }
@@ -471,7 +476,7 @@ export function summarizeSeries(report: SeriesReport, options: SeriesOptions, to
     );
   }
   out.push("");
-  out.push(`| Siegart | Partien | Anteil | 95-%-Bereich | Bewertung (≥ ${pct(t.victoryMinShare)} %) |`);
+  out.push(`| Siegart | Partien | Anteil | 95-%-Bereich | Bewertung (≥ ${pct(t.victoryMinShare)} %, nur ${VICTORY_KINDS_WITH_TARGET.map((k) => VICTORY_LABELS[k]).join(" und ")}) |`);
   out.push("| --- | ---: | ---: | ---: | --- |");
   for (const v of report.victories) out.push(`| ${VICTORY_LABELS[v.kind]} | ${v.games} | ${pct(v.share)} % | ${ciText(v.ci)} | ${v.verdict} |`);
   out.push("");

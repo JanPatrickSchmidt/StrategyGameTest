@@ -17,5 +17,5 @@ Teure Einheiten werden nicht nur über höhere Zahlen stärker, sondern über **
 - **Kalibrierungs-Kämpfe** (Aufgabe B0): automatisch erzeugte Armeen mit gleichem Goldwert kämpfen in der Frontarena gegeneinander, über viele zufällige Aufstellungen.
   - Ziel für Armeen gleichen Goldwerts: Siegquote je Karte zwischen 45 und 55 %.
   - Ziel für ★2 gegen eine ★1-Einheit mit dreifachen Kosten: Siegquote 50 bis 65 % für die ★2-Einheit.
-- **Partie-Simulationen** (B1/B2): kein Anführer über 35 % Siegquote in 4er-Partien (fair wären 25 %), keine Siegart unter 10 % Anteil, Partien im Mittel 15 bis 20 Runden.
+- **Partie-Simulationen** (B1/B2): kein Anführer über 35 % Siegquote in 4er-Partien (fair wären 25 %), keine Siegart unter 10 % Anteil (gilt nur für Leben und Macht; das Rundenlimit wird nur angezeigt, Jan 2026-12-15, F73), Partien im Mittel 15 bis 20 Runden.
 - Abweichungen werden über [TUNING]-Werte und Kartenwerte korrigiert und in `docs/ENTSCHEIDUNGEN.md` festgehalten. Kartenwerte (Angriff, Leben, Durchbruch, Effektzahlen) dürfen Agenten dafür um höchstens ±50 % ändern; Effekttexte nicht.

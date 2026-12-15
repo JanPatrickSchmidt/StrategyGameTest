@@ -478,7 +478,7 @@ function roundTargetOverlay(count: number, first: number, width = 720, height = 
   return `<rect class="band" x="${r(from)}" y="${top}" width="${r(to - from)}" height="${r(bottom - top)}" fill="${BAND}" fill-opacity="0.12"/>\n<text x="${r((from + to) / 2)}" y="${top + 14}" font-size="11" text-anchor="middle" fill="${BAND}">${escapeXml(ROUND_TARGET.label)}</text>\n`;
 }
 
-/** Anteil der Siegarten (`siegarten.csv`) mit Mindestanteil 10 %. */
+/** Anteil der Siegarten (`siegarten.csv`) mit Mindestanteil 10 % für Leben und Macht (F73; Rundenlimit nur angezeigt). */
 export function victoryKindsChart(victories: readonly CsvRow[], subtitle?: string): string {
   return barChartSvg({
     title: "Wie werden Partien gewonnen?",
@@ -496,7 +496,7 @@ export function victoryKindsChart(victories: readonly CsvRow[], subtitle?: strin
     valueLabel: "Anteil der Partien",
     percent: true,
     valueMax: 100,
-    refLines: [{ value: 10, label: "mindestens 10 % je Siegart (B-3)" }],
+    refLines: [{ value: 10, label: "mindestens 10 % für Leben und Macht (B-3, F73)" }],
     valueLabels: true,
   });
 }
