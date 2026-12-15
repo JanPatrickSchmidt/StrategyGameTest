@@ -275,9 +275,19 @@ Grundsätze: `docs/spec/balancing.md`.
     - [x] **B3a** (2026-12-09) Diagramm-Werkzeug `npm run charts` (`tools/sim/src/charts.ts`, `chartsCli.ts`, ohne neue Abhängigkeit): liest die CSVs der Simulationsreihe und schreibt SVG-Bilddateien – Siegquote je Anführer mit 95-%-Bereich, Rundenverteilung mit Zielbereich 15–20, Siegarten, Kaufquote je Karte (alle/Sieger), Einfluss der Sitzordnung, Verlauf der Siegquoten und der Ø Rundenzahl über die Messungen B1b–B2c3. Diagramme für den Bericht in `docs/berichte/bilder/balancing-2026-12-09/`. Abnahme: Tests „B3a: …“, Bilder geprüft.
     - [x] **B3b** (2026-12-10) Bericht `docs/berichte/balancing-<datum>.md`: Kurzfassung für Jan (Ziele aus B-3 erreicht/verfehlt, offene Entscheidung F76), Ergebnisse mit den Diagrammen aus B3a, alle Daten-Änderungen aus B0–B2 kurz zusammengefasst (Bezug `docs/ENTSCHEIDUNGEN.md`), Hinweise zur Aussagekraft (GreedyBots, Sitzordnung), Liste der CSVs zum Selbstauswerten (`docs/sim/reihe-2026-12-09/` u. a.) mit kurzer Spaltenerklärung. Abnahme: Bericht liegt vor, alle Bilder eingebunden und auf GitHub sichtbar, Verweis in `docs/STATUS.md` „Zum Ausprobieren“.
 
+## Meilenstein G: Grafik und Oberfläche
+
+Vorgabe von Jan (2026-12-15): nach B2d (Balancing) und **vor** M5. Reihenfolge der Schwerpunkte: zuerst Bedienung/Oberfläche und Einheiten-Figuren, danach Brett und Stimmung, zuletzt Kampf-Effekte. **Nur Desktop** (Browser mit Maus), kein Touch- oder Handy-Layout. Grafik **im Code erzeugt** (keine fremden Asset-Pakete): einfach anfangen, später eigene Pakete bauen; Figuren und Materialien so kapseln, dass sie austauschbar bleiben. Stil: `docs/stil/visuelle-richtung.md` (Aufbau wie TFT, nichts kopieren; Grafik zwischen Hades und Sekiro). Keine Regel- oder Datenänderung. Jede Teilaufgabe endet mit einer Bildschirmfoto-Prüfung (Playwright) und neu gebauter Seite (`npm run build:play`).
+
+- [ ] **G1 Bedienung und Oberfläche** – Aufbau nach der visuellen Richtung: Hand und Gold unten, Gegnerinfos am Rand, Kaufbereich als einblendbare Leiste, Planungsschritte klar erkennbar, Texte und Zahlen gut lesbar (Desktop ab 1280 × 720). Abnahme: alle bisherigen Bedienungen weiter möglich (bestehende Client-Tests grün), Bildschirmfotos vorher/nachher im Bericht.
+    - [ ] **G1a** Bestandsaufnahme: Bildschirmfotos aller Phasen einer Partie (Planen mit allen Schritten, Kampfwiedergabe, Partieende) bei 1280 × 720 und 1920 × 1080; Liste der konkreten Schwächen gegen die visuelle Richtung, nach Wirkung geordnet, mit Vorschlag für die weiteren Teilaufgaben G1b ff. Abnahme: Bericht `docs/berichte/oberflaeche-<datum>.md` mit eingebundenen Bildern für Jan, Teilaufgaben im Backlog.
+- [ ] **G2 Einheiten-Figuren** – Stilisierte Low-Poly-Figuren aus Grundformen, im Code erzeugt, mit klarer Silhouette je Einheitenart und Anführer (Anführer, Tokens und Sternstufen weiter unterscheidbar), Spielerfarbe als gezielter Akzent, Figuren-Beschreibung getrennt von der Darstellung, damit spätere eigene Modell-Pakete sie ersetzen können. Abnahme: jede Einheit des Mini-Sets und jeder Anführer auf einem Bildschirmfoto erkennbar, Übersichtsbild für Jan.
+- [ ] **G3 Brett und Stimmung** – Untergrund, Hexfelder, Licht (warmes Hauptlicht, kühles Gegenlicht, weiche Schatten), abgenutzte Materialien aus Code-Texturen, Umgebung um die Arenen. Lesbarkeit geht vor. Abnahme: Bildschirmfotos vorher/nachher, Bildrate auf einem normalen Desktop flüssig.
+- [ ] **G4 Kampf-Effekte** – Angriffe, Treffer, Zauber, Tod mit zurückhaltenden, physischen Effekten (Funken, Glut, Staub, Tintenschlieren für Magie). Abnahme: Kampfwiedergabe mit Effekten, Geschwindigkeit wählbar und überspringbar wie bisher.
+
 ## Meilenstein M5: Erweiterungen hinter Schaltern
 
-Darf laut Jan (F77, 2026-12-15) schon vor der Abnahme von M4 beginnen; zuerst B2d erledigen, dann V1. Regeln: `docs/spec/erweiterungen.md`. Jedes System hinter einem Schalter in `config.json`, Standard aus; bei ausgeschaltetem Schalter bleiben alle bisherigen Tests unverändert grün.
+Darf laut Jan (F77, 2026-12-15) schon vor der Abnahme von M4 beginnen; Reihenfolge laut Jan: zuerst B2d, dann Meilenstein G (Grafik und Oberfläche), dann V1. Regeln: `docs/spec/erweiterungen.md`. Jedes System hinter einem Schalter in `config.json`, Standard aus; bei ausgeschaltetem Schalter bleiben alle bisherigen Tests unverändert grün.
 
 - [ ] **V1 Evolution: Engine** – E-1 bis E-6, Datenformat, Astwahl, Verschmelzen. Abnahme: Tests zu allen E-Regeln, Schalter aus = keine Änderung.
 - [ ] **V2 Evolution: Inhalte** – Äste für alle Einheiten des Mini-Sets nach E-7, als Entwurf markiert, Werte per Kalibrierung (B0-Werkzeug) geprüft. Abnahme: jede Einheit hat zwei Äste, Kalibrierung im Zielbereich, kurze Übersicht der Äste unter `docs/berichte/evolutionen.md` für Jan.
@@ -298,4 +308,4 @@ Erst beginnen, wenn M5 abgenommen ist. Alles läuft **nur lokal und in Tests**: 
 
 ## Später (nicht ohne Jan)
 
-Online-Betrieb (Hosting, echte Anmeldung, Matchmaking im Netz), Grafik-Ausbau, Pakte, Angebotsfenster, Gelände, fliegende Einheiten (siehe Ideen in `docs/spec/erweiterungen.md`).
+Online-Betrieb (Hosting, echte Anmeldung, Matchmaking im Netz), Grafik-Ausbau über Meilenstein G hinaus (eigene Modell-Pakete), Pakte, Angebotsfenster, Gelände, fliegende Einheiten (siehe Ideen in `docs/spec/erweiterungen.md`).
