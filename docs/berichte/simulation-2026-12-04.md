@@ -649,3 +649,36 @@ Vorschau 24 × 100 (Seeds 1–2.400), vorher → nachher:
 
 Machtsiege 15,9 → 16,2 %, Ø 9,3 Runden (unverändert). Mit erzwungenem Ast (`--branch brann:steadfast`) dasselbe Ergebnis, weil der Bot „Standhaft“ ohnehin immer wählt. Brann bleibt mit dem ganzen 95-%-Bereich unter 35 %, deshalb kein weiteres Nachsteuern. Die Abschlussmessung 24 × 500 folgt mit B2d4 zusammen mit den neuen Startleben.
 
+
+## Nachtrag B2d2: Startleben 45–60 (F76/F74, 2026-12-15)
+
+Jan hat mit F76/F74 die Startleben (R-4.3, bisher 30) im Bereich **45–60** freigegeben. Der Wächter (`packages/engine/src/startValues/`, `CONFIG_RANGE_RELEASES` in `tuning.ts`) lässt jetzt für `startingLife` den Startwert 30 oder jeden Wert von 45 bis 60 zu; 44, 61 und auch Werte innerhalb ±50 % wie 40 lehnt er ab. **Daten unverändert** (Übernahme in B2d4).
+
+Gemessen je 24 × 100 Partien (Seeds 1–2.400, vier GreedyBots, Stand B2d1) mit `npm run series -- --games-per-setup 100 --set …`, nur im Speicher. Machtsieg (R-13.3, Start 5) darf nach B-3 höchstens 7 sein (7,5 wäre ±50 %, Machtpunkte sind ganzzahlig). Zum Vergleich der Stand nach B2d1 (Startleben 30): Brann 31,4 %, Machtsiege 16,2 %, Ø 9,3 Runden.
+
+| Startleben | Machtsieg | Grundschaden steigt nach Runde | Brann | Ilyra | Vex | Morgra | Machtsiege | Ø Runden (Median, max) |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| 45 | 5 | 15 | 36,9 % | 25,0 % | 14,8 % | 23,4 % | 54,8 % | 11,7 (12, 20) |
+| 50 | 5 | 15 | 37,6 % | 25,1 % | 15,2 % | 22,0 % | 64,3 % | 12,1 (12, 19) |
+| 55 | 5 | 15 | 38,1 % | 24,9 % | 15,4 % | 21,6 % | 71,7 % | 12,3 (12, 20) |
+| 60 | 5 | 15 | 38,8 % | 25,7 % | 15,0 % | 20,5 % | 78,0 % | 12,3 (12, 21) |
+| **45** | **7** | 15 | **35,8 %** (33,9–37,8) | 24,3 % | 15,1 % | 24,8 % | **27,6 %** | **13,2** (13, 20) |
+| 50 | 7 | 15 | 37,1 % | 24,0 % | 14,6 % | 24,3 % | 38,4 % | 13,9 (14, 20) |
+| 55 | 7 | 15 | 39,1 % | 22,9 % | 14,4 % | 23,5 % | 47,2 % | 14,4 (15, 21) |
+| 60 | 7 | 15 | 39,5 % | 22,8 % | 14,3 % | 23,5 % | 55,3 % | 14,7 (15, 21) |
+| 50 | 7 | 10 | 36,9 % | 24,1 % | 13,6 % | 25,4 % | 28,0 % | 12,9 (13, 17) |
+| 55 | 7 | 10 | 37,8 % | 25,1 % | 13,0 % | 24,1 % | 35,0 % | 13,3 (14, 18) |
+| 60 | 7 | 10 | 37,6 % | 24,9 % | 12,9 % | 24,6 % | 40,3 % | 13,6 (14, 18) |
+| 60 | 7 | 7 | 36,8 % | 24,9 % | 13,0 % | 25,3 % | 25,3 % | 12,5 (13, 16) |
+
+Alle Zahlen und Befehle: [`docs/sim/startleben-2026-12-15/startleben.csv`](../sim/startleben-2026-12-15/startleben.csv).
+
+**Was die Messung zeigt:**
+
+- **Mehr Leben verlängert die Partien, aber weniger als erhofft:** 30 → 60 Leben bringt mit Machtsieg 5 nur 9,3 → 12,3 Runden, weil die Partien dann über Macht enden. Mit 60 Leben gewinnen 78 % über Macht.
+- **Machtsieg 7 (die Obergrenze) reicht nicht, um die Machtsiege bei 10–20 % zu halten.** Schon bei 45 Leben sind es 27,6 %, bei 60 Leben 55,3 %. Die einzige andere Macht-Zahl (+1 Machtpunkt ab Serie 3 in der Mitte, R-10.4) kann nicht kleiner werden (1 → 0 ist außerhalb ±50 %).
+- **Ein früherer Grundschaden-Anstieg** (zurück auf Runde 10 oder 7) senkt die Machtsiege, kostet aber genau die gewonnenen Runden wieder (60 Leben, Anstieg nach Runde 7: 12,5 Runden, 25,3 % Macht).
+- **Brann steigt mit jedem Leben über 45 über 35 %**, weil er am meisten über Macht gewinnt. **Vex fällt auf 13–15 %** (Ziel aus B-3 nur „keiner über 35 %“, aber deutlich unter fair).
+- **15–20 Runden erreicht keine Variante im Schnitt**; am nächsten kommen 60 Leben mit Machtsieg 7 (14,7, Median 15) – dann aber mit 55 % Machtsiegen und Brann 39,5 %.
+
+**Empfehlung für B2d4: Startleben 45 mit Machtsieg 7.** Das ist die einzige Variante, bei der Brann noch „unsicher“ (95-%-Bereich reicht unter 35 %) und die Machtsiege am nächsten an 10–20 % liegen; die Partien werden um fast 4 Runden länger (9,3 → 13,2). Die Ziele „Machtsiege 10–20 %“ und „Ø 15–20 Runden“ bleiben damit verfehlt. Ob mehr Leben mit stärkerer Macht-Bremse gewollt ist, habe ich Jan als **F80** gefragt; bis zur Antwort gilt die Empfehlung als Standard für B2d4.

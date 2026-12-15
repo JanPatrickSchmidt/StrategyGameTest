@@ -15,7 +15,7 @@ import {
   type StartValueOverride,
   withinFiftyPercent,
 } from "./startValueGuard";
-import { CARD_START_OVERRIDES, CONFIG_START_OVERRIDES, isTuningConfigPath, LEADER_START_OVERRIDES, TUNING_CONFIG_PATHS } from "./tuning";
+import { CARD_START_OVERRIDES, CONFIG_RANGE_RELEASES, CONFIG_START_OVERRIDES, isTuningConfigPath, LEADER_START_OVERRIDES, TUNING_CONFIG_PATHS } from "./tuning";
 
 type DataSet = { cards: unknown; config: unknown; leaders: unknown };
 
@@ -42,6 +42,7 @@ function guard(now: DataSet): GuardViolation[] {
       overrides: CONFIG_START_OVERRIDES.filter((o) => !isTuningConfigPath(o.path)),
       label: "Regelwert",
       tunable: () => false,
+      ranges: CONFIG_RANGE_RELEASES,
     }),
   ];
 }
@@ -245,5 +246,35 @@ describe("B-3: nur freigegebene Zahlen dürfen sich ändern (P24)", () => {
     expect(guard(withChange("cards", "archmage.stats.attack", (v) => v + 1))).toEqual([]);
     expect(guard(withChange("leaders", "vex.stats.hp", () => 6))).toEqual([]);
     expect(guard(withChange("leaders", "vex.stats.hp", () => 10)).map((v) => v.path)).toEqual(["vex.stats.hp"]);
+  });
+});
+
+describe("B-3: von Jan freigegebene Bereiche (B2d2, F76/F74)", () => {
+  it("R-4.3, B2d2: Startleben ist ein Regelwert mit Bereichsfreigabe 45–60 (Jan, F76/F74)", () => {
+    expect(CONFIG_RANGE_RELEASES).toEqual([expect.objectContaining({ path: "startingLife", min: 45, max: 60, rule: "R-4.3" })]);
+    for (const r of CONFIG_RANGE_RELEASES) expect(r.reason).toMatch(/Jan/);
+    expect(ruleConfigPaths).toContain("startingLife");
+    expect(numberAt(startConfig, "startingLife")).toBe(30);
+  });
+
+  it("R-4.3, B2d2: Startleben 45 und 60 (Grenzen) und 50/55 sind erlaubt, der Startwert 30 auch", () => {
+    for (const life of [45, 50, 55, 60]) expect(guard(withChange("config", "startingLife", () => life)), String(life)).toEqual([]);
+    expect(guard(withChange("config", "startingLife", () => 30))).toEqual([]);
+  });
+
+  it("R-4.3, B2d2: Startleben 44 und 61 werden abgelehnt, ebenso 40 (innerhalb ±50 %, aber außerhalb des Bereichs)", () => {
+    for (const life of [44, 61, 40, 31]) {
+      expect(guard(withChange("config", "startingLife", () => life)).map((v) => v.message), String(life)).toEqual([
+        `Regelwert: startingLife: Start 30, jetzt ${life} – außerhalb des freigegebenen Bereichs 45 bis 60 (R-4.3, F76/F74 (Jan, 2026-12-15): Startleben erhöhen, Bereich 45–60, siehe docs/ENTSCHEIDUNGEN.md)`,
+      ]);
+    }
+  });
+
+  it("B2d2: eine Bereichsfreigabe gilt nur für ihren Pfad – andere Regelwerte bleiben fest, Bereich ohne Startwert fällt auf", () => {
+    expect(guard(withChange("config", "classPoolPileSize", (v) => v + 1)).map((v) => v.path)).toEqual(["classPoolPileSize"]);
+    const release = { path: "gibt_es_nicht", min: 1, max: 2, rule: "R-0", reason: "Probe" };
+    expect(checkStartValues(startConfig, currentConfig, { paths: [], ranges: [release] }).map((v) => v.message)).toEqual([
+      "gibt_es_nicht: Bereichsfreigabe ohne Startwert",
+    ]);
   });
 });

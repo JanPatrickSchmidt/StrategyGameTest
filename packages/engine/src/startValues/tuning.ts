@@ -1,4 +1,4 @@
-import type { StartValueOverride } from "./startValueGuard";
+import type { RangeRelease, StartValueOverride } from "./startValueGuard";
 
 /**
  * Die mit [TUNING] markierten Werte der Spec und ihr Pfad in `config.json`.
@@ -68,3 +68,17 @@ export const CARD_START_OVERRIDES: readonly StartValueOverride[] = [];
 
 /** Ausnahmen für Anführer (Pfad z. B. `brann.active.branches.steadfast.levels.2.effects.0.amount`). Zurzeit keine. */
 export const LEADER_START_OVERRIDES: readonly StartValueOverride[] = [];
+
+/**
+ * Von Jan freigegebene Bereiche für Zahlen in `config.json` (gelten statt ±50 % bzw. statt „Regelwert bleibt gleich“).
+ * Erlaubt sind der eingefrorene Startwert und jeder Wert im Bereich (Grenzen eingeschlossen).
+ */
+export const CONFIG_RANGE_RELEASES: readonly RangeRelease[] = [
+  {
+    path: "startingLife",
+    min: 45,
+    max: 60,
+    rule: "R-4.3",
+    reason: "F76/F74 (Jan, 2026-12-15): Startleben erhöhen, Bereich 45–60, siehe docs/ENTSCHEIDUNGEN.md",
+  },
+];

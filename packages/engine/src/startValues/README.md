@@ -18,8 +18,10 @@ Sie dienen nur dem Test `startValues.test.ts` und werden **nie geändert** und n
 
   Jede andere Zahl ist Kartentext oder Regel und muss **gleich dem Startwert** bleiben: Kosten, `altCost`, Reichweite,
   Panzer, Gold, Stapelgrößen, Zielanzahl, Ticks, `statOverride`, Wirkungsbereiche (`zones`, `hexes`, Stufen-`count`) und
-  alle Regelwerte in `config.json` (z. B. `pileSizeByCost`, `combat.manaPerHitTaken`, `startingLife`). Meldung dann
+  alle Regelwerte in `config.json` (z. B. `pileSizeByCost`, `combat.manaPerHitTaken`). Meldung dann
   „nicht freigegeben (B-3: Kartentext oder Regel, Änderung nur mit Jans Freigabe)“.
+- Bereichsfreigaben (B2d2) von Jan über `CONFIG_RANGE_RELEASES` in `tuning.ts`: erlaubt sind der Startwert und jeder Wert
+  im Bereich, z. B. `startingLife` (R-4.3) 30 oder 45–60 (F76/F74). Gilt statt ±50 % bzw. statt „unverändert“.
 - Zahlen der ersten Fassung dürfen nicht verschwinden; neue Zahlen ohne Startwert (neue Inhalte) prüft der Wächter nicht.
 - Ausnahmen (für freigegebene und feste Zahlen) nur mit Jans Freigabe über `CONFIG_START_OVERRIDES`, `CARD_START_OVERRIDES`, `LEADER_START_OVERRIDES`
   in `tuning.ts`, mit Begründung. Der Wert dort gilt danach als Startwert (z. B. F66: `defaultManaMax` 100 → 30).
