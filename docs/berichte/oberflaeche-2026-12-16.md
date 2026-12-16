@@ -1,0 +1,111 @@
+# Oberfläche: Bestandsaufnahme (G1a, 2026-12-16)
+
+Stand der Online-Partie (`docs/play/index.html`, Commit `d9e2246`) gegen die visuelle Richtung (`docs/stil/visuelle-richtung.md`). Alle Bilder wurden mit `npm run screenshots -- ordner 1` (Seed 1, Playwright, Chromium) in zwei Fenstergrößen aufgenommen: **1280 × 720** (kleinster Zielbildschirm) und **1920 × 1080**. Alle 30 Bilder liegen in `docs/berichte/bilder/oberflaeche-2026-12-16/`; unten sind die wichtigsten eingebunden.
+
+## Kurzfassung für Jan
+
+- **Das Spiel ist heute eine lange Webseite, kein Spielbildschirm.** Eine schmale Spalte (höchstens 900 px breit, etwa 2.500 px hoch) mit Anleitung, Knöpfen, Tabelle, Brett, Planung, Kartenliste und Entwickler-Text untereinander. Beim Start (1280 × 720) sieht man **kein Brett**, nur Text und Tabelle. Brett und Hand sind nie gleichzeitig zu sehen; für jeden Zug muss man scrollen.
+- **Vom TFT-Aufbau fehlt fast alles:** Hand und Gold sind nicht unten, Gegnerinfos stehen als breite Tabelle über dem Brett statt am Rand, der Kaufbereich ist kein einblendbares Fenster, sondern ein Raster über mehrere Bildschirmhöhen.
+- **Das Brett selbst ist schon brauchbar** (schräge Kamera, Arenen in Spielerfarben, erdiger Grundton), aber Beschriftungen sind in der Übersicht winzig und in der Kampfansicht abgeschnitten.
+- **Ein echter Fehler:** Während die Kämpfe noch abgespielt werden, zeigen Tafel und Meldung schon das Ergebnis der Runde (Leben −3, „Runde 2: plane deinen Zug“). Die Spannung der Wiedergabe ist damit weg.
+- **Vorschlag:** G1 in sieben Teilaufgaben G1b–G1h (unten); zuerst das Bildschirm-Gerüst (alles ohne Scrollen sichtbar), dann Gegnerleiste, Hand, Kaufleiste, Planungsschritte, Kampfwiedergabe und Partieende. Keine Regel- oder Datenänderung, alle bisherigen Bedienungen bleiben.
+
+Ich brauche von dir nichts, bevor es weitergeht. Wenn dir an der Reihenfolge oder an einem Punkt etwas nicht passt, reicht ein kurzer Hinweis.
+
+## Bilder
+
+### Planen: Start (Schritt Ausspielen)
+
+1280 × 720, so sieht man die Seite nach dem Laden – kein Brett im Bild:
+
+![Start 1280 × 720](bilder/oberflaeche-2026-12-16/1280x720-01-start.jpg)
+
+1920 × 1080: mehr als die Hälfte der Breite bleibt leer, das Brett beginnt erst unten am Rand:
+
+![Start 1920 × 1080](bilder/oberflaeche-2026-12-16/1920x1080-01-start.jpg)
+
+Die ganze Seite (1280 breit, auf ein Bild verkleinert anzusehen):
+
+![Ganze Seite](bilder/oberflaeche-2026-12-16/1280x720-02-ganze-seite.jpg)
+
+Brett (nach unten gescrollt) und darunter die Planung:
+
+![Brett](bilder/oberflaeche-2026-12-16/1280x720-03-brett.jpg)
+
+![Planung Ausspielen](bilder/oberflaeche-2026-12-16/1280x720-04-planen-ausspielen.jpg)
+
+Einheitenkarte „Rekrut“ gewählt: das Brett hebt die erlaubten Felder hervor (gut erkennbar), die Hand steht aber unter dem Brett:
+
+![Karte gewählt](bilder/oberflaeche-2026-12-16/1280x720-04b-ausspielen-karte-gewaehlt.jpg)
+
+### Planen: Kaufen
+
+Das Kaufangebot füllt mehrere Bildschirmhöhen; Brett und Hand sind dabei nicht zu sehen:
+
+![Kaufen](bilder/oberflaeche-2026-12-16/1280x720-05-planen-kaufen.jpg)
+
+### Planen: Aufstellen
+
+Aufstellen mit Auswahllisten; die Anführer-Fähigkeit wird hier gewählt, die Kartenliste und der Entwickler-Text folgen darunter:
+
+![Aufstellen](bilder/oberflaeche-2026-12-16/1280x720-06-planen-aufstellen.jpg)
+
+### Kampfwiedergabe
+
+Oben während der Wiedergabe: Tafel und Meldung zeigen bereits Runde 2 und die Lebensverluste (Fehler, siehe Schwäche 4):
+
+![Kampf oben](bilder/oberflaeche-2026-12-16/1280x720-08-kampf-oben.jpg)
+
+Kamera auf der laufenden Arena: Beschriftungen am Rand abgeschnitten („Bot 4 · 45“, „Mitte“), die Arena steht nicht in der Bildmitte, Leben über den Figuren sind sehr klein:
+
+![Kampf Brett 1280](bilder/oberflaeche-2026-12-16/1280x720-09-kampf-brett.jpg)
+
+![Kampf Brett 1920](bilder/oberflaeche-2026-12-16/1920x1080-09-kampf-brett.jpg)
+
+Nach den Kämpfen (Erfahrung): Kamera wieder in der Übersicht, „+1 XP“ kaum lesbar:
+
+![Nach den Kämpfen](bilder/oberflaeche-2026-12-16/1280x720-10-kampf-spaeter.jpg)
+
+### Partieende
+
+Ergebnis als Tafel oben (klar lesbar), das Brett spielt keine Rolle mehr:
+
+![Partieende 1280](bilder/oberflaeche-2026-12-16/1280x720-12-partieende.jpg)
+
+![Partieende 1920](bilder/oberflaeche-2026-12-16/1920x1080-12-partieende.jpg)
+
+## Schwächen gegen die visuelle Richtung, nach Wirkung geordnet
+
+| Nr. | Schwäche | Wo sichtbar | Wirkung |
+| --- | --- | --- | --- |
+| 1 | **Seite statt Spielbildschirm:** eine Spalte von höchstens 900 px, etwa 2.500 px hoch. Brett nicht im ersten Blick (1280 × 720), Brett und Hand nie gleichzeitig sichtbar, bei 1920 × 1080 über 50 % der Breite leer. Jeder Planungsschritt braucht Scrollen zwischen Brett und Planung. | 01, 02, 04, 04b | sehr hoch – betrifft jede Runde |
+| 2 | **Hand und Gold nicht unten:** Hand als schlichte Textknöpfe („Rekrut (1)“) mitten im Planungsblock; Gold als Textzeile; keine Kartenoptik (Kosten, Typ, Werte auf einen Blick). „Planung bestätigen“ steht unter der Planung und ist oft nicht im Bild. | 04, 04c, 06 | sehr hoch |
+| 3 | **Gegnerinfos als breite Tabelle über dem Brett** statt am Rand: 10 Spalten, Zellen brechen um („im / Spiel“, „Schatz- / kammer“), kleine Schrift, viel Text („0 · nächstes Halten: +2 Gold“). Spielerfarben fehlen in der Tafel; „Du“ ist dort gold, auf dem Brett aber blau – und Gold/Orange ist auf dem Brett die Farbe von Bot 4. | 01, 08 | hoch |
+| 4 | **Ergebnis vor der Wiedergabe sichtbar (Fehler):** Während die Kämpfe laufen, zeigen Tafel und Meldung schon Runde 2 und die Lebensverluste; die Säulen auf dem Brett zeigen noch die alten Leben. | 08, 09 (1920) | hoch – nimmt die Spannung |
+| 5 | **Kaufbereich nicht einblendbar:** Raster über mehrere Bildschirmhöhen, verdrängt Brett und Hand; keine kompakte Ansicht, Kartentext immer voll ausgeschrieben. | 05 | mittel bis hoch |
+| 6 | **Planungsschritte schwach gekennzeichnet:** drei gleich aussehende Knöpfe ohne Reihenfolge oder Zähler; der goldene (primäre) Knopf oben ist „Autopilot: eine Runde“, nicht „Planung bestätigen“; „Runde auslassen“, „Autopilot“ und „Neue Partie“ stehen gleichrangig neben der Hauptaktion. | 01, 04 | mittel |
+| 7 | **Entwickler-Texte im Spiel:** lange Anleitung oben (13 Zeilen mit Aufgaben-Kennungen wie „C3b“, „C4c2a“), Regel-Kennungen in Texten („R-6.4“), Zustands-Text (`#state`) als Block am Seitenende. | 01, 02, 06 | mittel |
+| 8 | **Beschriftungen auf dem Brett:** in der Übersicht winzig (Einheiten-Leben „St.1 7♥“ etwa 8 px, Arenen-Namen „Bot 2 – Bot 3“), Namensschilder überdecken Felder; in der Kampfansicht abgeschnitten, Arena nicht mittig; „+1 XP“ kaum lesbar. | 03, 09, 10 | mittel |
+| 9 | **Wiedergabe-Leiste unter dem Brett** mit technischer Angabe („0,1 s von 0,1 s“); bei 1280 × 720 nur nach Scrollen zusammen mit dem Brett zu sehen. | 09 | niedrig bis mittel |
+| 10 | **Partieende ohne Bühne:** Ergebnis-Tafel klar, aber nur als Seitenblock; das Brett bleibt im letzten Zustand, kein Abschluss-Bild. | 12, 13 | niedrig |
+| 11 | **Farbwelt und Materialien** (gehört zu G3): Grundton erdig und passend, Panels und Knöpfe aber flach und „Web-artig“; Brett ohne Licht-Stimmung, Hexfelder wie Kunststoff. | alle | niedrig für G1 (G3) |
+
+Was schon gut ist und bleiben sollte: die schräge Kamera auf das ganze Brett, Arenen in Spielerfarben, die Hervorhebung erlaubter Felder (04b), die Kartentexte im Kaufangebot, die Ergebnis-Tafel am Partieende, Tempo- und Überspringen-Knöpfe.
+
+## Vorschlag für die weiteren Teilaufgaben
+
+Reihenfolge nach Wirkung; jede endet mit Bildschirmfotos (`npm run screenshots`), neu gebauter Seite (`npm run build:play`) und grünen Client-Tests. Alle bisherigen Bedienungen bleiben erhalten (bestehende Element-Kennungen bleiben, damit die Tests weiter greifen).
+
+1. **G1b Bildschirm-Gerüst:** Brett füllt das Fenster, kein Seiten-Scrollen; feste Bereiche über dem Brett: oben eine schmale Rundenleiste (Runde, Phase, Meldung, Menü mit Seed/Neue Partie/Autopilot), rechts Platz für die Gegnerleiste, unten Platz für Hand und Gold. Anleitung und Zustands-Text in einklappbare „Hilfe“ bzw. „Details“. Abnahme: bei 1280 × 720 sind Brett, Hand, Gold, Gegnerinfos und „Planung bestätigen“ gleichzeitig ohne Scrollen sichtbar.
+2. **G1c Gegnerleiste am Rand:** je Spieler eine Kachel in seiner Spielerfarbe (gleich wie auf dem Brett, auch für „Du“): Anführer und Stufe, Leben, Macht, Serie, Front-Hinweis; Einzelheiten (Mitte, Karten, Schatzkammer) beim Überfahren mit der Maus.
+3. **G1d Hand und Gold unten:** Handkarten als kleine Karten (Name, Kosten, Typ, Angriff/Leben), gewählt/gesperrt klar markiert; Rundenvorrat und Schatzkammer groß daneben; „Planung bestätigen“ rechts unten, immer sichtbar und als einziger primärer Knopf.
+4. **G1e Kaufleiste zum Einblenden:** Kaufangebot als einblendbare Leiste über dem Brett (öffnen/schließen), kompakte Karten mit vollem Text beim Überfahren, Basis und Königreich getrennt.
+5. **G1f Planungsschritte:** Schrittleiste „1 Ausspielen · 2 Kaufen · 3 Aufstellen“ mit Zählern der geplanten Aktionen; kompakte Liste „Geplant“; Regel-Kennungen aus den Spieltexten in die Hilfe.
+6. **G1g Kampfwiedergabe:** Tafel und Meldung erst nach der Wiedergabe (oder nach dem Überspringen) auf die neue Runde stellen; Wiedergabe-Leiste über dem Brett; Kamera so, dass die laufende Arena mittig und ganz im Bild ist; Beschriftungen auf dem Brett größer und ohne Abschneiden.
+7. **G1h Partieende und Abschluss G1:** Ergebnis als Einblendung über dem Brett; Abschlussbericht mit Bildern vorher/nachher (Abnahme von G1).
+
+Farben, Materialien und Licht (Schwäche 11) bleiben für G3, die Figuren für G2.
+
+## Werkzeug
+
+`npm run screenshots -- <ordner> [seed]` (`tools/screenshots/oberflaeche.mjs`) startet einen kleinen Webserver auf `docs/play/`, spielt eine Partie mit Seed `seed` (Standard 1) durch und speichert 15 Bilder je Fenstergröße: Start, ganze Seite, Brett, die drei Planungsschritte, Karte gewählt, Kampfwiedergabe (oben, Brett, später), Runde 2, Partieende. Es braucht Playwright mit Chromium (in der Agenten-Umgebung vorinstalliert, keine neue Abhängigkeit im Projekt) und eine gebaute Seite (`npm run build:play`). Spätere G-Teilaufgaben nutzen es für die Bildschirmfoto-Prüfung und den Vorher/Nachher-Vergleich.
