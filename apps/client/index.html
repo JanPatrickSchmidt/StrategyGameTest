@@ -71,56 +71,125 @@
     #result-table th, #result-table td { padding: 3px 3px; }
   }
   #state { margin: 0; font: 0.85rem/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+  /* G1b: Bildschirm-Gerüst – das Spiel füllt das Fenster ohne Seiten-Scrollen (Desktop ab 1280 × 720).
+     Oben die Rundenleiste, in der Mitte das Brett, rechts die Spielerleiste, unten die Planung (Hand, Gold, Bestätigen). */
+  html, body { height: 100%; }
+  body { overflow: hidden; }
+  main#game { max-width: none; margin: 0; padding: 8px; height: 100vh; display: grid; gap: 8px;
+    grid-template-columns: minmax(0, 1fr) 330px; grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas: "top top" "board side" "bottom side"; }
+  #topbar { grid-area: top; display: flex; align-items: center; gap: 12px; margin: 0; padding: 6px 10px; }
+  #topbar h1 { font-size: 1rem; margin: 0; white-space: nowrap; }
+  #topbar #score-header { margin: 0; white-space: nowrap; font-size: 0.9rem; }
+  #topbar #message { margin: 0; flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.9rem; }
+  #topbar button { min-height: 32px; padding: 4px 10px; }
+  details.menu { position: relative; }
+  details.menu > summary { list-style: none; cursor: pointer; border: 1px solid var(--line); border-radius: 8px; background: #3a3631;
+    padding: 5px 12px; min-height: 32px; user-select: none; white-space: nowrap; }
+  details.menu > summary::-webkit-details-marker { display: none; }
+  details.menu[open] > summary { border-color: var(--accent); }
+  details.menu > .menu-body { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; width: max-content; max-width: min(640px, 90vw);
+    background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px; box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    display: flex; flex-direction: column; gap: 8px; max-height: 70vh; overflow: auto; }
+  #help-body .hint { margin: 0; max-width: 60ch; }
+  #board-area { grid-area: board; position: relative; margin: 0; padding: 0; overflow: hidden; min-height: 0; }
+  #board { height: 100%; border-radius: 10px; }
+  #board-area #replay { position: absolute; left: 8px; right: 8px; bottom: 8px; margin: 0; padding: 6px 8px;
+    background: rgba(36, 34, 31, 0.88); border: 1px solid var(--line); border-radius: 8px; }
+  #board-area #no-3d { padding: 10px; }
+  #side { grid-area: side; display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow-y: auto; }
+  #side > .panel { margin: 0; }
+  #bottom { grid-area: bottom; margin: 0; max-height: 40vh; overflow-y: auto; padding: 8px 10px 0; }
+  #bottom > h2 { font-size: 0.95rem; margin: 0; }
+  #planning .gold { margin: 4px 0 2px; }
+  /* G1b: „Planung bestätigen“ bleibt am unteren Rand der Planung sichtbar, auch wenn sie innen scrollt. */
+  #planning .confirm-row { position: sticky; bottom: 0; background: var(--panel); padding: 6px 0 8px; margin-top: 6px; border-top: 1px solid var(--line); }
+  /* G1b: Übersichtstafel in der Seitenleiste je Spieler als Block (Beschriftung aus data-label) statt 10 Spalten. */
+  #side #scoreboard tr:first-child { display: none; }
+  #side #scoreboard { font-size: 0.8rem; line-height: 1.25; }
+  #side #scoreboard tr { display: grid; grid-template-columns: 1fr 1fr; column-gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--line); }
+  #side #scoreboard td { display: block; border: 0; padding: 1px 0; min-width: 0; }
+  #side #scoreboard td::before { content: attr(data-label) ": "; color: var(--muted); }
+  #side #scoreboard td:first-child { grid-column: 1 / -1; font-weight: 600; }
+  #side #scoreboard td:first-child::before { content: none; }
+  #side #scoreboard td.wide { grid-column: 1 / -1; }
+  #side #scoreboard td.small { min-width: 0; font-size: 0.75rem; }
+  #side #result-table { font-size: 0.78rem; }
+  #side #result-table th, #side #result-table td { padding: 3px 3px; }
+  #side details > summary { cursor: pointer; font-weight: 600; }
+  #side details > summary + * { margin-top: 6px; }
+  /* Schmale Fenster (kein Ziel von G, nur damit nichts unbedienbar wird): wieder eine scrollbare Spalte. */
+  @media (max-width: 900px), (max-height: 560px) {
+    body { overflow: auto; }
+    main#game { height: auto; grid-template-columns: 1fr; grid-template-rows: auto; grid-template-areas: "top" "board" "bottom" "side"; }
+    #topbar { flex-wrap: wrap; }
+    #topbar #message { white-space: normal; }
+    #board-area { height: 60vh; }
+    #bottom { max-height: none; }
+  }
 </style>
 </head>
 <body>
-<main>
-  <h1>Partie gegen 3 Bots</h1>
-  <p class="hint">Die echte Engine läuft im Browser, die Gegner sind GreedyBots. Das 3D-Brett (C2) zeigt die Mitte und die Frontarenen zwischen den Sitzen, die Zonen in der Farbe ihres Besitzers; ziehen dreht die Kamera, Mausrad oder zwei Finger zoomen. Einheiten stehen als Formen in Spielerfarbe auf ihren Feldern (hohe Figur mit Kopf = Anführer, Block = Nahkampf, Kegel = Fernkampf, Kugel = Token, grau und schräg = verwundet), die Reserve an deiner Sitz-Ecke. Unten planst du deinen Zug (C3a): Schritte Ausspielen, Kaufen, Aufstellen, frei wechselbar bis zum Bestätigen; das Brett zeigt dabei die Vorschau. Direkt auf dem Brett (C3b): Einheitenkarte wählen und ein hervorgehobenes Feld anklicken; eigene Einheiten anklicken und dann ein Feld wählen oder direkt dorthin ziehen. Felder heißen wie beim Schach aus deiner Sicht (Spalte a–e, Reihe 1 = hinten, 3 = an der Front). Alternativ: Runde auslassen oder den Autopiloten planen lassen. Nach jeder Runde (C4c1) spielt das Brett die Kämpfe nacheinander ab: die Kamera fährt zur laufenden Arena, die Figuren laufen über die Felder, über jeder stehen Leben und Schild, besiegte blenden aus; Nahkämpfer machen beim Schlag einen Ausfallschritt, Fernkämpfer schießen Geschosse, Fähigkeiten blitzen golden (mit Strahl zum Ziel), aufsteigende Zahlen zeigen Schaden (rot, Schild-Anteil blau), Heilung (grün), Buffs (gelb) und Betäubung (C4c2a); Vor den Kämpfen zeigt das Brett die Anführer-Fähigkeiten und Zauber (goldener Ring am Anführer bzw. an der Säule, Strahl zu den Zielen, Zahlen), danach Durchbruch-Schaden als Geschoss zur Säule des Verlierers mit „−N Leben“ (C4c2b); Tempo wählbar, einzelne Abschnitte oder alle überspringbar.</p>
-  <div class="panel">
-    <div class="row">
-      <label class="inline">Seed <input id="seed" type="number" min="0" step="1"></label>
-      <button id="new-game">Neue Partie</button>
-    </div>
-    <div class="row" style="margin-top: 8px">
-      <button id="pass">Runde auslassen</button>
-      <button id="autopilot" class="primary">Autopilot: eine Runde</button>
-      <button id="to-end">Autopilot bis zum Ende</button>
-    </div>
-    <p id="message"></p>
-  </div>
-  <div id="result" class="panel" hidden>
-    <p id="result-headline"></p>
-    <p id="result-reason"></p>
-    <div class="score-wrap"><table id="result-table"></table></div>
-  </div>
-  <div class="panel">
+<main id="game">
+  <header id="topbar" class="panel">
+    <h1>Partie gegen 3 Bots</h1>
     <p id="score-header"></p>
-    <div class="score-wrap"><table id="scoreboard"></table></div>
-    <p class="hint" style="margin:6px 0 0">Leben und Macht mit der Änderung der letzten Runde in Klammern; Machtsieg bei <span id="power-goal"></span> Machtpunkten. Serie = gewonnene bzw. verlorene Runden in Folge mit dem Bonusgold je Runde; Mitte = Halteserie und was das nächste Halten bringt. Fronten = Gegner an der linken und rechten Front in dieser Runde; Karten = Deck · Hand · Ablage.</p>
-  </div>
-  <div class="panel">
+    <p id="message"></p>
+    <details id="help" class="menu">
+      <summary>Hilfe</summary>
+      <div id="help-body" class="menu-body">
+        <p class="hint">Die echte Engine läuft im Browser, die Gegner sind GreedyBots. Das 3D-Brett (C2) zeigt die Mitte und die Frontarenen zwischen den Sitzen, die Zonen in der Farbe ihres Besitzers; ziehen dreht die Kamera, Mausrad oder zwei Finger zoomen. Einheiten stehen als Formen in Spielerfarbe auf ihren Feldern (hohe Figur mit Kopf = Anführer, Block = Nahkampf, Kegel = Fernkampf, Kugel = Token, grau und schräg = verwundet), die Reserve an deiner Sitz-Ecke. Unten planst du deinen Zug (C3a): Schritte Ausspielen, Kaufen, Aufstellen, frei wechselbar bis zum Bestätigen; das Brett zeigt dabei die Vorschau. Direkt auf dem Brett (C3b): Einheitenkarte wählen und ein hervorgehobenes Feld anklicken; eigene Einheiten anklicken und dann ein Feld wählen oder direkt dorthin ziehen. Felder heißen wie beim Schach aus deiner Sicht (Spalte a–e, Reihe 1 = hinten, 3 = an der Front). Alternativ: Runde auslassen oder den Autopiloten planen lassen. Nach jeder Runde (C4c1) spielt das Brett die Kämpfe nacheinander ab: die Kamera fährt zur laufenden Arena, die Figuren laufen über die Felder, über jeder stehen Leben und Schild, besiegte blenden aus; Nahkämpfer machen beim Schlag einen Ausfallschritt, Fernkämpfer schießen Geschosse, Fähigkeiten blitzen golden (mit Strahl zum Ziel), aufsteigende Zahlen zeigen Schaden (rot, Schild-Anteil blau), Heilung (grün), Buffs (gelb) und Betäubung (C4c2a); Vor den Kämpfen zeigt das Brett die Anführer-Fähigkeiten und Zauber (goldener Ring am Anführer bzw. an der Säule, Strahl zu den Zielen, Zahlen), danach Durchbruch-Schaden als Geschoss zur Säule des Verlierers mit „−N Leben“ (C4c2b); Tempo wählbar, einzelne Abschnitte oder alle überspringbar.</p>
+      </div>
+    </details>
+    <details id="menu" class="menu">
+      <summary>Menü</summary>
+      <div class="menu-body">
+        <div class="row">
+          <label class="inline">Seed <input id="seed" type="number" min="0" step="1"></label>
+          <button id="new-game">Neue Partie</button>
+        </div>
+        <div class="row">
+          <button id="pass">Runde auslassen</button>
+          <button id="autopilot" class="primary">Autopilot: eine Runde</button>
+          <button id="to-end">Autopilot bis zum Ende</button>
+        </div>
+      </div>
+    </details>
+  </header>
+  <section id="board-area" class="panel">
     <canvas id="board"></canvas>
-    <div id="replay" class="row" style="margin-top: 8px" hidden>
+    <div id="replay" class="row" hidden>
       <span id="replay-status" style="flex: 1 1 100%; color: var(--muted)"></span>
       <label class="inline">Tempo <select id="replay-speed"><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
       <button id="replay-skip">Kampf überspringen</button>
       <button id="replay-skip-all">Alle überspringen</button>
     </div>
-    <p id="no-3d" class="hint" hidden>3D-Anzeige in diesem Browser nicht verfügbar (WebGL fehlt); der Text unten funktioniert trotzdem.</p>
-  </div>
-  <div class="panel">
-    <h2 style="font-size:1.05rem;margin:0">Deine Planung</h2>
+    <p id="no-3d" class="hint" hidden>3D-Anzeige in diesem Browser nicht verfügbar (WebGL fehlt); die Planung unten und die Details rechts funktionieren trotzdem.</p>
+  </section>
+  <aside id="side">
+    <div id="result" class="panel" hidden>
+      <p id="result-headline"></p>
+      <p id="result-reason"></p>
+      <div class="score-wrap"><table id="result-table"></table></div>
+    </div>
+    <div id="players" class="panel">
+      <table id="scoreboard"></table>
+      <p class="hint" style="margin:6px 0 0">Leben und Macht mit der Änderung der letzten Runde in Klammern; Machtsieg bei <span id="power-goal"></span> Machtpunkten. Serie = gewonnene bzw. verlorene Runden in Folge mit dem Bonusgold je Runde; Mitte = Halteserie und was das nächste Halten bringt. Fronten = Gegner an der linken und rechten Front in dieser Runde; Karten = Deck · Hand · Ablage.</p>
+    </div>
+    <details id="cards-panel" class="panel">
+      <summary>Deine Karten</summary>
+      <p class="hint">Hand, ausgespielte Karten, Deck (ohne Reihenfolge) und Ablagestapel. Karten, die du in der letzten Runde gekauft hast, sind als „neu“ markiert.</p>
+      <ul id="cards" class="card-zones"></ul>
+    </details>
+    <details id="details" class="panel">
+      <summary>Details (Zustand als Text)</summary>
+      <pre id="state"></pre>
+    </details>
+  </aside>
+  <section id="bottom" class="panel">
+    <h2>Deine Planung</h2>
     <div id="planning"></div>
-  </div>
-  <div class="panel">
-    <h2 style="font-size:1.05rem;margin:0">Deine Karten</h2>
-    <p class="hint">Hand, ausgespielte Karten, Deck (ohne Reihenfolge) und Ablagestapel. Karten, die du in der letzten Runde gekauft hast, sind als „neu“ markiert.</p>
-    <ul id="cards" class="card-zones"></ul>
-  </div>
-  <div class="panel">
-    <pre id="state"></pre>
-  </div>
+  </section>
 </main>
 <script type="module" src="./src/main.ts"></script>
 </body>

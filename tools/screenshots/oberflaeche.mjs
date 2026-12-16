@@ -59,9 +59,31 @@ for (const size of sizes) {
     await page.screenshot({ path: file, fullPage: full, type: "jpeg", quality: 80 });
     shots.push(file);
   };
+  // G1b: Seed, Neue Partie und Autopilot stehen im Menü der Rundenleiste; vor dem Klick das Menü öffnen.
+  const menuClick = async (selector) => {
+    if (!(await page.locator(selector).isVisible())) await page.click("#menu > summary");
+    await page.click(selector);
+  };
+  // G1b: Prüfung „alles ohne Scrollen sichtbar“ – liegt jedes Element ganz im Fenster und ist die Seite nicht länger?
+  const visibility = async (label) => {
+    const report = await page.evaluate(() => {
+      const ids = { Brett: "#board", Hand: "#planning .row.hand", Gold: "#planning .gold", Gegnerinfos: "#scoreboard", "Planung bestätigen": "#planning .confirm-row button" };
+      const out = {};
+      for (const [name, sel] of Object.entries(ids)) {
+        const el = document.querySelector(sel);
+        const r = el?.getBoundingClientRect();
+        out[name] = !!r && r.width > 0 && r.height > 0 && r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight && r.right <= innerWidth;
+      }
+      out["kein Seiten-Scrollen"] = document.documentElement.scrollHeight <= innerHeight && document.documentElement.scrollWidth <= innerWidth;
+      return out;
+    });
+    const text = Object.entries(report).map(([k, v]) => `${k} ${v ? "ja" : "NEIN"}`).join(", ");
+    console.log(`${size.name} ${label}: ${text}`);
+  };
   const step = (label) => page.locator("#planning .steps button", { hasText: label }).click();
 
   // Phase 1: Planen, Schritt Ausspielen (Startansicht, ganze Seite, Brett und Planung).
+  await visibility("Start");
   await shot("01-start");
   await shot("02-ganze-seite", { full: true });
   await shot("03-brett", { scrollTo: "#board" });
@@ -79,7 +101,7 @@ for (const size of sizes) {
   await shot("06-planen-aufstellen", { scrollTo: "#planning" });
   await shot("07-aufstellen-brett", { scrollTo: "#board" });
   // Phase 2: Runde auflösen (Autopilot plant für den Menschen), Kampfwiedergabe.
-  await page.click("#autopilot");
+  await menuClick("#autopilot");
   await page.waitForSelector("#replay:not([hidden])", { timeout: 10000 }).catch(() => {});
   await wait(2500);
   await shot("08-kampf-oben");
@@ -89,9 +111,10 @@ for (const size of sizes) {
   if (await page.locator("#replay-skip-all").isVisible()) await page.click("#replay-skip-all");
   await wait(1500);
   // Zweite Runde: Planung nach dem ersten Kampf (Übersichtstafel mit Änderungen).
+  await visibility("Runde 2");
   await shot("11-runde-2-oben");
   // Phase 3: Partieende.
-  await page.click("#to-end");
+  await menuClick("#to-end");
   await page.waitForSelector("#result:not([hidden])", { timeout: 120000 });
   if (await page.locator("#replay-skip-all").isVisible()) await page.click("#replay-skip-all");
   await wait(2000);

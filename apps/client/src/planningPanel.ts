@@ -187,7 +187,7 @@ export class PlanningPanel {
 
     const confirm = el("button", { className: "primary", textContent: "Planung bestätigen" });
     confirm.addEventListener("click", () => this.handlers.onConfirm());
-    this.root.append(el("div", { className: "row" }, confirm));
+    this.root.append(el("div", { className: "row confirm-row" }, confirm));
   }
 
   private renderPlay(builder: PlanBuilder, view: PlayerView): void {

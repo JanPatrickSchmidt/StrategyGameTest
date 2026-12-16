@@ -109,3 +109,40 @@ Farben, Materialien und Licht (Schwäche 11) bleiben für G3, die Figuren für G
 ## Werkzeug
 
 `npm run screenshots -- <ordner> [seed]` (`tools/screenshots/oberflaeche.mjs`) startet einen kleinen Webserver auf `docs/play/`, spielt eine Partie mit Seed `seed` (Standard 1) durch und speichert 15 Bilder je Fenstergröße: Start, ganze Seite, Brett, die drei Planungsschritte, Karte gewählt, Kampfwiedergabe (oben, Brett, später), Runde 2, Partieende. Es braucht Playwright mit Chromium (in der Agenten-Umgebung vorinstalliert, keine neue Abhängigkeit im Projekt) und eine gebaute Seite (`npm run build:play`). Spätere G-Teilaufgaben nutzen es für die Bildschirmfoto-Prüfung und den Vorher/Nachher-Vergleich.
+
+## Nachtrag G1b: Bildschirm-Gerüst (2026-12-16)
+
+Die Partie ist jetzt ein Spielbildschirm statt einer langen Seite: Das Fenster wird ganz ausgefüllt, die Seite scrollt nicht mehr.
+
+- **Oben** eine schmale Rundenleiste: Runde und Phase, die aktuelle Meldung (einzeilig, voller Text beim Überfahren), rechts **Hilfe** (die bisherige Anleitung, eingeklappt) und **Menü** (Seed, Neue Partie, Runde auslassen, Autopilot).
+- **Mitte** das Brett, so groß wie der Platz erlaubt; die Wiedergabe-Leiste liegt während der Kämpfe unten auf dem Brett.
+- **Rechts** die Spielerleiste: die bisherige Tafel, je Spieler als Block statt zehn Spalten (Kacheln in Spielerfarben folgen mit G1c); darüber am Partieende das Ergebnis; darunter eingeklappt „Deine Karten“ und „Details (Zustand als Text)“.
+- **Unten** die Planung (Schritte, Gold, Hand, Geplant); sie scrollt bei Bedarf innen, **„Planung bestätigen“ bleibt immer am unteren Rand sichtbar**.
+
+Prüfung mit `npm run screenshots` (Seed 1), das jetzt zusätzlich misst, ob die Teile ganz im Fenster liegen – bei **1280 × 720 und 1920 × 1080, zu Beginn und in Runde 2: Brett, Hand, Gold, Gegnerinfos und „Planung bestätigen“ gleichzeitig sichtbar, kein Seiten-Scrollen.** Noch offen und für die nächsten Teilaufgaben vorgesehen: Spielerfarben und Überfahren-Einzelheiten (G1c), Hand als Karten (G1d), Kaufangebot als Leiste – heute scrollt es innen in der Planung (G1e), Ergebnis-Fehler während der Wiedergabe und Leiste über dem Brett (G1g), Ergebnis als Einblendung (G1h).
+
+1280 × 720, Start (vorher: Bild 01 oben, kein Brett zu sehen):
+
+![G1b Start 1280](bilder/oberflaeche-g1b-2026-12-16/1280x720-01-start.jpg)
+
+1280 × 720, Einheitenkarte gewählt – Brett mit erlaubten Feldern und Hand gleichzeitig:
+
+![G1b Karte gewählt](bilder/oberflaeche-g1b-2026-12-16/1280x720-04b-ausspielen-karte-gewaehlt.jpg)
+
+1280 × 720, Kaufen (Angebot scrollt innen, Bestätigen bleibt sichtbar):
+
+![G1b Kaufen](bilder/oberflaeche-g1b-2026-12-16/1280x720-05-planen-kaufen.jpg)
+
+1280 × 720, Kampfwiedergabe (Leiste auf dem Brett; die Tafel zeigt noch vorab das Ergebnis – G1g):
+
+![G1b Kampf](bilder/oberflaeche-g1b-2026-12-16/1280x720-08-kampf-oben.jpg)
+
+1280 × 720, Partieende (Ergebnis rechts oben):
+
+![G1b Partieende](bilder/oberflaeche-g1b-2026-12-16/1280x720-12-partieende.jpg)
+
+1920 × 1080, Start:
+
+![G1b Start 1920](bilder/oberflaeche-g1b-2026-12-16/1920x1080-01-start.jpg)
+
+Weitere Bilder (Aufstellen, Runde 2) im selben Ordner.

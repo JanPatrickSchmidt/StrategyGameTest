@@ -101,6 +101,7 @@ const planning = new PlanningPanel(element<HTMLDivElement>("planning"), data, {
     scene?.update(preview);
     scene?.setMarkers(planning.targets(), planning.selectedUnit());
     message.textContent = note || `Runde ${preview.round}: Planung läuft, noch nicht bestätigt.`;
+    message.title = message.textContent;
   },
   onConfirm: () =>
     guarded(() =>
@@ -157,24 +158,27 @@ function renderScoreboard(): void {
     const tr = document.createElement("tr");
     tr.className = [row.isViewer ? "viewer" : "", row.eliminated ? "out" : ""].join(" ").trim();
     // Klasse je Zelle: "nowrap" für kurze Zahlen, "small" für längere Erklärtexte.
+    // G1b: Die Spalten-Überschrift steht als `data-label` an jeder Zelle (Seitenleiste zeigt sie als „Leben: …“);
+    // "wide" belegt dort die ganze Breite der Spielerkachel.
     const cells: [string, string][] = [
       [row.name, "nowrap"],
       [lifeText(row), "nowrap"],
       [powerText(row, board.powerToWin), "nowrap"],
       [`${row.treasury} Gold`, "nowrap"],
       [streakText(data, row), ""],
-      [centerText(data, row), "small"],
-      [opponentsText(row, view.viewer), ""],
-      [leaderText(row), "small"],
+      [centerText(data, row), "small wide"],
+      [opponentsText(row, view.viewer), "wide"],
+      [leaderText(row), "small wide"],
       [`${row.deckSize} · ${row.handSize} · ${row.discardSize}`, "nowrap"],
       [statusText(row, view.result !== null), ""],
     ];
-    for (const [text, kind] of cells) {
+    cells.forEach(([text, kind], i) => {
       const td = document.createElement("td");
       td.textContent = text;
+      td.dataset.label = SCORE_COLUMNS[i]?.replace("\u00ad", "") ?? "";
       if (kind) td.className = kind;
       tr.append(td);
-    }
+    });
     return tr;
   });
   scoreTable.replaceChildren(head, ...rows);
@@ -250,6 +254,8 @@ function render(note = ""): void {
   const fallback = waiting ? `Runde ${view.round}: plane deinen Zug und bestätige ihn.` : "Die Partie ist beendet.";
   // Die Ergebnis-Meldung geht vor; eine Notiz der letzten Aktion (z. B. Käufe) wird angehängt.
   message.textContent = endMessage ? [endMessage, note].filter(Boolean).join(" ") : note || fallback;
+  // G1b: Die Meldung steht einzeilig in der Rundenleiste; der volle Text erscheint beim Überfahren.
+  message.title = message.textContent;
 }
 
 /** C4c1/C4c2b: laufende Wiedergabe der Runde (nur mit 3D-Brett). */
@@ -295,6 +301,10 @@ function resolveRound(action: () => string | void): string | void {
   lastResolved = { session, round };
   return note || boughtNote(data, session.view(), round);
 }
+
+// G1b: Menü schließen, sobald eine seiner Aktionen gewählt wurde (die Meldung oben zeigt dann das Ergebnis).
+const menu = element<HTMLDetailsElement>("menu");
+for (const button of Object.values(buttons)) button.addEventListener("click", () => (menu.open = false));
 
 replayControls.speed.addEventListener("change", () => replayPlayer?.setSpeed(selectedSpeed()));
 replayControls.skip.addEventListener("click", () => replayPlayer?.skipCurrent());
