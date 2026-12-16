@@ -16,6 +16,8 @@ import {
 import { checkEndOfRoundVictory, checkPowerVictory, placeByLifeThenPower } from "./victory";
 
 const data = loadGameData();
+/** Machtsieg-Schwelle aus den Daten (R-13.3, [TUNING]; 7 seit B2d4). */
+const WIN = data.config.powerToWin;
 
 const front = (zone: "left" | "right", col: number, row: number): UnitLocation => ({ zone, cell: { col, row } });
 const center = (position: number): UnitLocation => ({ zone: "center", position });
@@ -77,14 +79,14 @@ function markEliminated(state: GameState, player: PlayerIndex, placement: number
 }
 
 describe("R-13.3: Machtsieg", () => {
-  it("R-13.3: wer 5 Machtpunkte erreicht, gewinnt sofort am Ende der Kampfauswertung", () => {
+  it("R-13.3: wer config.powerToWin Machtpunkte erreicht, gewinnt sofort am Ende der Kampfauswertung", () => {
     const state = emptyBoard();
     const p0 = getPlayer(state, 0);
-    p0.power = 4;
+    p0.power = WIN - 1;
     p0.centerStreak = 2;
     placeUnit(state, 0, center(2));
     const result = playRound(state);
-    expect(p0.power).toBe(5);
+    expect(p0.power).toBe(WIN);
     expect(result).toEqual({ waitingFor: "nothing", gameOver: true });
     expect(state.phase).toBe("gameOver");
     expect(state.result).toEqual({ reason: "power", round: 1, winners: [0] });
@@ -101,7 +103,7 @@ describe("R-13.3: Machtsieg", () => {
   it("R-13.3: die anderen werden nach Leben platziert, Gleichstand: Machtpunkte, dann geteilt", () => {
     const state = emptyBoard();
     const p0 = getPlayer(state, 0);
-    p0.power = 4;
+    p0.power = WIN - 1;
     p0.centerStreak = 2;
     placeUnit(state, 0, center(2));
     getPlayer(state, 1).life = 10;
@@ -116,18 +118,18 @@ describe("R-13.3: Machtsieg", () => {
   it("R-13.3: gleiches Leben und gleiche Machtpunkte – die Platzierung der anderen wird geteilt", () => {
     const state = emptyBoard();
     for (const p of [1, 2, 3] as const) getPlayer(state, p).life = 12;
-    getPlayer(state, 0).power = 5;
+    getPlayer(state, 0).power = WIN;
     expect(checkPowerVictory(state, data)).toBe(true);
     expect(PLAYER_INDICES.map((p) => getPlayer(state, p).placement)).toEqual([1, 2, 2, 2]);
   });
 
-  it("R-13.3: mit 4 Machtpunkten geht die Partie weiter", () => {
+  it("R-13.3: mit einem Machtpunkt unter der Schwelle geht die Partie weiter", () => {
     const state = emptyBoard();
-    getPlayer(state, 0).power = 3;
+    getPlayer(state, 0).power = WIN - 2;
     getPlayer(state, 0).centerStreak = 2;
     placeUnit(state, 0, center(2));
     const result = playRound(state);
-    expect(getPlayer(state, 0).power).toBe(4);
+    expect(getPlayer(state, 0).power).toBe(WIN - 1);
     expect(result).toEqual(expect.objectContaining({ waitingFor: "planning" }));
     expect(state.result).toBe(null);
     expect(eventsOf(state, "game_ended")).toEqual([]);
@@ -147,7 +149,7 @@ describe("R-13.3: Machtsieg", () => {
     const state = emptyBoard();
     const p1 = getPlayer(state, 1);
     p1.life = 1;
-    p1.power = 5;
+    p1.power = WIN;
     placeUnit(state, 0, front("right", 2, 0), "recruit", 3);
     playRound(state);
     expect(p1.eliminated).toBe(true);
@@ -157,8 +159,8 @@ describe("R-13.3: Machtsieg", () => {
 
   it("R-13.3: erreichen mehrere aktive Spieler gleichzeitig die Schwelle, teilen sie sich Platz 1 (F51 b)", () => {
     const state = emptyBoard();
-    getPlayer(state, 0).power = 5;
-    getPlayer(state, 2).power = 6;
+    getPlayer(state, 0).power = WIN;
+    getPlayer(state, 2).power = WIN + 1;
     getPlayer(state, 1).life = 30;
     getPlayer(state, 3).life = 10;
     expect(checkPowerVictory(state, data)).toBe(true);
@@ -255,15 +257,15 @@ describe("R-13.5: Rundenlimit", () => {
 });
 
 describe("E12e: Partie bis zum Ende", () => {
-  it("R-13.3: wer die Mitte hält, gewinnt nach 7 Runden durch Macht (Serie 3 bis 7 je +1)", () => {
+  it("R-13.3: wer die Mitte hält, gewinnt nach powerToWin + 2 Runden durch Macht (ab Serie 3 je +1; 9 Runden bei Machtsieg 7)", () => {
     const state = emptyBoard();
     placeUnit(state, 0, center(2));
-    for (let r = 1; r <= 6; r++) {
+    for (let r = 1; r <= WIN + 1; r++) {
       expect(playRound(state)).toEqual(expect.objectContaining({ waitingFor: "planning" }));
     }
-    expect(getPlayer(state, 0).power).toBe(4);
+    expect(getPlayer(state, 0).power).toBe(WIN - 1);
     expect(playRound(state)).toEqual({ waitingFor: "nothing", gameOver: true });
-    expect(state.result).toEqual({ reason: "power", round: 7, winners: [0] });
+    expect(state.result).toEqual({ reason: "power", round: WIN + 2, winners: [0] });
     // Nach dem Ende nimmt die Partie keine Planung mehr an.
     expect(submitPlanning(state, 1, {})).toEqual({ ok: false, reason: "wrongPhase" });
     expect(advance(state, data)).toEqual({ waitingFor: "nothing", gameOver: true });

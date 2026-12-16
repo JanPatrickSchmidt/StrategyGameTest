@@ -139,8 +139,8 @@ describe("B-3: ±50-%-Wächter gegen die eingefrorenen Startwerte (P22)", () => 
     ]);
   });
 
-  it("B-3: Probe – Machtsieg verdoppelt (R-13.3) und Sternfaktor halbiert (R-15.2) fallen auf", () => {
-    expect(guard(withChange("config", "powerToWin", (v) => v * 2)).map((v) => v.message)).toEqual([
+  it("B-3: Probe – Machtsieg 10, doppelter Startwert (R-13.3), und Sternfaktor halbiert (R-15.2) fallen auf", () => {
+    expect(guard(withChange("config", "powerToWin", () => 10)).map((v) => v.message)).toEqual([
       "[TUNING]: powerToWin: Start 5, jetzt 10 – außerhalb ±50 % (erlaubt 2.5 bis 7.5)",
     ]);
     expect(guard(withChange("config", "starMultiplier.3", () => 1.5)).map((v) => v.path)).toEqual(["starMultiplier.3"]);

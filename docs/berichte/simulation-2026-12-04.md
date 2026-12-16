@@ -21,6 +21,7 @@ Aufgabe **B1b** (M4 Balancing). Grundlage: Werkzeug aus B1a (`npm run series`, `
 15. **Nachtrag 2026-12-08 (B2c1, Abschnitt am Ende):** Alle für die Rundenzahl freigegebenen Hebel einzeln und kombiniert gemessen (24 × 100, nur im Speicher, neues Werkzeug `--set`/`--breakthrough-factor`). **Kein zulässiger Hebel bringt die Partien über 10,1 Runden** (Ziel 15–20): Durchbruch aller Karten −50 % → 9,8 Runden, dazu Grundschaden erst ab Runde 15 und Machtsieg 6 → 10,1 Runden, kostet aber Vex 8 Punkte (22,2 → 14,3 %). Ursache: Jede verlorene Front kostet im Schnitt 3,8 Leben (2,8 Durchbruch + 1 Grundschaden), jeder Spieler verliert fast jede Runde eine Front; für 15–20 Runden dürfte eine Niederlage nur etwa 1,9 Leben kosten. Daraus entsteht **Frage F76**.
 16. **Nachtrag 2026-12-09 (B2c2, Abschnitt am Ende):** Durchbruch von sechs Karten gezielt gesenkt (Funkenreiter, Goblin-Plänkler, Kopfgeldjäger, Klingentänzerin, Champion der Arena, Meisterdieb) und Grundschaden-Anstieg erst nach Runde 15. Vorschau 24 × 100: **9,3 Runden** (vorher 8,9), Brann 29,6 %, Ilyra 24,3 %, Morgra 23,3 %, Vex 22,7 %, Machtsiege 15,9 %. Der Taschendieb bleibt bei Durchbruch 2, weil seine Senkung allein Vex auf 18 % drückt. Machtsieg bleibt 5 (bei 6 nur 8,3 % Machtsiege). Mehr ist mit den freigegebenen Hebeln nicht drin, ohne Vex unter 20 % oder die Machtsiege unter 10 % zu drücken (F76).
 17. **Nachtrag 2026-12-09 (B2c3, Abschnitt am Ende):** Abschlussmessung 24 × 500 (12.000 Partien) mit den Werten aus B2c2 bestätigt die Vorschau: **Brann 29,8 %, Ilyra 24,0 %, Morgra 24,1 %, Vex 22,1 %** – alle im Ziel, keiner unter 20 %. Machtsiege 16,6 %. **Die Partien dauern 9,3 Runden** (Median 9, längste 16; vorher 8,9). Das ist die Meldung für F76: Mit den freigegebenen Hebeln ist nicht mehr drin; für 15–20 Runden brauche ich deine Entscheidung zu F76/F74.
+18. **Nachtrag 2026-12-16 (B2d4, Abschnitt am Ende):** **Startleben 45 und Machtsieg 7 übernommen** (F80 (a)), Abschlussmessung 24 × 500: **Ø 13,1 Runden** (vorher 9,3; Ziel 15–20 verfehlt), **Brann 36,6 % (35,7–37,5 %) – über 35 %, verfehlt**, Ilyra 22,7 %, Morgra 24,8 %, Vex 15,9 %; Machtsiege 28,2 % (Ziel nach F73 nur ≥ 10 %, erfüllt). Die Vorschau aus B2d2 ist bestätigt; Brann liegt jetzt sicher über der Grenze. Ergebnis als **F81** an Jan.
 
 ## Messaufbau
 
@@ -682,3 +683,44 @@ Alle Zahlen und Befehle: [`docs/sim/startleben-2026-12-15/startleben.csv`](../si
 - **15–20 Runden erreicht keine Variante im Schnitt**; am nächsten kommen 60 Leben mit Machtsieg 7 (14,7, Median 15) – dann aber mit 55 % Machtsiegen und Brann 39,5 %.
 
 **Empfehlung für B2d4: Startleben 45 mit Machtsieg 7.** Das ist die einzige Variante, bei der Brann noch „unsicher“ (95-%-Bereich reicht unter 35 %) und die Machtsiege am nächsten an 10–20 % liegen; die Partien werden um fast 4 Runden länger (9,3 → 13,2). Die Ziele „Machtsiege 10–20 %“ und „Ø 15–20 Runden“ bleiben damit verfehlt. Ob mehr Leben mit stärkerer Macht-Bremse gewollt ist, habe ich Jan als **F80** gefragt; bis zur Antwort gilt die Empfehlung als Standard für B2d4.
+
+## Nachtrag B2d4: Startleben 45 und Machtsieg 7 übernommen, Abschlussmessung (2026-12-16)
+
+**Änderung (F80 (a), Standard bis zu Jans Antwort):** `packages/engine/data/config.json`: `startingLife` 30 → **45** (R-4.3, von Jan freigegebener Bereich 45–60), `powerToWin` 5 → **7** (R-13.3, [TUNING], +40 %, innerhalb ±50 %). Sonst keine Werte geändert. Online-Spiel und Sandbox sind neu gebaut.
+
+- Befehl: `npm run series -- --games-per-setup 500` (Seeds 1–12.000, wie B2c3; 24 Sitzordnungen × 500 = 12.000 Partien), Dauer 540 Sekunden (doppelt so lang wie B2c3, weil die Partien länger dauern), keine Partie mit Fehler.
+- Zusammenfassungs-CSVs in [`docs/sim/reihe-2026-12-16/`](../sim/reihe-2026-12-16/) (gleiche Dateien wie `reihe-2026-12-09/`). `partien.csv` ist nicht eingecheckt.
+- Diagramme neu erzeugt in [`docs/berichte/bilder/balancing-2026-12-16/`](bilder/balancing-2026-12-16/) (Verlauf jetzt B1b → … → B2c3 → B2d4).
+
+### Ergebnis
+
+| Kennzahl | B2c3 (30 Leben, Machtsieg 5) | Vorschau B2d2 (24 × 100) | **B2d4 (24 × 500)** | Ziel B-3 |
+| --- | ---: | ---: | ---: | --- |
+| Hauptmann Brann | 29,8 % | 35,8 % | **36,6 %** (35,7–37,5 %) | ≤ 35 % – **verfehlt** |
+| Ilyra | 24,0 % | 24,3 % | **22,7 %** (21,9–23,4 %) | ≤ 35 % (fair 25 %) |
+| Morgra | 24,1 % | 24,8 % | **24,8 %** (24,0–25,6 %) | ≤ 35 % |
+| Vex | 22,1 % | 15,1 % | **15,9 %** (15,3–16,6 %) | ≤ 35 % (fair 25 %) |
+| Siegart Leben / Macht / Limit | 83,4 / 16,6 / 0 % | 72,4 / 27,6 / 0 % | 71,8 / 28,2 / 0 % | Leben und Macht je ≥ 10 % (F73) |
+| Runden Schnitt (Median, Spanne) | 9,3 (9, 6–16) | 13,2 (13, bis 20) | **13,1** (13, 9–20) | 15–20 – **verfehlt** |
+| Sitzplätze 0–3 | 23,9–25,7 % | – | 23,2–26,7 % | – |
+| Gewählter Ast | Standhaft 100 / Sturm 98,4 / Doppelt 97,9 / Schar 100 % | – | Standhaft 100 / Sturm 98,4 / Doppelt 97,9 / Schar 100 % | – |
+
+Rundenverteilung: 9 Runden 1,8 %, 10 Runden 8,4 %, 11 Runden 13,3 %, 12 Runden 16,2 %, 13 Runden 18,8 %, 14 Runden 15,8 %, 15 Runden 11,4 %, 16 Runden 8,4 %, 17 Runden 4,2 %, 18 Runden 1,4 %, 19–20 Runden 0,3 %. **Ein Viertel der Partien (25,7 %) erreicht 15 Runden oder mehr** (B2c3: 0,3 %).
+
+Brann gewinnt 37,6 % seiner Siege über Macht (1.652 von 4.392), Ilyra 27,7 %, Morgra 18,9 %, Vex 21,5 %.
+
+### Sitzordnung
+
+| Anführer | Spanne je Sitzordnung | Sitzordnungen über 35 % |
+| --- | ---: | ---: |
+| Brann | 21,1–64,2 % | 9 von 24 |
+| Ilyra | 8,7–43,2 % | 3 von 24 |
+| Morgra | 6,6–44,7 % | 4 von 24 |
+| Vex | 7,0–26,8 % | 0 von 24 |
+
+### Einordnung
+
+1. **Die Vorschau aus B2d2 ist bestätigt** (alle Werte höchstens 1,6 Punkte daneben). Die Partien dauern fast 4 Runden länger (9,3 → 13,1), ein Viertel erreicht den Zielbereich, der Schnitt bleibt unter 15.
+2. **Brann liegt jetzt sicher über 35 %** (der ganze 95-%-Bereich 35,7–37,5 %). Er profitiert von den längeren Partien vor allem über Macht. **Vex fällt auf 15,9 %** (vorher 22,1 %); das verletzt B-3 nicht („keiner über 35 %“), ist aber weit unter fair.
+3. **Machtsiege 28,2 %** – nach F73 zählt nur „mindestens 10 %“, das ist erfüllt; die Spanne 10–20 % aus F76 wird überschritten.
+4. **B2 bleibt offen.** Die Abnahme von B2d4 (Ø 15–20 Runden und alle Anführer ≤ 35 %) ist nicht erreicht. Nach dem Backlog geht das Ergebnis als **F81** an Jan (Möglichkeiten: Brann gezielt schwächen, Machtsieg über 7 freigeben, Startleben weiter erhöhen, Mitte seltener Macht geben). Bis zur Antwort bleiben Startleben 45 und Machtsieg 7, und die Arbeit geht nach Jans Reihenfolge mit Meilenstein G weiter.

@@ -25,9 +25,9 @@ describe("Messvarianten der Simulationsreihe (B2c1)", () => {
 
   it("B2c1: eine Variante ändert nur die Kopie, die geladenen Daten bleiben unverändert", () => {
     const before = JSON.stringify({ config: data.config, cards: [...data.cards], leaders: [...data.leaders] });
-    const variant = applyVariant(data, { config: { powerToWin: 7 }, breakthroughFactor: 0.5 });
-    expect(variant.config.powerToWin).toBe(7);
-    expect(data.config.powerToWin).not.toBe(7);
+    const variant = applyVariant(data, { config: { powerToWin: 6 }, breakthroughFactor: 0.5 });
+    expect(variant.config.powerToWin).toBe(6);
+    expect(data.config.powerToWin).not.toBe(6);
     expect(JSON.stringify({ config: data.config, cards: [...data.cards], leaders: [...data.leaders] })).toBe(before);
     expect(applyVariant(data, EMPTY_VARIANT)).toBe(data);
   });

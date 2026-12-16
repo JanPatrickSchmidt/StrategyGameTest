@@ -49,7 +49,7 @@ Alle Arenen sind Hexfelder in **versetzten Koordinaten** (Spalte `col`, Zeile `r
 
 - **R-4.1** Jeder Spieler wählt einen Anführer (im Prototyp: Spieler `p` bekommt per Konfiguration einen der vier Anführer; Standard: jeder Anführer genau einmal).
 - **R-4.2 Startdeck:** 6× Münze, 2× Rekrut, 2× der Klassen-Starter der Anführer-Klasse. Gemischt mit dem Partie-Zufall.
-- **R-4.3** Leben 30, Machtpunkte 0, Schatzkammer 0, Anführer-XP 0, Anführer-Stufe 1.
+- **R-4.3** Leben 30 (Startwert; seit 2026-12-16 **45**, `startingLife` in `config.json`, von Jan freigegebener Bereich 45–60, F76/F74/F80, siehe `docs/ENTSCHEIDUNGEN.md`), Machtpunkte 0, Schatzkammer 0, Anführer-XP 0, Anführer-Stufe 1.
 - **R-4.4 Anführer-Startposition:** Zone `left`, Feld (2, 1).
 - **R-4.6 Starthand:** Nach dem Mischen zieht jeder Spieler 5 Karten.
 - **R-4.5 Königreich:** alle Basisstapel und alle 16 Königreich-Karten mit Stapelgrößen laut Daten. Jeder Spieler hat zusätzlich Zugriff auf die 3 Karten seines Klassen-Pools (eigene Stapel je Spieler).
@@ -194,7 +194,7 @@ Ein Kampf läuft höchstens **300 Ticks** [TUNING]. In jedem Tick werden die leb
 
 - **R-13.1** Spieler mit Leben ≤ 0 scheiden nach der Kampfauswertung aus. Ihre Einheiten verlassen das Spiel. Ihre Sitze bleiben leer (R-2.2 berechnet die Nachbarn neu).
 - **R-13.2 Platzierung:** Wer später ausscheidet, ist besser platziert. Scheiden mehrere in derselben Runde aus, entscheidet zuerst das höhere Leben vor dem Schaden dieser Runde, dann mehr Machtpunkte, sonst teilen sie sich die Platzierung.
-- **R-13.3 Machtsieg:** Erreicht ein Spieler **5 Machtpunkte** [TUNING], gewinnt er sofort am Ende der Kampfauswertung. Die anderen werden nach Leben platziert (Gleichstand: Machtpunkte, dann geteilt).
+- **R-13.3 Machtsieg:** Erreicht ein Spieler **5 Machtpunkte** [TUNING] (Startwert; seit 2026-12-16 **7**, `powerToWin` in `config.json`, siehe `docs/ENTSCHEIDUNGEN.md`), gewinnt er sofort am Ende der Kampfauswertung. Die anderen werden nach Leben platziert (Gleichstand: Machtpunkte, dann geteilt).
 - **R-13.4 Letzter Spieler:** Ist nur noch ein Spieler übrig, gewinnt er.
 - **R-13.5 Rundenlimit:** Nach Runde **30** [TUNING] endet die Partie; Platzierung nach Leben, dann Machtpunkten.
 

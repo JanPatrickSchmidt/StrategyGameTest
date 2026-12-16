@@ -16,6 +16,8 @@ import {
 } from "./state";
 
 const data = loadGameData();
+/** Startleben aus den Daten (R-4.3), damit die Tests nicht an einem [TUNING]-Wert hängen. */
+const START_LIFE = data.config.startingLife;
 
 const front = (zone: "left" | "right", col: number, row: number): UnitLocation => ({ zone, cell: { col, row } });
 
@@ -100,9 +102,9 @@ describe("R-10.5: Grundschaden", () => {
     state.frontResults = [result(state, 0, 1, { winner: 0, winnerBreakthrough: 2 })];
     resolveFrontDamage(state, data);
     // 2 Durchbruch + Grundschaden 3 (Runde 17, Anstieg nach Runde 15).
-    expect(getPlayer(state, 1).life).toBe(30 - 5);
+    expect(getPlayer(state, 1).life).toBe(START_LIFE - 5);
     expect(eventsOf(state, "breakthrough_damage")).toEqual([
-      expect.objectContaining({ winner: 0, loser: 1, breakthrough: 2, baseDamage: 3, amount: 5, life: 25 }),
+      expect.objectContaining({ winner: 0, loser: 1, breakthrough: 2, baseDamage: 3, amount: 5, life: START_LIFE - 5 }),
     ]);
   });
 });
@@ -118,11 +120,11 @@ describe("R-10.1: Durchbruch", () => {
     expect(fight.outcome).toBe("combat");
     expect(fight.winner).toBe(0);
     expect(fight.winnerBreakthrough).toBe(3);
-    expect(getPlayer(state, 1).life).toBe(30 - (3 + 1));
-    expect(getPlayer(state, 0).life).toBe(30);
+    expect(getPlayer(state, 1).life).toBe(START_LIFE - (3 + 1));
+    expect(getPlayer(state, 0).life).toBe(START_LIFE);
     const dmg = eventsOf(state, "breakthrough_damage");
     expect(dmg).toEqual([
-      expect.objectContaining({ arena: "front:0-1", winner: 0, loser: 1, breakthrough: 3, baseDamage: 1, amount: 4, life: 26, phase: "combatResolution" }),
+      expect.objectContaining({ arena: "front:0-1", winner: 0, loser: 1, breakthrough: 3, baseDamage: 1, amount: 4, life: START_LIFE - 4, phase: "combatResolution" }),
     ]);
     // Kein Gold für einen gewonnenen Kampf ohne leere Front.
     expect(eventsOf(state, "front_loot")).toEqual([]);
@@ -132,8 +134,8 @@ describe("R-10.1: Durchbruch", () => {
     const state = emptyBoard();
     state.frontResults = [result(state, 2, 3, { winner: 3, winnerBreakthrough: 0 })];
     resolveFrontDamage(state, data);
-    expect(getPlayer(state, 2).life).toBe(29);
-    expect(getPlayer(state, 3).life).toBe(30);
+    expect(getPlayer(state, 2).life).toBe(START_LIFE - 1);
+    expect(getPlayer(state, 3).life).toBe(START_LIFE);
   });
 
   it("R-10.1: Unentschieden und Fronten ohne Kampf richten keinen Schaden an", () => {
@@ -143,7 +145,7 @@ describe("R-10.1: Durchbruch", () => {
       result(state, 1, 2, { outcome: "noFight", winner: null, ticks: 0 }),
     ];
     resolveFrontDamage(state, data);
-    for (const p of PLAYER_INDICES) expect(getPlayer(state, p).life).toBe(30);
+    for (const p of PLAYER_INDICES) expect(getPlayer(state, p).life).toBe(START_LIFE);
     expect(eventsOf(state, "breakthrough_damage")).toEqual([]);
   });
 
@@ -154,7 +156,7 @@ describe("R-10.1: Durchbruch", () => {
       result(state, 1, 2, { winner: 2, winnerBreakthrough: 4 }),
     ];
     resolveFrontDamage(state, data);
-    expect(getPlayer(state, 1).life).toBe(30 - 2 - 5);
+    expect(getPlayer(state, 1).life).toBe(START_LIFE - 2 - 5);
     expect(eventsOf(state, "breakthrough_damage").map((e) => [e.arena, e.amount])).toEqual([
       ["front:0-1", 2],
       ["front:1-2", 5],
@@ -174,7 +176,7 @@ describe("R-10.1: Durchbruch", () => {
     const state = emptyBoard();
     state.frontResults = [{ ...result(state, 0, 1, { winner: 0, winnerBreakthrough: 1 }), round: state.round - 1 }];
     resolveFrontDamage(state, data);
-    expect(getPlayer(state, 1).life).toBe(30);
+    expect(getPlayer(state, 1).life).toBe(START_LIFE);
   });
 
   it("frontLoser: der jeweils andere Spieler, bei Unentschieden keiner", () => {
@@ -194,7 +196,7 @@ describe("R-10.2: Leere Front", () => {
     playRound(state);
     const fight = state.frontResults.find((r) => r.arena === "front:0-1") as FrontResult;
     expect(fight.outcome).toBe("emptyFront");
-    expect(getPlayer(state, 1).life).toBe(30 - (2 + 1));
+    expect(getPlayer(state, 1).life).toBe(START_LIFE - (2 + 1));
     const lootIdx = state.log.findIndex((e) => e.type === "front_loot");
     expect(state.log[lootIdx]).toEqual(expect.objectContaining({ arena: "front:0-1", player: 0, amount: 2, phase: "combatResolution" }));
     // R-10.3: direkt danach in die Schatzkammer.
@@ -207,7 +209,7 @@ describe("R-10.2: Leere Front", () => {
     state.frontResults = [result(state, 0, 1, { outcome: "emptyFront", winner: 1, winnerBreakthrough: 0, ticks: 0 })];
     resolveFrontDamage(state, custom);
     expect(getPlayer(state, 1).treasury).toBe(5);
-    expect(getPlayer(state, 0).life).toBe(29);
+    expect(getPlayer(state, 0).life).toBe(START_LIFE - 1);
   });
 
   it("R-10.2/R-2.5: bei 2 Spielern zählen beide Fronten getrennt", () => {
@@ -222,7 +224,7 @@ describe("R-10.2: Leere Front", () => {
       ["front:0-2", "emptyFront", 0],
       ["front:2-0", "emptyFront", 0],
     ]);
-    expect(getPlayer(state, 2).life).toBe(30 - 2 * (1 + 1));
+    expect(getPlayer(state, 2).life).toBe(START_LIFE - 2 * (1 + 1));
     expect(eventsOf(state, "front_loot").map((e) => e.amount)).toEqual([2, 2]);
   });
 });

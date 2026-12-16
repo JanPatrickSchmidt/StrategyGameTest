@@ -1,0 +1,176 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="1116" viewBox="0 0 760 1116" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<rect width="760" height="1116" fill="#fff"/>
+<text x="16" y="26" font-size="17" font-weight="bold" fill="#222">Kaufquote je Karte</text>
+<text x="16" y="46" font-size="12" fill="#666">Anteil der Spieler, die die Karte mindestens einmal kaufen</text>
+<rect x="174" y="60" width="12" height="12" fill="#9c9c9c"/>
+<text x="191" y="70" font-size="12" fill="#222">alle Spieler</text>
+<rect x="288" y="60" width="12" height="12" fill="#4e79a7"/>
+<text x="305" y="70" font-size="12" fill="#222">Sieger</text>
+<line x1="174" y1="84" x2="174" y2="1082" stroke="#ddd"/>
+<text x="174" y="1097" font-size="11" text-anchor="middle" fill="#666">0 %</text>
+<line x1="303" y1="84" x2="303" y2="1082" stroke="#ddd"/>
+<text x="303" y="1097" font-size="11" text-anchor="middle" fill="#666">20 %</text>
+<line x1="432" y1="84" x2="432" y2="1082" stroke="#ddd"/>
+<text x="432" y="1097" font-size="11" text-anchor="middle" fill="#666">40 %</text>
+<line x1="561" y1="84" x2="561" y2="1082" stroke="#ddd"/>
+<text x="561" y="1097" font-size="11" text-anchor="middle" fill="#666">60 %</text>
+<line x1="690" y1="84" x2="690" y2="1082" stroke="#ddd"/>
+<text x="690" y="1097" font-size="11" text-anchor="middle" fill="#666">80 %</text>
+<text x="432" y="1112" font-size="12" text-anchor="middle" fill="#666">Kaufquote (Kosten in Klammern)</text>
+<text x="168" y="104" font-size="12" text-anchor="end" fill="#222">Mondpriesterin (5)</text>
+<rect class="bar" data-value="50.1" x="174" y="88" width="323.1" height="10" fill="#9c9c9c"/>
+<text x="501.1" y="97" font-size="10" fill="#222">50,1 %</text>
+<rect class="bar" data-value="53.1" x="174" y="100" width="342.5" height="10" fill="#4e79a7"/>
+<text x="520.5" y="109" font-size="10" fill="#222">53,1 %</text>
+<text x="168" y="136" font-size="12" text-anchor="end" fill="#222">Kopfgeldjäger (5)</text>
+<rect class="bar" data-value="49.4" x="174" y="120" width="318.6" height="10" fill="#9c9c9c"/>
+<text x="496.6" y="129" font-size="10" fill="#222">49,4 %</text>
+<rect class="bar" data-value="56.2" x="174" y="132" width="362.5" height="10" fill="#4e79a7"/>
+<text x="540.5" y="141" font-size="10" fill="#222">56,2 %</text>
+<text x="168" y="168" font-size="12" text-anchor="end" fill="#222">Feuerball (4)</text>
+<rect class="bar" data-value="41.5" x="174" y="152" width="267.7" height="10" fill="#9c9c9c"/>
+<text x="445.7" y="161" font-size="10" fill="#222">41,5 %</text>
+<rect class="bar" data-value="45.9" x="174" y="164" width="296.1" height="10" fill="#4e79a7"/>
+<text x="474.1" y="173" font-size="10" fill="#222">45,9 %</text>
+<text x="168" y="200" font-size="12" text-anchor="end" fill="#222">Goldbarren (6)</text>
+<rect class="bar" data-value="38" x="174" y="184" width="245.1" height="10" fill="#9c9c9c"/>
+<text x="423.1" y="193" font-size="10" fill="#222">38,0 %</text>
+<rect class="bar" data-value="35.8" x="174" y="196" width="230.9" height="10" fill="#4e79a7"/>
+<text x="408.9" y="205" font-size="10" fill="#222">35,8 %</text>
+<text x="168" y="232" font-size="12" text-anchor="end" fill="#222">Goblin-Plänkler (2)</text>
+<rect class="bar" data-value="32.8" x="174" y="216" width="211.6" height="10" fill="#9c9c9c"/>
+<text x="389.6" y="225" font-size="10" fill="#222">32,8 %</text>
+<rect class="bar" data-value="34.3" x="174" y="228" width="221.2" height="10" fill="#4e79a7"/>
+<text x="399.2" y="237" font-size="10" fill="#222">34,3 %</text>
+<text x="168" y="264" font-size="12" text-anchor="end" fill="#222">Funkenreiter (2)</text>
+<rect class="bar" data-value="31.9" x="174" y="248" width="205.8" height="10" fill="#9c9c9c"/>
+<text x="383.8" y="257" font-size="10" fill="#222">31,9 %</text>
+<rect class="bar" data-value="32.4" x="174" y="260" width="209" height="10" fill="#4e79a7"/>
+<text x="387" y="269" font-size="10" fill="#222">32,4 %</text>
+<text x="168" y="296" font-size="12" text-anchor="end" fill="#222">Söldner (2)</text>
+<rect class="bar" data-value="31.9" x="174" y="280" width="205.8" height="10" fill="#9c9c9c"/>
+<text x="383.8" y="289" font-size="10" fill="#222">31,9 %</text>
+<rect class="bar" data-value="32" x="174" y="292" width="206.4" height="10" fill="#4e79a7"/>
+<text x="384.4" y="301" font-size="10" fill="#222">32,0 %</text>
+<text x="168" y="328" font-size="12" text-anchor="end" fill="#222">Bürde (3)</text>
+<rect class="bar" data-value="27.9" x="174" y="312" width="180" height="10" fill="#9c9c9c"/>
+<text x="358" y="321" font-size="10" fill="#222">27,9 %</text>
+<rect class="bar" data-value="30.3" x="174" y="324" width="195.4" height="10" fill="#4e79a7"/>
+<text x="373.4" y="333" font-size="10" fill="#222">30,3 %</text>
+<text x="168" y="360" font-size="12" text-anchor="end" fill="#222">Kriegsbeute (3)</text>
+<rect class="bar" data-value="27.3" x="174" y="344" width="176.1" height="10" fill="#9c9c9c"/>
+<text x="354.1" y="353" font-size="10" fill="#222">27,3 %</text>
+<rect class="bar" data-value="30.1" x="174" y="356" width="194.1" height="10" fill="#4e79a7"/>
+<text x="372.1" y="365" font-size="10" fill="#222">30,1 %</text>
+<text x="168" y="392" font-size="12" text-anchor="end" fill="#222">Kesselflicker (3)</text>
+<rect class="bar" data-value="25.2" x="174" y="376" width="162.5" height="10" fill="#9c9c9c"/>
+<text x="340.5" y="385" font-size="10" fill="#222">25,2 %</text>
+<rect class="bar" data-value="28.5" x="174" y="388" width="183.8" height="10" fill="#4e79a7"/>
+<text x="361.8" y="397" font-size="10" fill="#222">28,5 %</text>
+<text x="168" y="424" font-size="12" text-anchor="end" fill="#222">Schildwall-Veteran (3)</text>
+<rect class="bar" data-value="25" x="174" y="408" width="161.3" height="10" fill="#9c9c9c"/>
+<text x="339.3" y="417" font-size="10" fill="#222">25,0 %</text>
+<rect class="bar" data-value="27.3" x="174" y="420" width="176.1" height="10" fill="#4e79a7"/>
+<text x="354.1" y="429" font-size="10" fill="#222">27,3 %</text>
+<text x="168" y="456" font-size="12" text-anchor="end" fill="#222">Waldläuferin (3)</text>
+<rect class="bar" data-value="25" x="174" y="440" width="161.3" height="10" fill="#9c9c9c"/>
+<text x="339.3" y="449" font-size="10" fill="#222">25,0 %</text>
+<rect class="bar" data-value="27.4" x="174" y="452" width="176.7" height="10" fill="#4e79a7"/>
+<text x="354.7" y="461" font-size="10" fill="#222">27,4 %</text>
+<text x="168" y="488" font-size="12" text-anchor="end" fill="#222">Klingentänzerin (4)</text>
+<rect class="bar" data-value="23.5" x="174" y="472" width="151.6" height="10" fill="#9c9c9c"/>
+<text x="329.6" y="481" font-size="10" fill="#222">23,5 %</text>
+<rect class="bar" data-value="25.6" x="174" y="484" width="165.1" height="10" fill="#4e79a7"/>
+<text x="343.1" y="493" font-size="10" fill="#222">25,6 %</text>
+<text x="168" y="520" font-size="12" text-anchor="end" fill="#222">Donnerbüchse (4)</text>
+<rect class="bar" data-value="23.4" x="174" y="504" width="150.9" height="10" fill="#9c9c9c"/>
+<text x="328.9" y="513" font-size="10" fill="#222">23,4 %</text>
+<rect class="bar" data-value="25.8" x="174" y="516" width="166.4" height="10" fill="#4e79a7"/>
+<text x="344.4" y="525" font-size="10" fill="#222">25,8 %</text>
+<text x="168" y="552" font-size="12" text-anchor="end" fill="#222">Runenschmied (4)</text>
+<rect class="bar" data-value="23.4" x="174" y="536" width="150.9" height="10" fill="#9c9c9c"/>
+<text x="328.9" y="545" font-size="10" fill="#222">23,4 %</text>
+<rect class="bar" data-value="23.7" x="174" y="548" width="152.9" height="10" fill="#4e79a7"/>
+<text x="330.9" y="557" font-size="10" fill="#222">23,7 %</text>
+<text x="168" y="584" font-size="12" text-anchor="end" fill="#222">Fluchweber (4)</text>
+<rect class="bar" data-value="23.2" x="174" y="568" width="149.6" height="10" fill="#9c9c9c"/>
+<text x="327.6" y="577" font-size="10" fill="#222">23,2 %</text>
+<rect class="bar" data-value="23.8" x="174" y="580" width="153.5" height="10" fill="#4e79a7"/>
+<text x="331.5" y="589" font-size="10" fill="#222">23,8 %</text>
+<text x="168" y="616" font-size="12" text-anchor="end" fill="#222">Champion der Arena (6)</text>
+<rect class="bar" data-value="21.1" x="174" y="600" width="136.1" height="10" fill="#9c9c9c"/>
+<text x="314.1" y="609" font-size="10" fill="#222">21,1 %</text>
+<rect class="bar" data-value="34.6" x="174" y="612" width="223.2" height="10" fill="#4e79a7"/>
+<text x="401.2" y="621" font-size="10" fill="#222">34,6 %</text>
+<text x="168" y="648" font-size="12" text-anchor="end" fill="#222">Erzmagier (6)</text>
+<rect class="bar" data-value="20.8" x="174" y="632" width="134.2" height="10" fill="#9c9c9c"/>
+<text x="312.2" y="641" font-size="10" fill="#222">20,8 %</text>
+<rect class="bar" data-value="21" x="174" y="644" width="135.5" height="10" fill="#4e79a7"/>
+<text x="313.5" y="653" font-size="10" fill="#222">21,0 %</text>
+<text x="168" y="680" font-size="12" text-anchor="end" fill="#222">Schutzrune (2)</text>
+<rect class="bar" data-value="14.9" x="174" y="664" width="96.1" height="10" fill="#9c9c9c"/>
+<text x="274.1" y="673" font-size="10" fill="#222">14,9 %</text>
+<rect class="bar" data-value="16.6" x="174" y="676" width="107.1" height="10" fill="#4e79a7"/>
+<text x="285.1" y="685" font-size="10" fill="#222">16,6 %</text>
+<text x="168" y="712" font-size="12" text-anchor="end" fill="#222">Seelenhirte (5)</text>
+<rect class="bar" data-value="12.4" x="174" y="696" width="80" height="10" fill="#9c9c9c"/>
+<text x="258" y="705" font-size="10" fill="#222">12,4 %</text>
+<rect class="bar" data-value="14.5" x="174" y="708" width="93.5" height="10" fill="#4e79a7"/>
+<text x="271.5" y="717" font-size="10" fill="#222">14,5 %</text>
+<text x="168" y="744" font-size="12" text-anchor="end" fill="#222">Meisterdieb (5)</text>
+<rect class="bar" data-value="11.5" x="174" y="728" width="74.2" height="10" fill="#9c9c9c"/>
+<text x="252.2" y="737" font-size="10" fill="#222">11,5 %</text>
+<rect class="bar" data-value="8.4" x="174" y="740" width="54.2" height="10" fill="#4e79a7"/>
+<text x="232.2" y="749" font-size="10" fill="#222">8,4 %</text>
+<text x="168" y="776" font-size="12" text-anchor="end" fill="#222">Bannerträger (3)</text>
+<rect class="bar" data-value="5.7" x="174" y="760" width="36.8" height="10" fill="#9c9c9c"/>
+<text x="214.8" y="769" font-size="10" fill="#222">5,7 %</text>
+<rect class="bar" data-value="9.2" x="174" y="772" width="59.3" height="10" fill="#4e79a7"/>
+<text x="237.3" y="781" font-size="10" fill="#222">9,2 %</text>
+<text x="168" y="808" font-size="12" text-anchor="end" fill="#222">Ahnenpfahl (4)</text>
+<rect class="bar" data-value="5.3" x="174" y="792" width="34.2" height="10" fill="#9c9c9c"/>
+<text x="212.2" y="801" font-size="10" fill="#222">5,3 %</text>
+<rect class="bar" data-value="5.7" x="174" y="804" width="36.8" height="10" fill="#4e79a7"/>
+<text x="214.8" y="813" font-size="10" fill="#222">5,7 %</text>
+<text x="168" y="840" font-size="12" text-anchor="end" fill="#222">Hehler (3)</text>
+<rect class="bar" data-value="5.3" x="174" y="824" width="34.2" height="10" fill="#9c9c9c"/>
+<text x="212.2" y="833" font-size="10" fill="#222">5,3 %</text>
+<rect class="bar" data-value="3.3" x="174" y="836" width="21.3" height="10" fill="#4e79a7"/>
+<text x="199.3" y="845" font-size="10" fill="#222">3,3 %</text>
+<text x="168" y="872" font-size="12" text-anchor="end" fill="#222">Läutern (2)</text>
+<rect class="bar" data-value="3.7" x="174" y="856" width="23.9" height="10" fill="#9c9c9c"/>
+<text x="201.9" y="865" font-size="10" fill="#222">3,7 %</text>
+<rect class="bar" data-value="4.6" x="174" y="868" width="29.7" height="10" fill="#4e79a7"/>
+<text x="207.7" y="877" font-size="10" fill="#222">4,6 %</text>
+<text x="168" y="904" font-size="12" text-anchor="end" fill="#222">Frostlanze (3)</text>
+<rect class="bar" data-value="3.5" x="174" y="888" width="22.6" height="10" fill="#9c9c9c"/>
+<text x="200.6" y="897" font-size="10" fill="#222">3,5 %</text>
+<rect class="bar" data-value="3.3" x="174" y="900" width="21.3" height="10" fill="#4e79a7"/>
+<text x="199.3" y="909" font-size="10" fill="#222">3,3 %</text>
+<text x="168" y="936" font-size="12" text-anchor="end" fill="#222">Funkenschmiede (3)</text>
+<rect class="bar" data-value="3.4" x="174" y="920" width="21.9" height="10" fill="#9c9c9c"/>
+<text x="199.9" y="929" font-size="10" fill="#222">3,4 %</text>
+<rect class="bar" data-value="3.7" x="174" y="932" width="23.9" height="10" fill="#4e79a7"/>
+<text x="201.9" y="941" font-size="10" fill="#222">3,7 %</text>
+<text x="168" y="968" font-size="12" text-anchor="end" fill="#222">Kriegsruf (2)</text>
+<rect class="bar" data-value="3.3" x="174" y="952" width="21.3" height="10" fill="#9c9c9c"/>
+<text x="199.3" y="961" font-size="10" fill="#222">3,3 %</text>
+<rect class="bar" data-value="5.2" x="174" y="964" width="33.5" height="10" fill="#4e79a7"/>
+<text x="211.5" y="973" font-size="10" fill="#222">5,2 %</text>
+<text x="168" y="1000" font-size="12" text-anchor="end" fill="#222">Geistertrommel (2)</text>
+<rect class="bar" data-value="2.5" x="174" y="984" width="16.1" height="10" fill="#9c9c9c"/>
+<text x="194.1" y="993" font-size="10" fill="#222">2,5 %</text>
+<rect class="bar" data-value="3.1" x="174" y="996" width="20" height="10" fill="#4e79a7"/>
+<text x="198" y="1005" font-size="10" fill="#222">3,1 %</text>
+<text x="168" y="1032" font-size="12" text-anchor="end" fill="#222">Giftklinge (2)</text>
+<rect class="bar" data-value="2.4" x="174" y="1016" width="15.5" height="10" fill="#9c9c9c"/>
+<text x="193.5" y="1025" font-size="10" fill="#222">2,4 %</text>
+<rect class="bar" data-value="1.7" x="174" y="1028" width="11" height="10" fill="#4e79a7"/>
+<text x="189" y="1037" font-size="10" fill="#222">1,7 %</text>
+<text x="168" y="1064" font-size="12" text-anchor="end" fill="#222">Silber (3)</text>
+<rect class="bar" data-value="0" x="174" y="1048" width="0" height="10" fill="#9c9c9c"/>
+<text x="178" y="1057" font-size="10" fill="#222">0,0 %</text>
+<rect class="bar" data-value="0" x="174" y="1060" width="0" height="10" fill="#4e79a7"/>
+<text x="178" y="1069" font-size="10" fill="#222">0,0 %</text>
+<line x1="174" y1="84" x2="174" y2="1082" stroke="#666"/>
+</svg>

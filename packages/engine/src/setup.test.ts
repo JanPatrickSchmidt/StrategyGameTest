@@ -124,12 +124,12 @@ describe("R-4.6: Starthand", () => {
 });
 
 describe("R-4.3: Startwerte", () => {
-  it("R-4.3: Leben 30, Machtpunkte 0, Schatzkammer 0, Anführer-XP 0, Anführer-Stufe 1", () => {
+  it("R-4.3: Leben aus config.startingLife (45 seit B2d4), Machtpunkte 0, Schatzkammer 0, Anführer-XP 0, Anführer-Stufe 1", () => {
     const state = createGame(data);
     expect(state.players).toHaveLength(4);
     for (const p of state.players) {
       expect(p.life).toBe(config.startingLife);
-      expect(p.life).toBe(30);
+      expect(p.life).toBe(45);
       expect(p.power).toBe(0);
       expect(p.treasury).toBe(0);
       expect(p.roundGold).toBe(0);

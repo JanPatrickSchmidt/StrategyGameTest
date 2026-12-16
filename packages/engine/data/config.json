@@ -1,7 +1,7 @@
 {
   "_comment": "Startwerte laut docs/spec/regeln-prototyp.md. Werte mit [TUNING] in der Spec duerfen per Simulation angepasst werden.",
   "players": 4,
-  "startingLife": 30,
+  "startingLife": 45,
   "handSize": 5,
   "startingDeck": { "coin": 6, "recruit": 2, "classStarter": 2 },
   "boardCapacity": 5,
@@ -25,7 +25,7 @@
     { "minStreak": 3, "gold": 2 },
     { "minStreak": 5, "gold": 3 }
   ],
-  "powerToWin": 5,
+  "powerToWin": 7,
   "maxRounds": 30,
   "combat": {
     "maxTicks": 300,

@@ -153,10 +153,14 @@ describe("B-3: Kartenwerte nach der Kampf-Kalibrierung", () => {
     expect(data.leaders.get("vex")?.stats.breakthrough).toBe(3);
   });
 
-  it("B-3: B2c2 – Grundschaden-Anstieg erst nach Runde 15 (R-10.5 [TUNING], Startwert 10), Machtsieg bleibt 5", () => {
+  it("B-3: B2c2 – Grundschaden-Anstieg erst nach Runde 15 (R-10.5 [TUNING], Startwert 10)", () => {
     expect(data.config.baseDamage).toEqual({ base: 1, rampStartsAfterRound: 15, perRound: 1 });
-    // Machtsieg 6 senkt die Machtsiege auf 8,3 % (Ziel B-3: mindestens 10 %), deshalb unverändert.
-    expect(data.config.powerToWin).toBe(5);
+  });
+
+  it("R-4.3, R-13.3, B-3: B2d4 – Startleben 45 (F76/F74, Bereich 45–60) und Machtsieg 7 ([TUNING], Startwert 5, +40 %) nach F80 (a)", () => {
+    // Mit 45 Leben und Machtsieg 5 enden die Partien überwiegend über Macht (B2d2); Machtsieg 7 ist der höchste Wert nach ±50 %.
+    expect(data.config.startingLife).toBe(45);
+    expect(data.config.powerToWin).toBe(7);
   });
 
 });

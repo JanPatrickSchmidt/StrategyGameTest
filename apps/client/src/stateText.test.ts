@@ -12,7 +12,7 @@ describe("C1: Zustand als Text", () => {
     const text = formatState(data, session.view());
     expect(text).toContain("Runde 1 von höchstens 30 · Phase: Planung");
     for (const name of ["Du (Sitz 1)", "Bot 2 (Sitz 2)", "Bot 3 (Sitz 3)", "Bot 4 (Sitz 4)"]) expect(text).toContain(name);
-    expect(text.match(/Leben 30 · Macht 0 · Schatzkammer 0 Gold/g)?.length).toBe(4);
+    expect(text.split(`Leben ${data.config.startingLife} · Macht 0 · Schatzkammer 0 Gold`).length - 1).toBe(4);
   });
 
   it("C1: zeigt Anführer mit Namen und die eigenen Handkarten mit Kartennamen", () => {
