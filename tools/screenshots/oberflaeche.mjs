@@ -96,6 +96,14 @@ for (const size of sizes) {
   // Schritt Kaufen.
   await step("Kaufen");
   await shot("05-planen-kaufen", { scrollTo: "#planning" });
+  // G1e: Kaufleiste über dem Brett – offen mit Überfahren einer Karte (voller Text), dann geschlossen.
+  const shopCard = page.locator("#shop .shop-card:not(:disabled)").first();
+  if (await shopCard.count()) await shopCard.hover();
+  await shot("05a-kaufleiste-offen-ueberfahren");
+  await visibility("Kaufleiste offen");
+  if (await page.locator("#shop .shop-close").isVisible()) await page.click("#shop .shop-close");
+  await shot("05b-kaufleiste-geschlossen");
+  if (await page.locator("#planning .shop-toggle").isVisible()) await page.click("#planning .shop-toggle");
   // Schritt Aufstellen.
   await step("Aufstellen");
   await shot("06-planen-aufstellen", { scrollTo: "#planning" });

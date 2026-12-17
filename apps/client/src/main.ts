@@ -104,6 +104,12 @@ const planning = new PlanningPanel(element<HTMLDivElement>("planning"), data, {
         return result.ok ? "" : `Planung abgelehnt: ${result.reason}`;
       }),
     ),
+},
+  element<HTMLDivElement>("shop"),
+);
+// G1e: Esc blendet die Kaufleiste über dem Brett aus.
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && planning.shopVisible) planning.toggleShop(false);
 });
 
 /** C5b1: zuletzt aufgelöste Runde der laufenden Partie (für „neu gekauft“); `null` = noch keine. */

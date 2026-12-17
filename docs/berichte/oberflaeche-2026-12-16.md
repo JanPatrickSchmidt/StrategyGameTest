@@ -205,3 +205,29 @@ Prüfung mit `npm run screenshots` (Seed 1): bei 1280 × 720 und 1920 × 1080, z
 1920 × 1080, Runde 2 (Rundenvorrat 3, Schatzkammer 6):
 
 ![G1d Runde 2 1920](bilder/oberflaeche-g1d-2026-12-17/1920x1080-11-runde-2-oben.jpg)
+
+## Nachtrag G1e: Kaufleiste zum Einblenden (2026-12-17)
+
+Das Kaufangebot steht nicht mehr unten in der Planung, sondern als **Leiste oben über dem Brett**, die sich ein- und ausblenden lässt.
+
+- **Öffnen:** Schritt „Kaufen“ wählen (oder im Schritt Kaufen „Kaufleiste öffnen“). **Schließen:** „✕ Schließen“ oben rechts in der Leiste, „Kaufleiste schließen“ in der Planung, die Taste Esc oder ein Wechsel zu Ausspielen/Aufstellen (auch ein Klick auf eine Handkarte). Der Knopf in der Planung nennt die Zahl der geplanten Käufe, z. B. „Kaufleiste öffnen (2 gekauft)“.
+- **Getrennte Abschnitte:** Basis, Königreich und Klassen-Pool (mit Name der Klasse) je mit eigener Überschrift.
+- **Kompakte Karten** wie die Handkarten: Name, Kosten als goldene Münze, Typ (bei Einheiten mit ⚔/♥), Stapelstand zu Rundenbeginn und „gekauft N“. Gesperrte Karten sind gestrichelt und blass mit kurzem Grund („Gold reicht nicht“, „Stapel leer“, „Stapel ausgeschöpft“).
+- **Voller Kartentext beim Überfahren** (oder mit der Tab-Taste): in der Infozeile unten in der Leiste und als Tooltip, mit Kosten, Regeltext, bereits gekauften Kopien und – bei Sperre – dem vollen Grund mit Regel-Kennung (R-11.3, R-11.4).
+- Oben in der Leiste stehen Rundenvorrat und Schatzkammer; Gold und Hand unten bleiben sichtbar. Ein Klick auf eine Karte plant den Kauf wie bisher (die Engine entscheidet, ob er möglich ist).
+
+Prüfung mit `npm run screenshots` (Seed 1): bei 1280 × 720 und 1920 × 1080 auch mit offener Kaufleiste Brett, Hand, Gold, Gegnerinfos und „Planung bestätigen“ ohne Seiten-Scrollen sichtbar. Bei 1280 × 720 passen Basis und die erste Reihe des Königreichs in die Leiste, der Rest scrollt innen. Keine Regel- oder Datenänderung.
+
+1280 × 720, Kaufleiste offen, Maus auf „Läutern“ (voller Text unten in der Leiste):
+
+![G1e offen 1280](bilder/oberflaeche-g1e-2026-12-17/1280x720-05a-kaufleiste-offen-ueberfahren.jpg)
+
+1280 × 720, Kaufleiste geschlossen (Schritt Kaufen, Knopf „Kaufleiste öffnen“):
+
+![G1e geschlossen 1280](bilder/oberflaeche-g1e-2026-12-17/1280x720-05b-kaufleiste-geschlossen.jpg)
+
+1920 × 1080, offen und geschlossen:
+
+![G1e offen 1920](bilder/oberflaeche-g1e-2026-12-17/1920x1080-05a-kaufleiste-offen-ueberfahren.jpg)
+
+![G1e geschlossen 1920](bilder/oberflaeche-g1e-2026-12-17/1920x1080-05b-kaufleiste-geschlossen.jpg)

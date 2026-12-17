@@ -4,11 +4,13 @@
  * Hand, Ortsauswahl mit Feldnamen (R-3.8), Liste der geplanten Aktionen und Bestätigen; seit C3c2 auch Genesen
  * (R-7.5), Entnahme aus der Schatzkammer (R-7.6) und alternative Kosten beim Ausspielen (R-14.6); seit C3d1
  * Astwahl (R-7.7) und Anführer-Fähigkeit mit Ziel (R-7.4, R-16.6); seit C5a der Schritt Kaufen (R-11) mit
- * Königreich, Basisstapeln und Klassen-Pool sowie dem Hinweis zum automatischen Einzahlen (R-12.5).
+ * Königreich, Basisstapeln und Klassen-Pool sowie dem Hinweis zum automatischen Einzahlen (R-12.5); seit G1e
+ * steht das Kaufangebot als ein- und ausblendbare Leiste über dem Brett (`shopHost`).
  * Die Logik liegt in `planner.ts`; hier wird nur gezeichnet und weitergereicht.
  */
 import { type ActionTarget, type GameData, PLANNING_SECTIONS, type PlanningAction, type PlayerView, type RejectionReason, type UnitId, type UnitLocation } from "@game/engine";
-import { addBuy, blockedText, buyOptions, buyOptionText, buySpending, depositText, pileGroupName } from "./buyOffer";
+import { addBuy, boughtCounts, buyOptions, buySpending, depositText } from "./buyOffer";
+import { shopSections, shopToggleText } from "./shopBar";
 import { cardRulesLines, cardRulesText } from "./cardRules";
 import { goldView, handCardViews } from "./handBar";
 import { applyTarget, type BoardSelection, isRelocatable, targetLocations, validSelection } from "./boardInput";
@@ -58,6 +60,8 @@ export class PlanningPanel {
   private selection: BoardSelection = null;
   /** C3c1: gewählte Zauberkarte der Hand, deren Ziel gerade gewählt wird. */
   private spellCard: number | null = null;
+  /** G1e: Kaufleiste über dem Brett eingeblendet (nur im Schritt Kaufen). */
+  private shopOpen = false;
 
   /** G1d: Bereich, in den die Schritt-Abschnitte zeichnen (der obere, innen scrollende Teil der Planung). */
   private root: HTMLElement;
@@ -66,6 +70,8 @@ export class PlanningPanel {
     private readonly host: HTMLElement,
     private readonly data: GameData,
     private readonly handlers: PlanningPanelHandlers,
+    /** G1e: Ort der Kaufleiste über dem Brett; ohne ihn steht das Angebot wie früher in der Planung. */
+    private readonly shopHost: HTMLElement | null = null,
   ) {
     this.root = host;
   }
@@ -76,7 +82,25 @@ export class PlanningPanel {
     this.before = builder ? builder.preview() : null;
     this.selection = null;
     this.spellCard = null;
+    this.shopOpen = false;
     this.render();
+  }
+
+  /** G1e: ist die Kaufleiste gerade eingeblendet? */
+  get shopVisible(): boolean {
+    return this.builder !== null && this.builder.step === "buy" && this.shopOpen;
+  }
+
+  /** G1e: Kaufleiste ein- oder ausblenden (öffnen wechselt in den Schritt Kaufen). */
+  toggleShop(open = !this.shopVisible): void {
+    if (!this.builder) return;
+    if (open && this.builder.step !== "buy") {
+      this.builder.setStep("buy");
+      this.selection = null;
+      this.spellCard = null;
+    }
+    this.shopOpen = open;
+    this.change();
   }
 
   get active(): PlanBuilder | null {
@@ -157,6 +181,7 @@ export class PlanningPanel {
     this.host.replaceChildren();
     this.root = this.host;
     const builder = this.builder;
+    this.renderShop();
     if (!builder || !this.before) {
       this.root.append(el("p", { className: "hint", textContent: "Gerade ist keine Planung offen." }));
       return;
@@ -178,6 +203,8 @@ export class PlanningPanel {
         builder.setStep(step);
         this.selection = null;
         this.spellCard = null;
+        // G1e: „Kaufen“ blendet die Kaufleiste über dem Brett ein, die anderen Schritte blenden sie aus.
+        this.shopOpen = step === "buy";
         this.change();
       });
       steps.append(button);
@@ -298,44 +325,82 @@ export class PlanningPanel {
   }
 
   /**
-   * C5a, R-11: Kaufangebot nach Gruppen (Basis, Königreich, eigener Klassen-Pool) mit Kosten und Stapelstand;
-   * ein Klick plant einen Kauf. Nicht mögliche Käufe sind gesperrt und nennen den Grund. Darunter, was am
-   * Rundenende automatisch in die Schatzkammer geht (R-12.5).
+   * C5a, R-11: Schritt Kaufen in der Planung. Seit G1e steht das Angebot selbst in der Kaufleiste über dem Brett
+   * (`renderShop`); hier bleiben der Knopf zum Ein- und Ausblenden, das bezahlte Gold und was am Rundenende
+   * automatisch in die Schatzkammer geht (R-12.5).
    */
   private renderBuy(builder: PlanBuilder): void {
-    this.root.append(el("p", { className: "hint", textContent: "Karte anklicken, um sie zu kaufen. Gekaufte Karten kommen beim Aufdecken auf deinen Ablagestapel." }));
-    const options = buyOptions(this.data, builder);
-    for (const group of ["basic", "kingdom", "class"] as const) {
-      const inGroup = options.filter((o) => o.group === group);
-      if (inGroup.length === 0) continue;
-      const row = el("div", { className: "row shop" }, el("span", { className: "hint", textContent: `${pileGroupName(this.data, group, options)}:` }));
-      for (const option of inGroup) {
-        // C5b2: Kartentext steht sichtbar unter dem Namen; der Tooltip nennt nur noch den Sperrgrund.
-        // C5b3: Sperrgrund zusätzlich sichtbar in der Karte (Tooltips gesperrter Knöpfe fehlen auf Touch-Geräten).
-        const blocked = blockedText(option);
-        const button = el(
-          "button",
-          {
-            className: "card-button",
-            disabled: option.blocked !== null,
-            title: blocked ?? `${option.card.name} kaufen`,
-          },
-          el("span", { className: "card-name", textContent: buyOptionText(option) }),
-          ...(blocked ? [el("span", { className: "card-blocked", textContent: blocked })] : []),
-          ...cardRulesLines(this.data, option.card).map((line) => el("span", { className: "card-rules", textContent: line })),
-        );
-        button.dataset["cardId"] = option.cardId;
-        button.addEventListener("click", () => {
-          const reason = addBuy(builder, option.cardId);
-          this.change(this.before ? actionNote(this.data, this.before, { type: "buy", cardId: option.cardId }, reason) : "");
-        });
-        row.append(button);
-      }
-      this.root.append(row);
+    if (this.shopHost) {
+      const total = [...boughtCounts(builder).values()].reduce((a, b) => a + b, 0);
+      const toggle = el("button", { className: "shop-toggle", textContent: shopToggleText(this.shopOpen, total) });
+      toggle.setAttribute("aria-expanded", String(this.shopOpen));
+      toggle.addEventListener("click", () => this.toggleShop());
+      this.root.append(
+        el("div", { className: "row" }, toggle, el("span", { className: "hint", textContent: "Das Kaufangebot steht als Leiste über dem Brett; Karte anklicken = kaufen." })),
+      );
+    } else {
+      this.root.append(this.shopContent(builder));
     }
     const spent = buySpending(builder);
     if (spent > 0) this.root.append(el("p", { className: "hint", textContent: `Für Käufe bezahlt: ${spent} Gold.` }));
     this.root.append(el("p", { className: "hint deposit", textContent: depositText(builder.preview()) }));
+  }
+
+  /** G1e: Kaufleiste über dem Brett zeichnen (oder ausblenden). */
+  private renderShop(): void {
+    const host = this.shopHost;
+    if (!host) return;
+    host.replaceChildren();
+    const builder = this.builder;
+    const open = builder !== null && this.shopVisible;
+    host.hidden = !open;
+    if (!builder || !open) return;
+    const close = el("button", { className: "shop-close", textContent: "✕ Schließen", title: "Kaufleiste ausblenden (Esc)" });
+    close.addEventListener("click", () => this.toggleShop(false));
+    const gold = goldView(builder.preview());
+    const goldLine = `Rundenvorrat ${gold.round} · Schatzkammer ${gold.treasury} Gold`;
+    host.append(
+      el("div", { className: "shop-head" }, el("strong", { textContent: "Kaufen" }), el("span", { className: "shop-gold", textContent: goldLine }), close),
+      this.shopContent(builder),
+    );
+  }
+
+  /**
+   * C5a, R-11, G1e: Kaufangebot in getrennten Abschnitten (Basis, Königreich, eigener Klassen-Pool) als kompakte
+   * Karten; der volle Kartentext erscheint beim Überfahren (Tooltip und Infozeile). Ein Klick plant einen Kauf,
+   * nicht mögliche Käufe sind gestrichelt und nennen ihren Grund.
+   */
+  private shopContent(builder: PlanBuilder): HTMLDivElement {
+    const info = el("p", { className: "shop-info", textContent: "Maus auf eine Karte: voller Kartentext. Anklicken: kaufen." });
+    const body = el("div", { className: "shop-body" });
+    for (const section of shopSections(this.data, buyOptions(this.data, builder))) {
+      const row = el("div", { className: "row shop-cards" });
+      for (const card of section.cards) {
+        const button = el(
+          "button",
+          { className: `shop-card ${card.state}`, disabled: card.state === "blocked", title: card.fullText },
+          el("span", { className: "hand-cost", textContent: String(card.cost), title: "Kosten in Gold" }),
+          el("span", { className: "hand-name", textContent: card.name }),
+          el("span", { className: "hand-type", textContent: card.stats ? `${card.type} · ${card.stats}` : card.type }),
+          el("span", { className: "shop-pile", textContent: card.bought > 0 ? `${card.pile} · gekauft ${card.bought}` : card.pile }),
+          ...(card.blocked ? [el("span", { className: "card-blocked", textContent: card.blocked })] : []),
+        );
+        button.dataset["cardId"] = card.cardId;
+        button.dataset["state"] = card.state;
+        const show = (): void => {
+          info.textContent = card.fullText;
+        };
+        button.addEventListener("mouseenter", show);
+        button.addEventListener("focus", show);
+        button.addEventListener("click", () => {
+          const reason = addBuy(builder, card.cardId);
+          this.change(this.before ? actionNote(this.data, this.before, { type: "buy", cardId: card.cardId }, reason) : "");
+        });
+        row.append(button);
+      }
+      body.append(el("section", { className: "shop-section" }, el("h3", { textContent: section.title }), row));
+    }
+    return el("div", { className: "shop-content" }, body, info);
   }
 
   /** C3d1, R-7.7: Astwahl, sobald der Anführer Stufe 2 erreicht hat und noch keinen Ast hat. */

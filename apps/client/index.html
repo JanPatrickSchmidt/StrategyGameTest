@@ -122,6 +122,31 @@
   .gold-item { display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
   .gold-value { font-size: 1.7rem; font-weight: 700; color: #e0be5c; }
   .gold-label { font-size: 0.72rem; color: var(--muted); }
+  /* G1e: Kaufleiste – das Kaufangebot als einblendbare Leiste oben über dem Brett (Schritt Kaufen), kompakte Karten
+     in getrennten Abschnitten Basis, Königreich, Klassen-Pool; voller Kartentext beim Überfahren in der Infozeile. */
+  #board-area #shop { position: absolute; left: 8px; right: 8px; top: 8px; z-index: 5; max-height: calc(100% - 16px);
+    display: flex; flex-direction: column; background: rgba(36, 34, 31, 0.95); border: 1px solid var(--accent); border-radius: 10px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.5); padding: 6px 10px 8px; }
+  .shop-head { display: flex; align-items: center; gap: 12px; }
+  .shop-head strong { font-size: 1rem; }
+  .shop-gold { color: #e0be5c; font-weight: 600; flex: 1 1 auto; }
+  .shop-head button { min-height: 32px; padding: 4px 10px; }
+  .shop-content { display: flex; flex-direction: column; min-height: 0; flex: 1 1 auto; }
+  .shop-body { overflow-y: auto; min-height: 0; display: flex; flex-direction: column; gap: 4px; }
+  .shop-section h3 { font-size: 0.8rem; font-weight: 600; color: var(--muted); margin: 4px 0 2px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .row.shop-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; align-items: stretch; }
+  .shop-card { position: relative; min-height: 62px; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 1px;
+    padding: 5px 7px; text-align: left; font-size: 0.74rem; line-height: 1.2; background: #3a3631; }
+  .shop-card .hand-name { font-weight: 700; font-size: 0.8rem; padding-right: 20px; }
+  .shop-card .hand-type, .shop-card .shop-pile { color: var(--muted); }
+  .shop-card .hand-cost { position: absolute; top: 4px; right: 5px; min-width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center;
+    background: #c9a64a; color: #1d1b18; font-weight: 700; font-size: 0.75rem; }
+  .shop-card:not(:disabled):hover, .shop-card:not(:disabled):focus-visible { border-color: var(--accent); transform: translateY(-2px); }
+  .shop-card.blocked:disabled { opacity: 0.6; border-style: dashed; }
+  .shop-card .card-blocked { font-size: 0.7rem; }
+  .shop-info { margin: 6px 0 0; padding-top: 5px; border-top: 1px solid var(--line); font-size: 0.8rem; color: var(--ink); white-space: pre-line;
+    flex: 0 0 auto; min-height: 2.6em; max-height: 6.2em; overflow-y: auto; }
+  #planning .shop-toggle { border-color: var(--accent); }
   /* G1c: Spielerleiste – je Spieler eine Kachel in seiner Spielerfarbe (wie auf dem Brett), Einzelheiten beim Überfahren. */
   #scoreboard { display: flex; flex-direction: column; gap: 6px; }
   .player-tile { --player-color: #888888; border: 1px solid var(--line); border-left: 6px solid var(--player-color);
@@ -166,7 +191,7 @@
     <details id="help" class="menu">
       <summary>Hilfe</summary>
       <div id="help-body" class="menu-body">
-        <p class="hint">Die echte Engine läuft im Browser, die Gegner sind GreedyBots. Das 3D-Brett (C2) zeigt die Mitte und die Frontarenen zwischen den Sitzen, die Zonen in der Farbe ihres Besitzers; ziehen dreht die Kamera, Mausrad oder zwei Finger zoomen. Einheiten stehen als Formen in Spielerfarbe auf ihren Feldern (hohe Figur mit Kopf = Anführer, Block = Nahkampf, Kegel = Fernkampf, Kugel = Token, grau und schräg = verwundet), die Reserve an deiner Sitz-Ecke. Unten planst du deinen Zug (C3a): Schritte Ausspielen, Kaufen, Aufstellen, frei wechselbar bis zum Bestätigen; das Brett zeigt dabei die Vorschau. Direkt auf dem Brett (C3b): Einheitenkarte wählen und ein hervorgehobenes Feld anklicken; eigene Einheiten anklicken und dann ein Feld wählen oder direkt dorthin ziehen. Felder heißen wie beim Schach aus deiner Sicht (Spalte a–e, Reihe 1 = hinten, 3 = an der Front). Alternativ: Runde auslassen oder den Autopiloten planen lassen. Nach jeder Runde (C4c1) spielt das Brett die Kämpfe nacheinander ab: die Kamera fährt zur laufenden Arena, die Figuren laufen über die Felder, über jeder stehen Leben und Schild, besiegte blenden aus; Nahkämpfer machen beim Schlag einen Ausfallschritt, Fernkämpfer schießen Geschosse, Fähigkeiten blitzen golden (mit Strahl zum Ziel), aufsteigende Zahlen zeigen Schaden (rot, Schild-Anteil blau), Heilung (grün), Buffs (gelb) und Betäubung (C4c2a); Vor den Kämpfen zeigt das Brett die Anführer-Fähigkeiten und Zauber (goldener Ring am Anführer bzw. an der Säule, Strahl zu den Zielen, Zahlen), danach Durchbruch-Schaden als Geschoss zur Säule des Verlierers mit „−N Leben“ (C4c2b); Tempo wählbar, einzelne Abschnitte oder alle überspringbar.</p>
+        <p class="hint">Die echte Engine läuft im Browser, die Gegner sind GreedyBots. Das 3D-Brett (C2) zeigt die Mitte und die Frontarenen zwischen den Sitzen, die Zonen in der Farbe ihres Besitzers; ziehen dreht die Kamera, Mausrad oder zwei Finger zoomen. Einheiten stehen als Formen in Spielerfarbe auf ihren Feldern (hohe Figur mit Kopf = Anführer, Block = Nahkampf, Kegel = Fernkampf, Kugel = Token, grau und schräg = verwundet), die Reserve an deiner Sitz-Ecke. Unten planst du deinen Zug (C3a): Schritte Ausspielen, Kaufen, Aufstellen, frei wechselbar bis zum Bestätigen; das Brett zeigt dabei die Vorschau. Im Schritt Kaufen blendet sich das Kaufangebot als Leiste über dem Brett ein (G1e): Basis, Königreich und Klassen-Pool getrennt, voller Kartentext beim Überfahren, Klick = kaufen, „✕ Schließen“ oder Esc blendet sie aus. Direkt auf dem Brett (C3b): Einheitenkarte wählen und ein hervorgehobenes Feld anklicken; eigene Einheiten anklicken und dann ein Feld wählen oder direkt dorthin ziehen. Felder heißen wie beim Schach aus deiner Sicht (Spalte a–e, Reihe 1 = hinten, 3 = an der Front). Alternativ: Runde auslassen oder den Autopiloten planen lassen. Nach jeder Runde (C4c1) spielt das Brett die Kämpfe nacheinander ab: die Kamera fährt zur laufenden Arena, die Figuren laufen über die Felder, über jeder stehen Leben und Schild, besiegte blenden aus; Nahkämpfer machen beim Schlag einen Ausfallschritt, Fernkämpfer schießen Geschosse, Fähigkeiten blitzen golden (mit Strahl zum Ziel), aufsteigende Zahlen zeigen Schaden (rot, Schild-Anteil blau), Heilung (grün), Buffs (gelb) und Betäubung (C4c2a); Vor den Kämpfen zeigt das Brett die Anführer-Fähigkeiten und Zauber (goldener Ring am Anführer bzw. an der Säule, Strahl zu den Zielen, Zahlen), danach Durchbruch-Schaden als Geschoss zur Säule des Verlierers mit „−N Leben“ (C4c2b); Tempo wählbar, einzelne Abschnitte oder alle überspringbar.</p>
       </div>
     </details>
     <details id="menu" class="menu">
@@ -186,6 +211,7 @@
   </header>
   <section id="board-area" class="panel">
     <canvas id="board"></canvas>
+    <div id="shop" class="shop-bar" role="dialog" aria-label="Kaufangebot" hidden></div>
     <div id="replay" class="row" hidden>
       <span id="replay-status" style="flex: 1 1 100%; color: var(--muted)"></span>
       <label class="inline">Tempo <select id="replay-speed"><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
