@@ -250,9 +250,9 @@ function render(note = ""): void {
   buttons.pass.disabled = !waiting;
   buttons.autopilot.disabled = !waiting;
   buttons.toEnd.disabled = !waiting;
-  // C6b: Am Spielende ist „Neue Partie“ der Hauptknopf, statt des gesperrten Autopiloten.
+  // C6b: Am Spielende ist „Neue Partie“ der Hauptknopf. G1d: Während der Planung ist „Planung bestätigen“ der
+  // einzige primäre Knopf (der Autopilot im Menü nicht mehr).
   buttons.newGame.classList.toggle("primary", !waiting);
-  buttons.autopilot.classList.toggle("primary", waiting);
   const fallback = waiting ? `Runde ${view.round}: plane deinen Zug und bestätige ihn.` : "Die Partie ist beendet.";
   // Die Ergebnis-Meldung geht vor; eine Notiz der letzten Aktion (z. B. Käufe) wird angehängt.
   message.textContent = endMessage ? [endMessage, note].filter(Boolean).join(" ") : note || fallback;

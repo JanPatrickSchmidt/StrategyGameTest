@@ -177,3 +177,31 @@ Prüfung mit `npm run screenshots` (Seed 1): bei 1280 × 720 und 1920 × 1080, z
 1280 × 720, Partieende (ausgeschiedene Spieler blass, Platzierung in der Kachel):
 
 ![G1c Partieende](bilder/oberflaeche-g1c-2026-12-17/1280x720-12-partieende.jpg)
+
+## Nachtrag G1d: Hand und Gold unten (2026-12-17)
+
+Am unteren Rand der Planung steht jetzt eine **feste Leiste, die nie wegscrollt**: links die Hand, in der Mitte groß das Gold, rechts „Planung bestätigen“. Darüber steht wie bisher der Inhalt des gewählten Schritts (Ausspielen, Kaufen, Aufstellen); nur dieser Teil scrollt, wenn er länger ist.
+
+- **Handkarten als kleine Karten:** Name, Kosten als goldene Münze oben rechts, Typ („Einheit“, „Zauber (vor dem Kampf)“ …) und bei Einheiten Angriff ⚔ und Leben ♥. Der volle Kartentext steht beim Überfahren und – wie bisher – sichtbar über der Leiste, sobald eine Karte gewählt ist.
+- **Gewählt** ist klar zu sehen: goldener Rahmen, getönter Hintergrund, die Karte hebt sich leicht an. **Gesperrt** sind Karten mit gestricheltem Rahmen, blass und mit Grund in Rot: „Gold reicht nicht“ (Rundenvorrat und Schatzkammer zusammen zu wenig, keine alternativen Kosten), „wird automatisch ausgespielt“ (Ressourcen, R-6.4), „nicht ausspielbar“ (Flüche). Alles Weitere prüft die Engine wie bisher beim Planen.
+- **Die Hand ist in jedem Schritt sichtbar.** Ein Klick auf eine Handkarte im Schritt Kaufen oder Aufstellen wechselt zu Ausspielen und wählt die Karte; danach geht es wie bisher weiter (Einheit: hervorgehobenes Feld auf dem Brett anklicken oder unten den Ort wählen; Zauber: Ziel wählen). Erneuter Klick hebt die Wahl auf.
+- **Gold groß daneben:** Rundenvorrat und Schatzkammer als große Zahlen (die Entnahme aus der Schatzkammer bleibt oben im Schritt).
+- **„Planung bestätigen“ rechts unten**, größer, und jetzt **der einzige goldene (primäre) Knopf** während der Planung: der aktuelle Schritt ist nur noch gold umrandet, der Autopilot im Menü ist ein normaler Knopf. Am Partieende bleibt „Neue Partie“ hervorgehoben.
+
+Prüfung mit `npm run screenshots` (Seed 1): bei 1280 × 720 und 1920 × 1080, zu Beginn und in Runde 2, sind Brett, Hand, Gold, Gegnerinfos und „Planung bestätigen“ gleichzeitig ohne Scrollen sichtbar. Keine Regel- oder Datenänderung.
+
+1280 × 720, Ausspielen mit gewählter Karte (Rekrut gold umrandet, Kartentext darüber):
+
+![G1d Karte gewählt](bilder/oberflaeche-g1d-2026-12-17/1280x720-04b-ausspielen-karte-gewaehlt.jpg)
+
+1280 × 720, Schritt Kaufen – die Hand bleibt unten sichtbar:
+
+![G1d Kaufen](bilder/oberflaeche-g1d-2026-12-17/1280x720-05-planen-kaufen.jpg)
+
+1280 × 720, Runde 2:
+
+![G1d Runde 2 1280](bilder/oberflaeche-g1d-2026-12-17/1280x720-11-runde-2-oben.jpg)
+
+1920 × 1080, Runde 2 (Rundenvorrat 3, Schatzkammer 6):
+
+![G1d Runde 2 1920](bilder/oberflaeche-g1d-2026-12-17/1920x1080-11-runde-2-oben.jpg)

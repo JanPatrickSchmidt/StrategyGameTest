@@ -97,6 +97,31 @@
   #planning .gold { margin: 4px 0 2px; }
   /* G1b: „Planung bestätigen“ bleibt am unteren Rand der Planung sichtbar, auch wenn sie innen scrollt. */
   #planning .confirm-row { position: sticky; bottom: 0; background: var(--panel); padding: 6px 0 8px; margin-top: 6px; border-top: 1px solid var(--line); }
+  /* G1d: Hand und Gold unten – Leiste am unteren Rand der Planung, immer sichtbar: kleine Handkarten, daneben groß
+     Rundenvorrat und Schatzkammer, rechts „Planung bestätigen“ (einziger primärer Knopf). Darüber scrollt der Schritt. */
+  #bottom { padding-bottom: 0; }
+  #planning .steps button.current { border-color: var(--accent); color: var(--accent); font-weight: 600; box-shadow: 0 0 0 1px var(--accent) inset; }
+  #planning .hand-dock { position: sticky; bottom: 0; z-index: 2; display: grid; grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 12px; align-items: center; background: var(--panel); border-top: 1px solid var(--line); margin-top: 6px; padding: 6px 0 8px; }
+  #planning .hand-dock .confirm-row { position: static; border-top: 0; margin: 0; padding: 0; background: none; }
+  #planning .hand-dock .confirm-row button { min-height: 56px; padding: 8px 18px; font-size: 1.05rem; }
+  #planning .row.hand { flex-wrap: nowrap; overflow-x: auto; align-items: stretch; margin: 0; padding: 4px 2px 2px; gap: 6px; }
+  .hand-card { position: relative; flex: 0 0 112px; min-height: 76px; display: flex; flex-direction: column; align-items: flex-start;
+    justify-content: flex-start; gap: 1px; padding: 5px 7px; text-align: left; font-size: 0.74rem; line-height: 1.2; background: #3a3631;
+    transition: transform 0.1s; }
+  .hand-card .hand-name { font-weight: 700; font-size: 0.8rem; padding-right: 20px; }
+  .hand-card .hand-type { color: var(--muted); }
+  .hand-card .hand-stats { margin-top: auto; font-weight: 600; }
+  .hand-card .hand-cost { position: absolute; top: 4px; right: 5px; min-width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center;
+    background: #c9a64a; color: #1d1b18; font-weight: 700; font-size: 0.75rem; }
+  .hand-card:not(:disabled):hover { border-color: var(--muted); transform: translateY(-2px); }
+  .hand-card.chosen { border: 2px solid var(--accent); background: color-mix(in srgb, var(--accent) 28%, #3a3631); transform: translateY(-3px); }
+  .hand-card.blocked:disabled { opacity: 0.6; border-style: dashed; }
+  .hand-card .card-blocked { font-size: 0.7rem; }
+  #planning .gold { display: flex; gap: 14px; margin: 0; font-weight: 400; }
+  .gold-item { display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
+  .gold-value { font-size: 1.7rem; font-weight: 700; color: #e0be5c; }
+  .gold-label { font-size: 0.72rem; color: var(--muted); }
   /* G1c: Spielerleiste – je Spieler eine Kachel in seiner Spielerfarbe (wie auf dem Brett), Einzelheiten beim Überfahren. */
   #scoreboard { display: flex; flex-direction: column; gap: 6px; }
   .player-tile { --player-color: #888888; border: 1px solid var(--line); border-left: 6px solid var(--player-color);
@@ -153,7 +178,7 @@
         </div>
         <div class="row">
           <button id="pass">Runde auslassen</button>
-          <button id="autopilot" class="primary">Autopilot: eine Runde</button>
+          <button id="autopilot">Autopilot: eine Runde</button>
           <button id="to-end">Autopilot bis zum Ende</button>
         </div>
       </div>

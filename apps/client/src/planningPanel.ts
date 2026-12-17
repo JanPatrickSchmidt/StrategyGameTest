@@ -10,6 +10,7 @@
 import { type ActionTarget, type GameData, PLANNING_SECTIONS, type PlanningAction, type PlayerView, type RejectionReason, type UnitId, type UnitLocation } from "@game/engine";
 import { addBuy, blockedText, buyOptions, buyOptionText, buySpending, depositText, pileGroupName } from "./buyOffer";
 import { cardRulesLines, cardRulesText } from "./cardRules";
+import { goldView, handCardViews } from "./handBar";
 import { applyTarget, type BoardSelection, isRelocatable, targetLocations, validSelection } from "./boardInput";
 import { locationName } from "./fieldNames";
 import { type AbilityChoice, abilityState, addAbility, branchChoice, branchName, combinePicks, movesTarget, setBranch } from "./leaderPlan";
@@ -17,9 +18,7 @@ import { addHeal, addWithdraw, healOptions, NORMAL_PAYMENT, type Payment, paymen
 import { addSpell, SLOT_LABELS, spellTargetChoice, type TargetChoice, type TargetOption } from "./spellTargets";
 import {
   actionNote,
-  cardText,
   describeAction,
-  goldSummary,
   handCards,
   locationKey,
   type PlanBuilder,
@@ -60,11 +59,16 @@ export class PlanningPanel {
   /** C3c1: gewählte Zauberkarte der Hand, deren Ziel gerade gewählt wird. */
   private spellCard: number | null = null;
 
+  /** G1d: Bereich, in den die Schritt-Abschnitte zeichnen (der obere, innen scrollende Teil der Planung). */
+  private root: HTMLElement;
+
   constructor(
-    private readonly root: HTMLElement,
+    private readonly host: HTMLElement,
     private readonly data: GameData,
     private readonly handlers: PlanningPanelHandlers,
-  ) {}
+  ) {
+    this.root = host;
+  }
 
   /** Neue Planung beginnen (`null` = keine Planung offen). */
   start(builder: PlanBuilder | null): void {
@@ -150,7 +154,8 @@ export class PlanningPanel {
   }
 
   private render(): void {
-    this.root.replaceChildren();
+    this.host.replaceChildren();
+    this.root = this.host;
     const builder = this.builder;
     if (!builder || !this.before) {
       this.root.append(el("p", { className: "hint", textContent: "Gerade ist keine Planung offen." }));
@@ -158,9 +163,17 @@ export class PlanningPanel {
     }
     const view = builder.preview();
 
+    // G1d: oben der Inhalt des Schritts (scrollt innen), unten immer sichtbar Hand, Gold und „Planung bestätigen“.
+    const main = el("div", { className: "plan-main" });
+    const dock = this.renderDock(builder, view);
+    this.host.append(main, dock);
+    this.root = main;
     const steps = el("div", { className: "row steps" });
     for (const step of PLANNING_SECTIONS) {
-      const button = el("button", { textContent: STEP_NAMES[step], className: step === builder.step ? "primary" : "" });
+      // G1d: „Planung bestätigen“ ist der einzige primäre Knopf; der aktuelle Schritt ist nur hervorgehoben.
+      const current = step === builder.step;
+      const button = el("button", { textContent: STEP_NAMES[step], className: current ? "current" : "" });
+      button.setAttribute("aria-pressed", String(current));
       button.addEventListener("click", () => {
         builder.setStep(step);
         this.selection = null;
@@ -171,7 +184,6 @@ export class PlanningPanel {
     }
     this.root.append(steps);
 
-    this.root.append(el("p", { className: "gold", textContent: goldSummary(view) }));
     const played = playedCards(this.data, view);
     this.root.append(
       el("p", { className: "hint" }, `Automatisch ausgespielt (R-6.4): ${played.length > 0 ? played.map((c) => c.card.name).join(", ") : "nichts"}`),
@@ -184,43 +196,70 @@ export class PlanningPanel {
     else this.renderPosition(builder, view);
 
     this.renderList(builder);
+  }
 
+  /**
+   * G1d: Leiste unten – Handkarten als kleine Karten (gewählt/gesperrt markiert), daneben groß Rundenvorrat und
+   * Schatzkammer, rechts „Planung bestätigen“. Ein Klick auf eine Handkarte wechselt bei Bedarf in den Schritt
+   * Ausspielen und wählt sie (wie bisher: Einheit → Feld auf dem Brett, Zauber → Ziel).
+   */
+  private renderDock(builder: PlanBuilder, view: PlayerView): HTMLDivElement {
+    const hand = handCards(this.data, view);
+    const chosen = this.selection?.kind === "card" ? this.selection.cardInstanceId : this.spellCard;
+    const row = el("div", { className: "row hand" });
+    row.setAttribute("aria-label", "Hand");
+    if (hand.length === 0) row.append(el("span", { className: "hint", textContent: "Hand leer" }));
+    for (const card of handCardViews(builder, view, hand, chosen)) {
+      const entry = hand.find((c) => c.instanceId === card.instanceId);
+      if (!entry) continue;
+      const isUnit = entry.card.type === "unit";
+      const isSpell = entry.card.type === "spell";
+      const button = el(
+        "button",
+        {
+          className: `hand-card ${card.state}`,
+          disabled: card.state === "blocked",
+          title: `${cardRulesText(this.data, entry.card)}${card.blocked ? `\n\nGesperrt: ${card.blocked}` : isUnit ? "\n\nAnklicken: Einheit ausspielen" : isSpell ? "\n\nAnklicken: Zauber legen" : ""}`,
+        },
+        el("span", { className: "hand-cost", textContent: String(card.cost), title: "Kosten in Gold" }),
+        el("span", { className: "hand-name", textContent: card.name }),
+        el("span", { className: "hand-type", textContent: card.type }),
+        ...(card.stats ? [el("span", { className: "hand-stats", textContent: card.stats })] : []),
+        ...(card.blocked ? [el("span", { className: "card-blocked", textContent: card.blocked })] : []),
+      );
+      button.dataset["state"] = card.state;
+      button.setAttribute("aria-pressed", String(card.state === "chosen"));
+      button.addEventListener("click", () => this.clickHandCard(builder, entry.instanceId, isSpell, card.state === "chosen"));
+      row.append(button);
+    }
+    const gold = goldView(view);
+    const goldBox = el(
+      "div",
+      { className: "gold", title: "Rundenvorrat: Gold dieser Runde (Rest geht am Rundenende in die Schatzkammer, R-12.5). Schatzkammer: Entnahme jederzeit (R-7.6)." },
+      el("span", { className: "gold-item" }, el("span", { className: "gold-value", textContent: String(gold.round) }), el("span", { className: "gold-label", textContent: "Rundenvorrat" })),
+      el("span", { className: "gold-item" }, el("span", { className: "gold-value", textContent: String(gold.treasury) }), el("span", { className: "gold-label", textContent: "Schatzkammer" })),
+    );
     const confirm = el("button", { className: "primary", textContent: "Planung bestätigen" });
     confirm.addEventListener("click", () => this.handlers.onConfirm());
-    this.root.append(el("div", { className: "row confirm-row" }, confirm));
+    return el("div", { className: "hand-dock" }, row, goldBox, el("div", { className: "row confirm-row" }, confirm));
+  }
+
+  /** G1d: Klick auf eine Handkarte der Leiste unten (erneuter Klick hebt die Wahl auf). */
+  private clickHandCard(builder: PlanBuilder, instanceId: number, isSpell: boolean, chosen: boolean): void {
+    if (builder.step !== "play") builder.setStep("play");
+    if (isSpell) {
+      this.selection = null;
+      this.spellCard = chosen ? null : instanceId;
+      this.change(this.spellCard !== null ? "Zauber gewählt: unten das Ziel wählen und legen." : "");
+      return;
+    }
+    this.spellCard = null;
+    this.selection = chosen ? null : { kind: "card", cardInstanceId: instanceId };
+    this.change(this.selection ? "Karte gewählt: freies Feld auf dem Brett anklicken oder unten den Ort wählen." : "");
   }
 
   private renderPlay(builder: PlanBuilder, view: PlayerView): void {
     const hand = handCards(this.data, view);
-    const row = el("div", { className: "row hand" }, el("span", { className: "hint", textContent: "Hand:" }));
-    if (hand.length === 0) row.append(el("span", { className: "hint", textContent: "leer" }));
-    for (const entry of hand) {
-      const isUnit = entry.card.type === "unit";
-      const isSpell = entry.card.type === "spell";
-      const chosen = isUnit
-        ? this.selection?.kind === "card" && entry.instanceId === this.selection.cardInstanceId
-        : this.spellCard === entry.instanceId;
-      const button = el("button", {
-        textContent: cardText(builder, entry),
-        className: chosen ? "primary" : "",
-        disabled: !isUnit && !isSpell,
-        title: `${cardRulesText(this.data, entry.card)}${isUnit ? "\n\nAnklicken: Einheit ausspielen" : isSpell ? "\n\nAnklicken: Zauber legen" : ""}`,
-      });
-      button.addEventListener("click", () => {
-        if (isSpell) {
-          this.selection = null;
-          this.spellCard = chosen ? null : entry.instanceId;
-          this.change(this.spellCard !== null ? "Zauber gewählt: unten das Ziel wählen und legen." : "");
-          return;
-        }
-        this.spellCard = null;
-        this.selection = chosen ? null : { kind: "card", cardInstanceId: entry.instanceId };
-        this.change(this.selection ? "Karte gewählt: freies Feld auf dem Brett anklicken oder unten den Ort wählen." : "");
-      });
-      row.append(button);
-    }
-    this.root.append(row);
-
     const selection = this.selection;
     const selected = selection?.kind === "card" ? hand.find((c) => c.instanceId === selection.cardInstanceId) : undefined;
     const spell = this.spellCard !== null ? hand.find((c) => c.instanceId === this.spellCard && c.card.type === "spell") : undefined;
