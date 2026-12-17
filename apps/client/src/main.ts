@@ -5,7 +5,7 @@
  * Kämpfe dieser Runde aus dem Ereignisprotokoll ab (C4c1, R-19.2), seit C4c2b mit den Anführer-Fähigkeiten und
  * Zaubern davor und dem Durchbruch-Schaden und den Zaubern danach. Unter der Planung stehen die eigenen Karten
  * (C5b1); in der letzten Runde gekaufte Karten sind als „neu“ markiert und werden in der Meldung genannt.
- * Über dem Brett steht die Übersichtstafel aller Spieler (C6a), am Spielende darüber das Ergebnis mit Sieger,
+ * Rechts stehen die Spieler als Kacheln in ihren Farben (C6a, seit G1c), am Spielende darüber das Ergebnis mit Sieger,
  * Siegart und Platzierung (C6b). Endet die Partie, rückt das Ergebnis nach der Wiedergabe der letzten Runde in den
  * Sichtbereich (C6c).
  */
@@ -19,16 +19,8 @@ import { roundStatusText } from "./roundAnimation";
 import { createBoardScene, type BoardScene } from "./scene";
 import { PlanningPanel } from "./planningPanel";
 import { GameSession, HUMAN } from "./session";
-import {
-  centerText,
-  leaderText,
-  lifeText,
-  opponentsText,
-  powerText,
-  scoreboard,
-  statusText,
-  streakText,
-} from "./scoreboard";
+import { scoreboard } from "./scoreboard";
+import { playerTiles } from "./playerTiles";
 import { gameEndMessage, gameEndSummary, outcomeText, placementText, resultReveal } from "./gameEnd";
 import { formatState } from "./stateText";
 
@@ -42,7 +34,7 @@ function element<T extends HTMLElement>(id: string): T {
 
 const stateText = element<HTMLPreElement>("state");
 const scoreHeader = element<HTMLParagraphElement>("score-header");
-const scoreTable = element<HTMLTableElement>("scoreboard");
+const scoreTable = element<HTMLDivElement>("scoreboard");
 element<HTMLSpanElement>("power-goal").textContent = String(data.config.powerToWin);
 const resultPanel = element<HTMLDivElement>("result");
 const resultHeadline = element<HTMLParagraphElement>("result-headline");
@@ -141,47 +133,57 @@ function renderCards(): void {
   }
 }
 
-const SCORE_COLUMNS = ["Spieler", "Leben", "Macht", "Schatz\u00adkammer", "Serie", "Mitte", "Fronten", "Anführer", "Karten", "Status"];
-
-/** C6a: Übersichtstafel aller Spieler über dem Brett. */
+/**
+ * G1c: Spielerleiste – je Spieler eine Kachel in seiner Spielerfarbe (wie auf dem Brett) mit Anführer, Stufe, Leben,
+ * Macht, Serie und Front-Hinweis; Einzelheiten beim Überfahren (oder mit der Tastatur fokussiert).
+ */
 function renderScoreboard(): void {
   const view = session.view();
   const board = scoreboard(data, view);
   scoreHeader.textContent = board.header;
-  const head = document.createElement("tr");
-  for (const name of SCORE_COLUMNS) {
-    const th = document.createElement("th");
-    th.textContent = name;
-    head.append(th);
-  }
-  const rows = board.rows.map((row) => {
-    const tr = document.createElement("tr");
-    tr.className = [row.isViewer ? "viewer" : "", row.eliminated ? "out" : ""].join(" ").trim();
-    // Klasse je Zelle: "nowrap" für kurze Zahlen, "small" für längere Erklärtexte.
-    // G1b: Die Spalten-Überschrift steht als `data-label` an jeder Zelle (Seitenleiste zeigt sie als „Leben: …“);
-    // "wide" belegt dort die ganze Breite der Spielerkachel.
-    const cells: [string, string][] = [
-      [row.name, "nowrap"],
-      [lifeText(row), "nowrap"],
-      [powerText(row, board.powerToWin), "nowrap"],
-      [`${row.treasury} Gold`, "nowrap"],
-      [streakText(data, row), ""],
-      [centerText(data, row), "small wide"],
-      [opponentsText(row, view.viewer), "wide"],
-      [leaderText(row), "small wide"],
-      [`${row.deckSize} · ${row.handSize} · ${row.discardSize}`, "nowrap"],
-      [statusText(row, view.result !== null), ""],
-    ];
-    cells.forEach(([text, kind], i) => {
-      const td = document.createElement("td");
-      td.textContent = text;
-      td.dataset.label = SCORE_COLUMNS[i]?.replace("\u00ad", "") ?? "";
-      if (kind) td.className = kind;
-      tr.append(td);
-    });
-    return tr;
+  const tiles = playerTiles(data, board, view.viewer, view.result !== null).map((tile) => {
+    const box = document.createElement("div");
+    box.className = ["player-tile", tile.isViewer ? "viewer" : "", tile.eliminated ? "out" : ""].join(" ").trim();
+    box.style.setProperty("--player-color", tile.color);
+    box.tabIndex = 0;
+    box.dataset.player = String(tile.player);
+    const head = document.createElement("div");
+    head.className = "tile-head";
+    const name = document.createElement("span");
+    name.className = "tile-name";
+    name.textContent = tile.name;
+    const leader = document.createElement("span");
+    leader.className = "tile-leader";
+    leader.textContent = tile.leader;
+    head.append(name, leader);
+    const stats = document.createElement("div");
+    stats.className = "tile-stats";
+    for (const [label, text] of [["Leben", tile.life], ["Macht", tile.power]] as const) {
+      const stat = document.createElement("span");
+      stat.className = "tile-stat";
+      stat.title = label;
+      stat.textContent = label === "Macht" ? `✦ ${text}` : text;
+      stats.append(stat);
+    }
+    const streak = document.createElement("div");
+    streak.className = "tile-line";
+    streak.textContent = `Serie: ${tile.streak}`;
+    const front = document.createElement("div");
+    front.className = "tile-line tile-front";
+    front.textContent = tile.front;
+    const details = document.createElement("dl");
+    details.className = "tile-details";
+    for (const [label, text] of tile.details) {
+      const dt = document.createElement("dt");
+      dt.textContent = label;
+      const dd = document.createElement("dd");
+      dd.textContent = text;
+      details.append(dt, dd);
+    }
+    box.append(head, stats, streak, front, details);
+    return box;
   });
-  scoreTable.replaceChildren(head, ...rows);
+  scoreTable.replaceChildren(...tiles);
 }
 
 const RESULT_COLUMNS = ["Platz", "Spieler", "Anführer", "Leben", "Macht", "Verlauf"];

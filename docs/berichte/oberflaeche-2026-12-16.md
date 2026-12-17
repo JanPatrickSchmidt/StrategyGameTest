@@ -146,3 +146,34 @@ Prüfung mit `npm run screenshots` (Seed 1), das jetzt zusätzlich misst, ob die
 ![G1b Start 1920](bilder/oberflaeche-g1b-2026-12-16/1920x1080-01-start.jpg)
 
 Weitere Bilder (Aufstellen, Runde 2) im selben Ordner.
+
+## Nachtrag G1c: Gegnerleiste am Rand (2026-12-17)
+
+Die Spielerleiste rechts besteht jetzt aus **einer Kachel je Spieler in seiner Spielerfarbe – genau wie auf dem Brett**. „Du“ ist damit blau (vorher gold in der Tafel, blau auf dem Brett; Gold ist die Farbe von Bot 4). Die Farben kommen für Brett und Leiste aus derselben Stelle (`apps/client/src/playerColors.ts`).
+
+Jede Kachel zeigt:
+
+- **Name** in der Spielerfarbe, rechts **Anführer und Stufe** („Ilyra · Stufe 1“);
+- groß **Leben (♥) und Macht (✦)** gegen das Siegziel, mit der Änderung der letzten Runde in Klammern („42♥ (−3)  ✦ 0/7“);
+- **Serie** mit dem Bonusgold je Runde;
+- **Front-Hinweis** aus deiner Sicht: auf deiner Kachel deine beiden Gegner („Fronten: links Bot 4 · rechts Bot 2“), auf den anderen „an deiner linken Front“, „an deiner rechten Front“, „an deinen beiden Fronten“ (zwei Spieler übrig) oder „nicht an deiner Front“; ausgeschiedene Spieler „raus“, am Partieende die Platzierung.
+
+**Beim Überfahren mit der Maus** (oder mit der Tab-Taste) klappt die Kachel die Einzelheiten auf: Ast, Mitte (Halteserie und was das nächste Halten bringt), Schatzkammer, Karten (Deck · Hand · Ablage), Fronten und Status. Die Einzelheiten klappen in der Kachel auf statt daneben zu schweben, weil ein schwebendes Feld vom Scrollbereich der Leiste abgeschnitten würde. Ausgeschiedene Spieler sind blass und grau.
+
+Prüfung mit `npm run screenshots` (Seed 1): bei 1280 × 720 und 1920 × 1080, zu Beginn und in Runde 2, sind Brett, Hand, Gold, Gegnerinfos und „Planung bestätigen“ weiter gleichzeitig ohne Scrollen sichtbar. Keine Regel- oder Datenänderung.
+
+1280 × 720, Runde 2 (vorher: Tafel als Textblöcke ohne Farben, siehe G1b):
+
+![G1c Runde 2](bilder/oberflaeche-g1c-2026-12-17/1280x720-11-runde-2-oben.jpg)
+
+1280 × 720, Maus auf der Kachel von Bot 2 – Einzelheiten aufgeklappt:
+
+![G1c Überfahren 1280](bilder/oberflaeche-g1c-2026-12-17/1280x720-ueberfahren.jpg)
+
+1920 × 1080, Maus auf der Kachel von Bot 2:
+
+![G1c Überfahren 1920](bilder/oberflaeche-g1c-2026-12-17/1920x1080-ueberfahren.jpg)
+
+1280 × 720, Partieende (ausgeschiedene Spieler blass, Platzierung in der Kachel):
+
+![G1c Partieende](bilder/oberflaeche-g1c-2026-12-17/1280x720-12-partieende.jpg)

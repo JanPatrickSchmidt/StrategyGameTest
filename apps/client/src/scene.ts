@@ -74,8 +74,10 @@ import { type CameraGoal, glideCamera } from "./cameraGlide";
 import { playerName, seatLabelText } from "./stateText";
 import { type FigureShape, figureSourceKey, unitBadgeText, type UnitFigure, unitFigures } from "./unitFigures";
 
-/** Gedämpfte, klar unterscheidbare Spielerfarben (Platz 1–4). */
-export const PLAYER_COLORS: readonly string[] = ["#4f7fa8", "#a8513f", "#5f8a4f", "#b08a3a"];
+import { playerColorHex } from "./playerColors";
+
+/** Gedämpfte, klar unterscheidbare Spielerfarben (Platz 1–4); seit G1c in `playerColors.ts`. */
+export { PLAYER_COLORS } from "./playerColors";
 
 const STONE = new Color3(0.42, 0.39, 0.35);
 const EDGE = new Color3(0.11, 0.1, 0.09);
@@ -123,7 +125,7 @@ export interface BoardSceneOptions {
 }
 
 function playerColor(player: number): Color3 {
-  return Color3.FromHexString(PLAYER_COLORS[player % PLAYER_COLORS.length] ?? "#888888");
+  return Color3.FromHexString(playerColorHex(player));
 }
 
 function material(scene: Scene, name: string, color: Color3): StandardMaterial {

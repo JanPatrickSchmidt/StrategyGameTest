@@ -50,13 +50,6 @@
   /* C6a: Übersichtstafel; auf schmalen Bildschirmen seitlich scrollbar statt die Seite zu verbreitern. */
   .score-wrap { overflow-x: auto; }
   #score-header { margin: 0 0 6px; font-weight: 600; }
-  #scoreboard { border-collapse: collapse; width: 100%; font-size: 0.85rem; }
-  #scoreboard th, #scoreboard td { text-align: left; padding: 4px 5px; border-bottom: 1px solid var(--line); vertical-align: top; }
-  #scoreboard td.nowrap { white-space: nowrap; }
-  #scoreboard th { color: var(--muted); font-weight: 500; }
-  #scoreboard tr.viewer td { color: var(--accent); }
-  #scoreboard tr.out td { opacity: 0.55; }
-  #scoreboard td.small { font-size: 0.78rem; color: var(--muted); min-width: 8em; }
   /* C6b: Ergebnis am Spielende. */
   #result { border-color: var(--accent); }
   #result-headline { font-size: 1.15rem; font-weight: 700; margin: 0 0 4px; color: var(--accent); }
@@ -104,16 +97,26 @@
   #planning .gold { margin: 4px 0 2px; }
   /* G1b: „Planung bestätigen“ bleibt am unteren Rand der Planung sichtbar, auch wenn sie innen scrollt. */
   #planning .confirm-row { position: sticky; bottom: 0; background: var(--panel); padding: 6px 0 8px; margin-top: 6px; border-top: 1px solid var(--line); }
-  /* G1b: Übersichtstafel in der Seitenleiste je Spieler als Block (Beschriftung aus data-label) statt 10 Spalten. */
-  #side #scoreboard tr:first-child { display: none; }
-  #side #scoreboard { font-size: 0.8rem; line-height: 1.25; }
-  #side #scoreboard tr { display: grid; grid-template-columns: 1fr 1fr; column-gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--line); }
-  #side #scoreboard td { display: block; border: 0; padding: 1px 0; min-width: 0; }
-  #side #scoreboard td::before { content: attr(data-label) ": "; color: var(--muted); }
-  #side #scoreboard td:first-child { grid-column: 1 / -1; font-weight: 600; }
-  #side #scoreboard td:first-child::before { content: none; }
-  #side #scoreboard td.wide { grid-column: 1 / -1; }
-  #side #scoreboard td.small { min-width: 0; font-size: 0.75rem; }
+  /* G1c: Spielerleiste – je Spieler eine Kachel in seiner Spielerfarbe (wie auf dem Brett), Einzelheiten beim Überfahren. */
+  #scoreboard { display: flex; flex-direction: column; gap: 6px; }
+  .player-tile { --player-color: #888888; border: 1px solid var(--line); border-left: 6px solid var(--player-color);
+    border-radius: 8px; padding: 5px 8px 6px; background: color-mix(in srgb, var(--player-color) 22%, var(--panel)); font-size: 0.82rem; line-height: 1.3; outline: none; }
+  .player-tile.viewer { border-color: var(--player-color); box-shadow: 0 0 0 1px var(--player-color) inset; }
+  .player-tile.out { opacity: 0.55; filter: grayscale(0.7); }
+  .player-tile:focus-visible { box-shadow: 0 0 0 2px var(--ink); }
+  .tile-head { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+  .tile-name { font-weight: 700; font-size: 0.95rem; color: color-mix(in srgb, var(--player-color) 45%, white); }
+  .tile-leader { color: var(--muted); white-space: nowrap; }
+  .tile-stats { display: flex; gap: 14px; font-size: 1rem; font-weight: 600; margin: 1px 0; }
+  .tile-stat { white-space: nowrap; }
+  .tile-line { color: var(--ink); }
+  .tile-front { color: var(--muted); }
+  /* Einzelheiten klappen in der Kachel auf (ein schwebendes Feld würde vom Scrollbereich der Seitenleiste abgeschnitten). */
+  .tile-details { display: none; margin: 5px 0 0; padding-top: 5px; border-top: 1px solid var(--line);
+    grid-template-columns: auto 1fr; column-gap: 8px; row-gap: 1px; font-size: 0.78rem; }
+  .tile-details dt { color: var(--muted); }
+  .tile-details dd { margin: 0; }
+  .player-tile:hover .tile-details, .player-tile:focus-visible .tile-details { display: grid; }
   #side #result-table { font-size: 0.78rem; }
   #side #result-table th, #side #result-table td { padding: 3px 3px; }
   #side details > summary { cursor: pointer; font-weight: 600; }
@@ -173,8 +176,8 @@
       <div class="score-wrap"><table id="result-table"></table></div>
     </div>
     <div id="players" class="panel">
-      <table id="scoreboard"></table>
-      <p class="hint" style="margin:6px 0 0">Leben und Macht mit der Änderung der letzten Runde in Klammern; Machtsieg bei <span id="power-goal"></span> Machtpunkten. Serie = gewonnene bzw. verlorene Runden in Folge mit dem Bonusgold je Runde; Mitte = Halteserie und was das nächste Halten bringt. Fronten = Gegner an der linken und rechten Front in dieser Runde; Karten = Deck · Hand · Ablage.</p>
+      <div id="scoreboard" aria-label="Spieler"></div>
+      <p class="hint" style="margin:6px 0 0">Farbe wie auf dem Brett. Leben (♥) und Macht (✦) mit der Änderung der letzten Runde in Klammern; Machtsieg bei <span id="power-goal"></span> Machtpunkten. Serie = gewonnene bzw. verlorene Runden in Folge mit dem Bonusgold je Runde. Maus auf eine Kachel: Ast, Mitte, Schatzkammer, Karten und Fronten.</p>
     </div>
     <details id="cards-panel" class="panel">
       <summary>Deine Karten</summary>
