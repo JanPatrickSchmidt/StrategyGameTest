@@ -5,10 +5,11 @@
  * (R-7.5), Entnahme aus der Schatzkammer (R-7.6) und alternative Kosten beim Ausspielen (R-14.6); seit C3d1
  * Astwahl (R-7.7) und Anführer-Fähigkeit mit Ziel (R-7.4, R-16.6); seit C5a der Schritt Kaufen (R-11) mit
  * Königreich, Basisstapeln und Klassen-Pool sowie dem Hinweis zum automatischen Einzahlen (R-12.5); seit G1e
- * steht das Kaufangebot als ein- und ausblendbare Leiste über dem Brett (`shopHost`).
+ * steht das Kaufangebot als ein- und ausblendbare Leiste über dem Brett (`shopHost`); seit G1f nummerierte
+ * Schrittleiste mit Zählern, kompakte Liste „Geplant“ und Texte ohne Regel-Kennungen (die stehen in der Hilfe).
  * Die Logik liegt in `planner.ts`; hier wird nur gezeichnet und weitergereicht.
  */
-import { type ActionTarget, type GameData, PLANNING_SECTIONS, type PlanningAction, type PlayerView, type RejectionReason, type UnitId, type UnitLocation } from "@game/engine";
+import { type ActionTarget, type GameData, type PlanningAction, type PlayerView, type RejectionReason, type UnitId, type UnitLocation } from "@game/engine";
 import { addBuy, boughtCounts, buyOptions, buySpending, depositText } from "./buyOffer";
 import { shopSections, shopToggleText } from "./shopBar";
 import { cardRulesLines, cardRulesText } from "./cardRules";
@@ -17,16 +18,16 @@ import { applyTarget, type BoardSelection, isRelocatable, targetLocations, valid
 import { locationName } from "./fieldNames";
 import { type AbilityChoice, abilityState, addAbility, branchChoice, branchName, combinePicks, movesTarget, setBranch } from "./leaderPlan";
 import { addHeal, addWithdraw, healOptions, NORMAL_PAYMENT, type Payment, paymentChoice, playAction, playLocations, withdrawMax } from "./planExtras";
+import { plannedGroups, plannedItemText, removalIndex, stepTabs } from "./planSteps";
+import { stripRuleIds } from "./ruleHelp";
 import { addSpell, SLOT_LABELS, spellTargetChoice, type TargetChoice, type TargetOption } from "./spellTargets";
 import {
   actionNote,
-  describeAction,
   handCards,
   locationKey,
   type PlanBuilder,
   playedCards,
   reasonText,
-  STEP_NAMES,
   unitOptionText,
 } from "./planner";
 
@@ -167,7 +168,7 @@ export class PlanningPanel {
 
   private change(note = ""): void {
     this.render();
-    if (this.builder) this.handlers.onChange(this.builder.preview(), note);
+    if (this.builder) this.handlers.onChange(this.builder.preview(), stripRuleIds(note));
   }
 
   private add(action: PlanningAction): void {
@@ -193,11 +194,27 @@ export class PlanningPanel {
     const dock = this.renderDock(builder, view);
     this.host.append(main, dock);
     this.root = main;
+    // G1f: Schrittleiste „1 Ausspielen · 2 Kaufen · 3 Aufstellen“ mit der Zahl der geplanten Aktionen je Schritt.
     const steps = el("div", { className: "row steps" });
-    for (const step of PLANNING_SECTIONS) {
+    steps.setAttribute("role", "group");
+    steps.setAttribute("aria-label", "Planungsschritte");
+    for (const tab of stepTabs(builder.step, builder.entries())) {
+      const step = tab.step;
       // G1d: „Planung bestätigen“ ist der einzige primäre Knopf; der aktuelle Schritt ist nur hervorgehoben.
-      const current = step === builder.step;
-      const button = el("button", { textContent: STEP_NAMES[step], className: current ? "current" : "" });
+      const current = tab.current;
+      const button = el(
+        "button",
+        { className: `step-tab${current ? " current" : ""}`, title: tab.title },
+        el("span", { className: "step-number", textContent: String(tab.number) }),
+        el("span", { className: "step-name", textContent: tab.name }),
+        el("span", {
+          className: `step-count${tab.count === 0 ? " empty" : ""}${tab.rejected > 0 ? " has-rejected" : ""}`,
+          textContent: String(tab.count),
+          title: tab.title,
+        }),
+      );
+      button.dataset["step"] = step;
+      button.setAttribute("aria-label", tab.title);
       button.setAttribute("aria-pressed", String(current));
       button.addEventListener("click", () => {
         builder.setStep(step);
@@ -213,7 +230,7 @@ export class PlanningPanel {
 
     const played = playedCards(this.data, view);
     this.root.append(
-      el("p", { className: "hint" }, `Automatisch ausgespielt (R-6.4): ${played.length > 0 ? played.map((c) => c.card.name).join(", ") : "nichts"}`),
+      el("p", { className: "hint" }, `Automatisch ausgespielt: ${played.length > 0 ? played.map((c) => c.card.name).join(", ") : "nichts"}`),
     );
 
     this.renderWithdraw(builder, view);
@@ -246,7 +263,7 @@ export class PlanningPanel {
         {
           className: `hand-card ${card.state}`,
           disabled: card.state === "blocked",
-          title: `${cardRulesText(this.data, entry.card)}${card.blocked ? `\n\nGesperrt: ${card.blocked}` : isUnit ? "\n\nAnklicken: Einheit ausspielen" : isSpell ? "\n\nAnklicken: Zauber legen" : ""}`,
+          title: stripRuleIds(`${cardRulesText(this.data, entry.card)}${card.blocked ? `\n\nGesperrt: ${card.blocked}` : isUnit ? "\n\nAnklicken: Einheit ausspielen" : isSpell ? "\n\nAnklicken: Zauber legen" : ""}`),
         },
         el("span", { className: "hand-cost", textContent: String(card.cost), title: "Kosten in Gold" }),
         el("span", { className: "hand-name", textContent: card.name }),
@@ -262,7 +279,7 @@ export class PlanningPanel {
     const gold = goldView(view);
     const goldBox = el(
       "div",
-      { className: "gold", title: "Rundenvorrat: Gold dieser Runde (Rest geht am Rundenende in die Schatzkammer, R-12.5). Schatzkammer: Entnahme jederzeit (R-7.6)." },
+      { className: "gold", title: "Rundenvorrat: Gold dieser Runde (Rest geht am Rundenende in die Schatzkammer). Schatzkammer: Entnahme jederzeit." },
       el("span", { className: "gold-item" }, el("span", { className: "gold-value", textContent: String(gold.round) }), el("span", { className: "gold-label", textContent: "Rundenvorrat" })),
       el("span", { className: "gold-item" }, el("span", { className: "gold-value", textContent: String(gold.treasury) }), el("span", { className: "gold-label", textContent: "Schatzkammer" })),
     );
@@ -378,7 +395,7 @@ export class PlanningPanel {
       for (const card of section.cards) {
         const button = el(
           "button",
-          { className: `shop-card ${card.state}`, disabled: card.state === "blocked", title: card.fullText },
+          { className: `shop-card ${card.state}`, disabled: card.state === "blocked", title: stripRuleIds(card.fullText) },
           el("span", { className: "hand-cost", textContent: String(card.cost), title: "Kosten in Gold" }),
           el("span", { className: "hand-name", textContent: card.name }),
           el("span", { className: "hand-type", textContent: card.stats ? `${card.type} · ${card.stats}` : card.type }),
@@ -388,7 +405,7 @@ export class PlanningPanel {
         button.dataset["cardId"] = card.cardId;
         button.dataset["state"] = card.state;
         const show = (): void => {
-          info.textContent = card.fullText;
+          info.textContent = stripRuleIds(card.fullText);
         };
         button.addEventListener("mouseenter", show);
         button.addEventListener("focus", show);
@@ -444,7 +461,7 @@ export class PlanningPanel {
     const state = abilityState(this.data, builder);
     const title = `Anführer-Fähigkeit ${state.name} (${state.levelText})`;
     if (state.unavailable) {
-      this.root.append(el("p", { className: "hint", textContent: `${title}: Anführer ist vernichtet, in dieser Runde keine Fähigkeit (R-14.5).` }));
+      this.root.append(el("p", { className: "hint", textContent: `${title}: Anführer ist vernichtet, in dieser Runde keine Fähigkeit.` }));
       return;
     }
     if (state.planned) {
@@ -677,22 +694,33 @@ export class PlanningPanel {
     );
   }
 
+  /** G1f: kompakte Liste „Geplant“, nach Schritten gruppiert; gleiche Aktionen zusammengefasst („×2“). */
   private renderList(builder: PlanBuilder): void {
     const before = this.before;
     if (!before) return;
-    const entries = builder.entries();
-    const list = el("ol", { className: "plan-list" });
-    for (const entry of entries) {
-      const remove = el("button", { textContent: "×", title: "Aktion entfernen", className: "small" });
-      remove.addEventListener("click", () => {
-        builder.remove(entry.section, entry.index);
-        this.change();
-      });
-      const text = `${STEP_NAMES[entry.section]}: ${describeAction(this.data, before, entry.action)}`;
-      const item = el("li", {}, text, entry.rejection ? el("span", { className: "rejected", textContent: ` – wird abgelehnt: ${reasonText(entry.rejection)}` }) : "", " ", remove);
-      list.append(item);
+    const groups = plannedGroups(this.data, before, builder.entries());
+    const box = el("div", { className: "plan-list" });
+    box.setAttribute("aria-label", "Geplant");
+    box.append(el("span", { className: "plan-list-title", textContent: groups.length > 0 ? "Geplant" : "Noch nichts geplant." }));
+    for (const group of groups) {
+      const row = el("div", { className: "plan-group" }, el("span", { className: "plan-group-name", textContent: `${group.number} ${group.name}` }));
+      row.dataset["step"] = group.step;
+      for (const item of group.items) {
+        const remove = el("button", { textContent: "×", title: "Aktion entfernen", className: "small" });
+        remove.addEventListener("click", () => {
+          builder.remove(item.section, removalIndex(item));
+          this.change();
+        });
+        const chip = el("span", { className: `plan-item${item.rejected ? " rejected-item" : ""}` }, plannedItemText(item));
+        if (item.rejected) {
+          chip.title = `Wird abgelehnt: ${item.rejected}`;
+          chip.append(el("span", { className: "rejected", textContent: ` – wird abgelehnt: ${item.rejected}` }));
+        }
+        chip.append(remove);
+        row.append(chip);
+      }
+      box.append(row);
     }
-    this.root.append(el("p", { className: "hint", textContent: entries.length > 0 ? "Geplant:" : "Noch nichts geplant." }));
-    if (entries.length > 0) this.root.append(list);
+    this.root.append(box);
   }
 }

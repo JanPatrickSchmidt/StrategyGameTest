@@ -7,7 +7,8 @@
  * (C5b1); in der letzten Runde gekaufte Karten sind als „neu“ markiert und werden in der Meldung genannt.
  * Rechts stehen die Spieler als Kacheln in ihren Farben (C6a, seit G1c), am Spielende darüber das Ergebnis mit Sieger,
  * Siegart und Platzierung (C6b). Endet die Partie, rückt das Ergebnis nach der Wiedergabe der letzten Runde in den
- * Sichtbereich (C6c).
+ * Sichtbereich (C6c). Seit G1f nennen Meldungen und Ergebnis keine Regel-Kennungen mehr; die stehen mit kurzer
+ * Erklärung in der Hilfe.
  */
 import { loadGameData } from "@game/engine";
 import { cardRulesText } from "./cardRules";
@@ -23,6 +24,7 @@ import { scoreboard } from "./scoreboard";
 import { playerTiles } from "./playerTiles";
 import { gameEndMessage, gameEndSummary, outcomeText, placementText, resultReveal } from "./gameEnd";
 import { formatState } from "./stateText";
+import { ruleHelp, stripRuleIds } from "./ruleHelp";
 
 const data = loadGameData();
 
@@ -43,6 +45,18 @@ const resultTable = element<HTMLTableElement>("result-table");
 const cardsList = element<HTMLUListElement>("cards");
 const seedInput = element<HTMLInputElement>("seed");
 const message = element<HTMLParagraphElement>("message");
+
+// G1f: Regeln, auf die sich die Texte im Spiel beziehen, mit Kennung und kurzer Erklärung in der Hilfe.
+{
+  const list = element<HTMLDListElement>("help-rules");
+  for (const rule of ruleHelp(data)) {
+    const dt = document.createElement("dt");
+    dt.textContent = `${rule.id} ${rule.title}`;
+    const dd = document.createElement("dd");
+    dd.textContent = rule.text;
+    list.append(dt, dd);
+  }
+}
 const buttons = {
   newGame: element<HTMLButtonElement>("new-game"),
   pass: element<HTMLButtonElement>("pass"),
@@ -92,7 +106,7 @@ const planning = new PlanningPanel(element<HTMLDivElement>("planning"), data, {
   onChange: (preview, note) => {
     scene?.update(preview);
     scene?.setMarkers(planning.targets(), planning.selectedUnit());
-    message.textContent = note || `Runde ${preview.round}: Planung läuft, noch nicht bestätigt.`;
+    message.textContent = stripRuleIds(note) || `Runde ${preview.round}: Planung läuft, noch nicht bestätigt.`;
     message.title = message.textContent;
   },
   onConfirm: () =>
@@ -200,7 +214,7 @@ function renderResult(): string | null {
   resultPanel.hidden = summary === null;
   if (!summary) return null;
   resultHeadline.textContent = summary.headline;
-  resultReason.textContent = summary.reasonText;
+  resultReason.textContent = stripRuleIds(summary.reasonText);
   const head = document.createElement("tr");
   for (const name of RESULT_COLUMNS) {
     const th = document.createElement("th");
@@ -261,7 +275,7 @@ function render(note = ""): void {
   buttons.newGame.classList.toggle("primary", !waiting);
   const fallback = waiting ? `Runde ${view.round}: plane deinen Zug und bestätige ihn.` : "Die Partie ist beendet.";
   // Die Ergebnis-Meldung geht vor; eine Notiz der letzten Aktion (z. B. Käufe) wird angehängt.
-  message.textContent = endMessage ? [endMessage, note].filter(Boolean).join(" ") : note || fallback;
+  message.textContent = stripRuleIds(endMessage ? [endMessage, note].filter(Boolean).join(" ") : note || fallback);
   // G1b: Die Meldung steht einzeilig in der Rundenleiste; der volle Text erscheint beim Überfahren.
   message.title = message.textContent;
 }

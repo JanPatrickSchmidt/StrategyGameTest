@@ -231,3 +231,33 @@ Prüfung mit `npm run screenshots` (Seed 1): bei 1280 × 720 und 1920 × 1080 au
 ![G1e offen 1920](bilder/oberflaeche-g1e-2026-12-17/1920x1080-05a-kaufleiste-offen-ueberfahren.jpg)
 
 ![G1e geschlossen 1920](bilder/oberflaeche-g1e-2026-12-17/1920x1080-05b-kaufleiste-geschlossen.jpg)
+
+## Nachtrag G1f: Planungsschritte (2026-12-18)
+
+Die drei Schritte der Planung sind jetzt klar als Abfolge zu erkennen, und was geplant ist, steht kompakt darunter.
+
+- **Schrittleiste „1 Ausspielen · 2 Kaufen · 3 Aufstellen“:** die Schritte als zusammenhängende Leiste mit Nummer in einem Kreis (Reihenfolge der Ausführung, R-5) und einem **Zähler der geplanten Aktionen** je Schritt (gold, sobald dort etwas geplant ist; rot, wenn eine Aktion abgelehnt würde). Der aktuelle Schritt ist gold umrandet. Wechseln bleibt jederzeit frei bis zum Bestätigen. Beim Überfahren: „Schritt 2 von 3: Kaufen – 2 Aktionen geplant“.
+- **Kompakte Liste „Geplant“:** je Schritt eine Zeile („1 Ausspielen“, „2 Kaufen“ …) mit kleinen Einträgen; gleiche Aktionen sind zusammengefasst („Silber kaufen ×2“), × entfernt eine davon. Abgelehnte Aktionen stehen gestrichelt mit Grund.
+- **Regel-Kennungen aus den Spieltexten in die Hilfe:** Meldungen, Sperrgründe, Tooltips der Karten und Kaufleiste sowie das Ergebnis am Partieende nennen keine Kennungen wie „(R-6.4)“ mehr. Die Hilfe hat dafür einen Abschnitt **„Regeln zum Nachschlagen“** mit jeder Kennung, die im Spiel vorkommt, und einer kurzen Erklärung (Zahlen aus `config.json`, z. B. Machtsieg bei 7). Der Hilfetext nennt auch keine Aufgaben-Kennungen („C3b“, „G1e“) mehr.
+
+Prüfung mit `npm run screenshots` (Seed 1, jetzt mit den neuen Bildern 04d, 05c und 11b): bei 1280 × 720 und 1920 × 1080 weiter Brett, Hand, Gold, Gegnerinfos und „Planung bestätigen“ ohne Seiten-Scrollen sichtbar. Keine Regel- oder Datenänderung.
+
+1280 × 720, Schritt 1 Ausspielen, eine Einheit geplant (Zähler 1, Eintrag in „Geplant“):
+
+![G1f Ausspielen 1280](bilder/oberflaeche-g1f-2026-12-18/1280x720-04d-ausspielen-geplant.jpg)
+
+1280 × 720, Schritt 2 Kaufen mit offener Kaufleiste, eine Karte gekauft:
+
+![G1f Kaufen 1280](bilder/oberflaeche-g1f-2026-12-18/1280x720-05c-kaufleiste-gekauft.jpg)
+
+1280 × 720, Schritt 3 Aufstellen:
+
+![G1f Aufstellen 1280](bilder/oberflaeche-g1f-2026-12-18/1280x720-06-planen-aufstellen.jpg)
+
+1920 × 1080, Schritt 3 Aufstellen mit „Geplant“ aus zwei Schritten:
+
+![G1f Aufstellen 1920](bilder/oberflaeche-g1f-2026-12-18/1920x1080-06-planen-aufstellen.jpg)
+
+Hilfe mit „Regeln zum Nachschlagen“ (1280 × 720, nach unten gescrollt):
+
+![G1f Hilfe 1280](bilder/oberflaeche-g1f-2026-12-18/1280x720-11b-hilfe-regeln.jpg)

@@ -93,6 +93,10 @@ for (const size of sizes) {
   if (await handUnit.count()) await handUnit.click();
   await shot("04b-ausspielen-karte-gewaehlt", { scrollTo: "#board" });
   await shot("04c-ausspielen-karte-gewaehlt-planung", { scrollTo: "#planning" });
+  // G1f: gewählte Karte ausspielen – Zähler am Schritt 1 und Eintrag in „Geplant“.
+  const playButton = page.locator('#planning .plan-main button:text-is("Ausspielen")');
+  if (await playButton.count()) await playButton.first().click();
+  await shot("04d-ausspielen-geplant");
   // Schritt Kaufen.
   await step("Kaufen");
   await shot("05-planen-kaufen", { scrollTo: "#planning" });
@@ -101,6 +105,9 @@ for (const size of sizes) {
   if (await shopCard.count()) await shopCard.hover();
   await shot("05a-kaufleiste-offen-ueberfahren");
   await visibility("Kaufleiste offen");
+  // G1f: eine Karte kaufen – Zähler am Schritt 2 und Eintrag in „Geplant“.
+  if (await shopCard.count()) await shopCard.click();
+  await shot("05c-kaufleiste-gekauft");
   if (await page.locator("#shop .shop-close").isVisible()) await page.click("#shop .shop-close");
   await shot("05b-kaufleiste-geschlossen");
   if (await page.locator("#planning .shop-toggle").isVisible()) await page.click("#planning .shop-toggle");
@@ -121,6 +128,11 @@ for (const size of sizes) {
   // Zweite Runde: Planung nach dem ersten Kampf (Übersichtstafel mit Änderungen).
   await visibility("Runde 2");
   await shot("11-runde-2-oben");
+  // G1f: Hilfe mit den Regeln zum Nachschlagen.
+  await page.click("#help > summary");
+  await page.evaluate(() => document.getElementById("help-rules")?.scrollIntoView({ block: "end" }));
+  await shot("11b-hilfe-regeln");
+  await page.click("#help > summary");
   // Phase 3: Partieende.
   await menuClick("#to-end");
   await page.waitForSelector("#result:not([hidden])", { timeout: 120000 });
