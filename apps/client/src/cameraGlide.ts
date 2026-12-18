@@ -13,6 +13,8 @@ export interface CameraGoal {
   readonly target: Vector3;
   readonly radius: number;
   readonly beta?: number;
+  /** G1g2: Verschiebung des Ziels im Bild nach oben (`targetScreenOffset.y`); ohne Angabe 0. */
+  readonly screenOffsetY?: number;
 }
 
 /** Zeitkonstante der Fahrt in Millisekunden. */
@@ -30,6 +32,9 @@ export function glideCamera(camera: ArcRotateCamera, goal: CameraGoal, dt: numbe
   camera.radius += (goal.radius - camera.radius) * k;
   const beta = goal.beta ?? camera.beta;
   camera.beta += (beta - camera.beta) * k;
-  const settled = Math.abs(camera.radius - goal.radius) < 0.05 && Math.abs(camera.beta - beta) < 0.005;
+  const offset = goal.screenOffsetY ?? 0;
+  camera.targetScreenOffset.y += (offset - camera.targetScreenOffset.y) * k;
+  const settled =
+    Math.abs(camera.radius - goal.radius) < 0.05 && Math.abs(camera.beta - beta) < 0.005 && Math.abs(camera.targetScreenOffset.y - offset) < 0.02;
   return settled && Vector3.Distance(camera.target, goal.target) < 0.05;
 }

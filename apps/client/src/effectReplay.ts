@@ -492,6 +492,23 @@ export class RoundReplayPlayer {
     return reached;
   }
 
+  /**
+   * G1g2: Anteil der schon abgespielten Runde (0 … 1) nach Spielzeit bei Geschwindigkeit 1, über alle Abschnitte
+   * (Wirkungsgruppen, Kämpfe samt Pause danach). Übersprungene Teile zählen als abgespielt; am Ende 1.
+   */
+  progress(): number {
+    let total = 0;
+    let done = 0;
+    for (const [i, segment] of this.segments.entries()) {
+      const d = this.duration(segment);
+      total += d;
+      if (i < this.current) done += d;
+      else if (i === this.current) done += Math.min(d, this.elapsedMs);
+    }
+    if (total <= 0 || this.finished) return 1;
+    return Math.min(1, Math.max(0, done / total));
+  }
+
   /** Kampf: ans Endbild springen, beim zweiten Mal weiter; Wirkungsgruppe: sofort weiter. */
   skipCurrent(): void {
     const segment = this.segment;

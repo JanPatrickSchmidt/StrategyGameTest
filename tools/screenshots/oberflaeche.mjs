@@ -118,9 +118,16 @@ for (const size of sizes) {
   // Phase 2: Runde auflösen (Autopilot plant für den Menschen), Kampfwiedergabe.
   await menuClick("#autopilot");
   await page.waitForSelector("#replay:not([hidden])", { timeout: 10000 }).catch(() => {});
-  await wait(2500);
+  // G1g2: langsam abspielen, damit die Kamera im (kurzen) ersten Kampf ankommt, bevor das Bild entsteht.
+  await page.selectOption("#replay-speed", "0.5").catch(() => {});
+  await wait(1500);
   await shot("08-kampf-oben");
+  await page
+    .waitForFunction(() => /^Kampf /.test(document.getElementById("replay-status")?.textContent ?? ""), null, { timeout: 15000 })
+    .catch(() => {});
+  await wait(800);
   await shot("09-kampf-brett", { scrollTo: "#board" });
+  await page.selectOption("#replay-speed", "1").catch(() => {});
   await wait(4000);
   await shot("10-kampf-spaeter", { scrollTo: "#board" });
   if (await page.locator("#replay-skip-all").isVisible()) await page.click("#replay-skip-all");

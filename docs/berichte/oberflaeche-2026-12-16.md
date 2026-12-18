@@ -289,3 +289,36 @@ Dasselbe bei 1920 × 1080:
 Partieende nach der letzten Wiedergabe (1280 × 720):
 
 ![G1g1 Partieende 1280](bilder/oberflaeche-g1g1-2026-12-18/1280x720-12-partieende.jpg)
+
+## Nachtrag G1g2: Kamera und Beschriftungen in der Wiedergabe (2026-12-18)
+
+Behebt die Schwächen 8 (Beschriftungen auf dem Brett) und 9 (Wiedergabe-Leiste); damit ist G1g erledigt.
+
+- **Kamera auf die laufende Arena:** Der Abstand wird jetzt aus der Größe der Arena (samt Figuren), dem Blickwinkel und der Größe des Bretts berechnet (`apps/client/src/boardFraming.ts`). Die Arena steht ganz und mittig im **sichtbaren** Teil des Bretts, also über der Wiedergabe-Leiste – bei 1280 × 720 genauso wie bei 1920 × 1080. Auch die Gesamtansicht zwischen den Kämpfen rückt über die Leiste, statt unten von ihr verdeckt zu werden.
+- **Keine abgeschnittenen Namensschilder mehr:** Während die Kamera auf einer Arena steht, sind die Schilder der Arenen („Mitte“, „Bot 2 – Bot 3“) und der Sitze („Bot 4 · 45♥“) ausgeblendet – sie ragten vorher halb ins Bild. Welche Arena läuft, steht in der Leiste.
+- **Größere Beschriftungen:** Einheiten-Leben über den Figuren, Treffer- und Erfahrungs-Texte („−4“, „+1 XP“) und die Namensschilder wachsen jetzt nach ihrem eigenen Abstand zur Kamera und der Höhe des Bretts mit, sodass sie auf dem Bildschirm eine Mindesthöhe haben (Schilder über Figuren 20 Bildpunkte, Treffer-Texte 24, Namensschilder 22; vorher etwa 8). Nahe und ferne Schilder sind dadurch etwa gleich groß. Schilder über den Figuren wachsen nach oben und verdecken die Figur nicht.
+- **Wiedergabe-Leiste ohne Sekunden:** statt „Kampf 1 von 1: Bot 3 – Bot 4 · 0,1 s von 0,1 s“ steht dort „Kampf 1 von 1: Bot 3 – Bot 4“, nach dem letzten Schlag „· entschieden“. Den Fortschritt der ganzen Runde zeigt ein goldener Balken an der Oberkante der Leiste (beim Überfahren „Runde zu 40 % abgespielt“). Die Leiste ist einzeilig und dadurch niedriger.
+
+Keine Regel- oder Datenänderung. Tests: `apps/client/src/boardFraming.test.ts` (7 Tests „G1g2: …“: mit einer echten Babylon-Kamera wird für jede Arena und drei Brettgrößen geprüft, dass alle Feldecken und Figurenspitzen im sichtbaren Teil über der Leiste liegen, die Arena mittig steht und mehr als die Hälfte des Bilds füllt; Mindestgröße der Schilder), dazu „G1g2“-Tests für Leistentext, Fortschritt und Kamerafahrt in `roundAnimation.test.ts` und `cameraGlide.test.ts`. `npm run screenshots` spielt die Wiedergabe für das Kampfbild jetzt mit 0,5× ab, damit die Kamera im kurzen ersten Kampf ankommt.
+
+Kampf in der Arena (1280 × 720): Arena mittig über der Leiste, Leben und Treffer lesbar, keine halben Schilder am Rand:
+
+![G1g2 Kampf 1280](bilder/oberflaeche-g1g2-2026-12-18/1280x720-09-kampf-brett.jpg)
+
+Dasselbe bei 1920 × 1080:
+
+![G1g2 Kampf 1920](bilder/oberflaeche-g1g2-2026-12-18/1920x1080-09-kampf-brett.jpg)
+
+Gesamtansicht während der Wiedergabe (Wirkungen vor den Kämpfen, 1280 × 720) – das Brett steht über der Leiste, der Balken zeigt den Fortschritt:
+
+![G1g2 Übersicht 1280](bilder/oberflaeche-g1g2-2026-12-18/1280x720-08-kampf-oben.jpg)
+
+Nach den Kämpfen (Durchbruch, „−2 Leben“ an der Säule, 1280 × 720):
+
+![G1g2 Nach den Kämpfen 1280](bilder/oberflaeche-g1g2-2026-12-18/1280x720-10-kampf-spaeter.jpg)
+
+Planung in Runde 2 – Gesamtansicht mit größeren Schildern (1280 × 720 und 1920 × 1080):
+
+![G1g2 Runde 2 1280](bilder/oberflaeche-g1g2-2026-12-18/1280x720-11-runde-2-oben.jpg)
+
+![G1g2 Runde 2 1920](bilder/oberflaeche-g1g2-2026-12-18/1920x1080-11-runde-2-oben.jpg)

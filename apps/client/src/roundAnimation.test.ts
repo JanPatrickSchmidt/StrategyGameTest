@@ -1,10 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { type GameEvent, loadGameData, playerView, type UnitId } from "@game/engine";
 import { buildBoardLayout, frontPairsFor, locationPosition, seatPillarPosition, type WorldPoint } from "./boardLayout";
-import { BASE_TICKS_PER_SECOND } from "./combatReplay";
 import { EFFECT_GROUP_MS, type ReplaySegment, RoundReplayPlayer, roundReplay, roundSegments } from "./effectReplay";
 import { arenaCellPosition, fixedFighters } from "./replayAnimation";
-import { arenaHexPosition, HIT_AT, isSeatStep, seatStepTexts, type Locate, type RoundCursor, roundFrame, roundStatusText, SEAT_TEXT_HEIGHT } from "./roundAnimation";
+import { arenaHexPosition, HIT_AT, isSeatStep, seatStepTexts, type Locate, type RoundCursor, replayProgressLabel, roundFrame, roundStatusText, SEAT_TEXT_HEIGHT } from "./roundAnimation";
 import { GameSession, HUMAN } from "./session";
 
 const data = loadGameData();
@@ -147,15 +146,15 @@ describe("C4c2b: Kampf und Nachkampf-Wirkungen auf dem Brett", () => {
     expect(shielded.effects.texts.map((t) => t.text)).toEqual(["+2 Schild"]);
   });
 
-  it("C4c2b: Statuszeile nennt Abschnitt, Auslöser und Kampfzeit", () => {
+  it("C4c2b, G1g2: Statuszeile nennt Abschnitt, Auslöser und Arena (ohne Sekunden)", () => {
     const s = segments();
     const ilyra = data.leaders.get("ilyra")?.name ?? "ilyra";
-    expect(roundStatusText(data, s, at(0, 0.2), HUMAN, BASE_TICKS_PER_SECOND)).toBe(`Vor den Kämpfen 1 von 4: Fähigkeit von ${ilyra} (Bot 2)`);
-    expect(roundStatusText(data, s, at(3, 0.2), HUMAN, BASE_TICKS_PER_SECOND)).toBe("Vor den Kämpfen 4 von 4: Zauber „Feuerball“ (Du) – verpufft");
-    expect(roundStatusText(data, s, { index: 4, tick: 1, fraction: 0.5, clock: 1.5 }, HUMAN, BASE_TICKS_PER_SECOND)).toBe("Kampf 1 von 1: Du – Bot 2 · 0,1 s von 0,1 s");
-    expect(roundStatusText(data, s, at(5, 0.2), HUMAN, BASE_TICKS_PER_SECOND)).toBe("Nach den Kämpfen 1 von 2: Durchbruch an der Front Du – Bot 2: Bot 2 verliert 3 Leben");
-    expect(roundStatusText(data, s, { index: null, tick: 0, fraction: 0, clock: null }, HUMAN, BASE_TICKS_PER_SECOND)).toBe("Wiedergabe beendet.");
-    expect(roundStatusText(data, [], { index: null, tick: 0, fraction: 0, clock: null }, HUMAN, BASE_TICKS_PER_SECOND)).toBe("Nichts abzuspielen in dieser Runde.");
+    expect(roundStatusText(data, s, at(0, 0.2), HUMAN)).toBe(`Vor den Kämpfen 1 von 4: Fähigkeit von ${ilyra} (Bot 2)`);
+    expect(roundStatusText(data, s, at(3, 0.2), HUMAN)).toBe("Vor den Kämpfen 4 von 4: Zauber „Feuerball“ (Du) – verpufft");
+    expect(roundStatusText(data, s, { index: 4, tick: 1, fraction: 0.5, clock: 1.5 }, HUMAN)).toBe("Kampf 1 von 1: Du – Bot 2");
+    expect(roundStatusText(data, s, at(5, 0.2), HUMAN)).toBe("Nach den Kämpfen 1 von 2: Durchbruch an der Front Du – Bot 2: Bot 2 verliert 3 Leben");
+    expect(roundStatusText(data, s, { index: null, tick: 0, fraction: 0, clock: null }, HUMAN)).toBe("Wiedergabe beendet.");
+    expect(roundStatusText(data, [], { index: null, tick: 0, fraction: 0, clock: null }, HUMAN)).toBe("Nichts abzuspielen in dieser Runde.");
   });
 
   it("C4c2b: RoundReplayPlayer.clock läuft im Kampf auch in der Pause weiter und ist bei Wirkungsgruppen null", () => {
@@ -168,6 +167,48 @@ describe("C4c2b: Kampf und Nachkampf-Wirkungen auf dem Brett", () => {
     player.advance(200);
     expect(player.clock()).toBeCloseTo(6);
     expect(player.position().tick).toBe(2);
+  });
+});
+
+describe("G1g2: Wiedergabe-Leiste", () => {
+  it("G1g2: Leistentext ohne technische Sekunden-Angabe; nach dem letzten Tick „entschieden“", () => {
+    const s = segments();
+    const combat = s[4];
+    if (combat?.kind !== "combat") throw new Error("Abschnitt 4 ist kein Kampf");
+    const end = combat.replay.endTick;
+    for (const clock of [-1, 0, 0.5, end - 0.01]) {
+      const text = roundStatusText(data, s, { index: 4, tick: Math.floor(clock), fraction: 0, clock }, HUMAN);
+      expect(text).toBe("Kampf 1 von 1: Du – Bot 2");
+      expect(text).not.toMatch(/\d s\b|Sekunde/);
+    }
+    expect(roundStatusText(data, s, { index: 4, tick: end, fraction: 0, clock: end + 3 }, HUMAN)).toBe("Kampf 1 von 1: Du – Bot 2 · entschieden");
+  });
+
+  it("G1g2: Fortschritt der Runde steigt von 0 bis 1, Überspringen zählt als abgespielt", () => {
+    const player = new RoundReplayPlayer(roundReplay(data, handLog(), R));
+    expect(player.progress()).toBe(0);
+    let last = 0;
+    for (let i = 0; i < 40 && !player.finished; i++) {
+      player.advance(150);
+      const p = player.progress();
+      expect(p).toBeGreaterThanOrEqual(last);
+      expect(p).toBeLessThanOrEqual(1);
+      last = p;
+    }
+    const half = new RoundReplayPlayer(roundReplay(data, handLog(), R));
+    half.skipCurrent();
+    expect(half.progress()).toBeGreaterThan(0);
+    half.skipAll();
+    expect(half.progress()).toBe(1);
+    expect(new RoundReplayPlayer(roundReplay(data, [], R)).progress()).toBe(1);
+  });
+
+  it("G1g2: Beschriftung des Fortschrittsbalkens in ganzen Prozent", () => {
+    expect(replayProgressLabel(0)).toBe("Runde zu 0 % abgespielt");
+    expect(replayProgressLabel(0.404)).toBe("Runde zu 40 % abgespielt");
+    expect(replayProgressLabel(1)).toBe("Runde zu 100 % abgespielt");
+    expect(replayProgressLabel(1.7)).toBe("Runde zu 100 % abgespielt");
+    expect(replayProgressLabel(Number.NaN)).toBe("Runde zu 0 % abgespielt");
   });
 });
 

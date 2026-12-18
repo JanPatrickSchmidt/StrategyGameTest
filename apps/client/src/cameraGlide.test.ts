@@ -37,4 +37,18 @@ describe("glideCamera", () => {
     expect(camera.alpha).toBeCloseTo(-2.1, 9);
     dispose();
   });
+
+  it("G1g2: die Bildverschiebung gleitet mit zum Ziel und zurück auf 0 in der Übersicht", () => {
+    const { camera, dispose } = makeCamera(0.3);
+    let settled = false;
+    for (let i = 0; i < 400 && !settled; i++) settled = glideCamera(camera, { target: new Vector3(5, 1, 2), radius: 20, beta: 0.7, screenOffsetY: 1.5 }, 16);
+    expect(settled).toBe(true);
+    expect(camera.targetScreenOffset.y).toBeCloseTo(1.5, 1);
+    settled = false;
+    for (let i = 0; i < 400 && !settled; i++) settled = glideCamera(camera, { target: Vector3.Zero(), radius: 35, beta: 0.95 }, 16);
+    expect(settled).toBe(true);
+    expect(Math.abs(camera.targetScreenOffset.y)).toBeLessThan(0.02);
+    expect(camera.alpha).toBeCloseTo(0.3, 9);
+    dispose();
+  });
 });

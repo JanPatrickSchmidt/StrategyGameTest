@@ -525,21 +525,29 @@ export function effectGroupTitle(data: GameData, group: EffectGroup, viewer: Pla
 }
 
 /**
- * Statuszeile unter dem Brett für eine ganze Runde, z. B. „Vor den Kämpfen 1 von 3: Fähigkeit von Ilyra (Bot 2)“,
- * „Kampf 2 von 3: Mitte · 4,5 s von 15,0 s“ oder „Nach den Kämpfen 1 von 1: Durchbruch an der Front …“.
+ * Statuszeile der Wiedergabe für eine ganze Runde, z. B. „Vor den Kämpfen 1 von 3: Fähigkeit von Ilyra (Bot 2)“,
+ * „Kampf 2 von 3: Mitte“ (nach dem letzten Tick „Kampf 2 von 3: Mitte · entschieden“) oder
+ * „Nach den Kämpfen 1 von 1: Durchbruch an der Front …“. G1g2: ohne Sekunden-Angabe; den Fortschritt zeigt der
+ * Balken daneben (`replayProgressLabel`).
  */
-export function roundStatusText(data: GameData, segments: readonly ReplaySegment[], cursor: RoundCursor, viewer: PlayerIndex, ticksPerSecond: number): string {
+export function roundStatusText(data: GameData, segments: readonly ReplaySegment[], cursor: RoundCursor, viewer: PlayerIndex): string {
   if (cursor.index === null) return segments.length === 0 ? "Nichts abzuspielen in dieser Runde." : "Wiedergabe beendet.";
   const segment = segments[cursor.index];
   if (!segment) return "";
   if (segment.kind === "combat") {
     const combats = combatsOf(segments);
     const n = combats.indexOf(segment.replay);
-    const seconds = (t: number): string => (Math.max(0, t) / ticksPerSecond).toFixed(1).replace(".", ",");
-    return `Kampf ${n + 1} von ${combats.length}: ${arenaName(segment.replay.arena, viewer)} · ${seconds(cursor.tick + cursor.fraction)} s von ${seconds(segment.replay.endTick)} s`;
+    const decided = cursor.clock !== null && cursor.clock >= segment.replay.endTick;
+    return `Kampf ${n + 1} von ${combats.length}: ${arenaName(segment.replay.arena, viewer)}${decided ? " · entschieden" : ""}`;
   }
   const total = groupsOf(segments, segment.when).length;
   const k = groupIndex(segments, cursor.index, segment.when);
   const label = segment.when === "pre" ? "Vor den Kämpfen" : "Nach den Kämpfen";
   return `${label} ${k + 1} von ${total}: ${effectGroupTitle(data, segment.group, viewer)}`;
+}
+
+/** G1g2: Beschriftung des Fortschrittsbalkens der Wiedergabe, z. B. „Runde zu 40 % abgespielt“ (ganze Prozent). */
+export function replayProgressLabel(progress: number): string {
+  const percent = Math.round(Math.min(1, Math.max(0, Number.isFinite(progress) ? progress : 0)) * 100);
+  return `Runde zu ${percent} % abgespielt`;
 }

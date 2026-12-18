@@ -56,7 +56,7 @@ import {
 } from "@babylonjs/core";
 import type { GameData, PlayerIndex, PlayerView, UnitId, UnitLocation } from "@game/engine";
 import type { RoundReplayPlayer } from "./effectReplay";
-import { arenaFocus, fighterBadgeText } from "./replayAnimation";
+import { fighterBadgeText } from "./replayAnimation";
 import { type CombatEffects, type EffectTone } from "./replayEffects";
 import { roundFrame } from "./roundAnimation";
 import {
@@ -70,6 +70,7 @@ import {
   type WorldPoint,
 } from "./boardLayout";
 import { nearestLocation } from "./boardInput";
+import { arenaBounds, type FrameView, fitSphere, labelScale, shiftForOcclusion } from "./boardFraming";
 import { type CameraGoal, glideCamera } from "./cameraGlide";
 import { playerName, seatLabelText } from "./stateText";
 import { type FigureShape, figureSourceKey, unitBadgeText, type UnitFigure, unitFigures } from "./unitFigures";
@@ -122,6 +123,8 @@ export interface BoardSceneOptions {
   viewer: PlayerIndex;
   /** C3b: Bedienung auf dem Brett (ohne = nur Anzeige). */
   input?: BoardInputHandlers;
+  /** G1g2: wie viele CSS-Bildpunkte am unteren Rand des Bretts während der Wiedergabe verdeckt sind (Leiste). */
+  occludedBottomPx?: () => number;
 }
 
 function playerColor(player: number): Color3 {
@@ -163,7 +166,7 @@ interface TextBadge {
   dispose(): void;
 }
 
-function makeTextBadge(scene: Scene, name: string, width: number, pixelWidth: number, aspect = 4): TextBadge {
+function makeTextBadge(scene: Scene, name: string, width: number, pixelWidth: number, aspect = 4, bottomAnchored = false): TextBadge {
   const pixelHeight = Math.round(pixelWidth / aspect);
   const texture = new DynamicTexture(`${name}Tex`, { width: pixelWidth, height: pixelHeight }, scene, true);
   texture.hasAlpha = true;
@@ -174,6 +177,11 @@ function makeTextBadge(scene: Scene, name: string, width: number, pixelWidth: nu
   mat.useAlphaFromDiffuseTexture = true;
   mat.backFaceCulling = false;
   const plane = MeshBuilder.CreatePlane(name, { width, height: width / aspect }, scene);
+  if (bottomAnchored) {
+    // G1g2: Ursprung an der Unterkante, damit ein vergrößertes Schild nach oben wächst und die Figur frei lässt.
+    plane.position.y = width / aspect / 2;
+    plane.bakeCurrentTransformIntoVertices();
+  }
   plane.material = mat;
   plane.billboardMode = TransformNode.BILLBOARDMODE_ALL;
   plane.isPickable = false;
@@ -202,17 +210,36 @@ function makeTextBadge(scene: Scene, name: string, width: number, pixelWidth: nu
   };
 }
 
-/** Breite des Anzeigeschilds über einer Figur bei Kameraabstand `BADGE_REFERENCE_RADIUS` (C2c). */
+/** Grundbreite des Anzeigeschilds über einer Figur (C2c); Seitenverhältnis 3 : 1. */
 const BADGE_WIDTH = 1.7;
+const BADGE_ASPECT = 3;
 /**
- * Die Schilde wachsen mit dem Kameraabstand mit (höchstens bis `BADGE_MAX_SCALE`), damit sie auch in der
- * Gesamtansicht lesbar bleiben, und schrumpfen beim Heranzoomen nicht unter ihre Grundgröße.
+ * G1g2: Die Schilde wachsen so weit, dass sie auf dem Bildschirm mindestens `BADGE_MIN_PX` hoch sind (vorher etwa
+ * 8 Bildpunkte in der Gesamtansicht), höchstens bis `BADGE_MAX_SCALE`, und schrumpfen beim Heranzoomen nicht unter
+ * ihre Grundgröße.
  */
-const BADGE_REFERENCE_RADIUS = 24;
-const BADGE_MAX_SCALE = 1.9;
+const BADGE_MIN_PX = 20;
+const BADGE_MAX_SCALE = 3;
+/** G1g2: Texte der Wiedergabe („−4“, „+1 XP“), Grundbreite und Seitenverhältnis wie in `drawEffects`. */
+const EFFECT_TEXT_WIDTH = 2.2;
+const EFFECT_TEXT_ASPECT = 3.5;
+const EFFECT_TEXT_MIN_PX = 24;
+const EFFECT_TEXT_MAX_SCALE = 3.4;
+/** G1g2: Namensschilder der Arenen und Sitze (Breite 5,5, Seitenverhältnis 4 : 1). */
+const PLATE_WIDTH = 5.5;
+const PLATE_MIN_PX = 22;
+const PLATE_MAX_SCALE = 1.6;
+/** Höhe der Mitte des Sitz-Schilds bei Grundgröße. */
+const SEAT_LABEL_Y = 4.1;
+/** G1g2: so weit hebt sich die Mitte eines um `scale` vergrößerten Sitz-Schilds (Unterkante bleibt). */
+function seatLabelRise(scale: number): number {
+  return ((PLATE_WIDTH / 4) * (scale - 1)) / 2;
+}
 
-/** Höhe des Anzeigeschilds über dem Fuß der Figur, je Form (C2c). */
+/** Höhe der Mitte des Anzeigeschilds (bei Grundgröße) über dem Fuß der Figur, je Form (C2c). */
 const BADGE_HEIGHT: Record<FigureShape, number> = { leader: 2.85, melee: 1.75, ranged: 2.1, token: 1.35 };
+/** G1g2: Schilde hängen an ihrer Unterkante; so weit liegt sie unter der Mitte bei Grundgröße. */
+const BADGE_HALF_HEIGHT = BADGE_WIDTH / BADGE_ASPECT / 2;
 
 /** Dunkler Hintergrund des Schilds mit einem Hauch Spielerfarbe, damit man den Besitzer auch am Schild erkennt. */
 function badgeBackground(owner: number): string {
@@ -347,7 +374,7 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
         entry = undefined;
       }
       if (!entry) {
-        const badge = makeTextBadge(scene, `badge${figure.unitId}`, BADGE_WIDTH, 256, 3);
+        const badge = makeTextBadge(scene, `badge${figure.unitId}`, BADGE_WIDTH, 256, BADGE_ASPECT, true);
         // Eigene Zeichengruppe: Schilde liegen immer über Brett und Figuren und bleiben lesbar.
         badge.mesh.renderingGroupId = 1;
         const instance = figureSource(figure).createInstance(`unit${figure.unitId}`);
@@ -356,7 +383,7 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
         figures.set(figure.unitId, entry);
       }
       entry.badge.setText(unitBadgeText(figure), figure.wounded ? "#c9c2b6" : "#fbf3e2", badgeBackground(figure.owner));
-      entry.badge.mesh.position.set(figure.position.x, FIGURE_BASE + BADGE_HEIGHT[figure.shape], figure.position.z);
+      entry.badge.mesh.position.set(figure.position.x, FIGURE_BASE + BADGE_HEIGHT[figure.shape] - BADGE_HALF_HEIGHT, figure.position.z);
       const mesh = entry.mesh;
       mesh.position.set(figure.position.x, FIGURE_BASE, figure.position.z);
       // Verwundete liegen leicht schräg, damit man sie auch ohne Farbe erkennt.
@@ -377,6 +404,8 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
   const pillars: { mesh: Mesh; material: StandardMaterial }[] = [];
   /** C2c: Beschriftung je Sitz mit Name und Lebenspunkten, wird in `update` neu beschrieben. */
   const seatLabels = new Map<number, TextBadge>();
+  /** G1g2: Namensschilder der Arenen mit ihrer Grundhöhe (wachsen mit der Entfernung nach oben). */
+  const plates: { mesh: Mesh; baseY: number }[] = [];
   /** Meshes mit eigenem Material oder eigener Textur, die beim Neuaufbau samt Material entsorgt werden. */
   const ownedMeshes: Mesh[] = [];
 
@@ -386,6 +415,7 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
     ownedMeshes.length = 0;
     for (const label of seatLabels.values()) label.dispose();
     seatLabels.clear();
+    plates.length = 0;
     boardRoot?.dispose(false, false);
     pillars.length = 0;
     const root = new TransformNode("board", scene);
@@ -416,7 +446,7 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
           ? "Mitte"
           : `${playerName(arena.pair!.first, view.viewer)} – ${playerName(arena.pair!.second, view.viewer)}`;
       const outward = arena.kind === "center" ? 0 : 6.2;
-      const plate = makeLabel(scene, `label-${arena.id}`, label, "#ece6dc", 5.5);
+      const plate = makeLabel(scene, `label-${arena.id}`, label, "#ece6dc", PLATE_WIDTH);
       plate.parent = root;
       ownedMeshes.push(plate);
       plate.position.set(
@@ -424,6 +454,7 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
         arena.kind === "center" ? 2.2 : 1.4,
         arena.center.z + Math.sin(arena.rotation) * outward,
       );
+      plates.push({ mesh: plate, baseY: plate.position.y });
     }
 
     for (let p = 0; p < options.players; p++) {
@@ -446,9 +477,9 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
         r.material = reserveMat;
         r.position.set(pos.x, 0.03, pos.z);
       }
-      const label = makeTextBadge(scene, `seat${p}`, 5.5, 512);
+      const label = makeTextBadge(scene, `seat${p}`, PLATE_WIDTH, 512);
       label.mesh.parent = root;
-      label.mesh.position.set(mesh.position.x, 4.1, mesh.position.z);
+      label.mesh.position.set(mesh.position.x, SEAT_LABEL_Y, mesh.position.z);
       seatLabels.set(p, label);
     }
     camera.radius = built.radius * 1.75;
@@ -492,8 +523,77 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
     replayFigures.clear();
   }
 
-  function overview(): { target: Vector3; radius: number; beta: number } {
-    return { target: Vector3.Zero(), radius: (layout?.radius ?? 20) * 1.75, beta: 0.95 };
+  function overview(): CameraGoal {
+    // G1g2: während der Wiedergabe über der Leiste (ohne Leiste bleibt alles wie bisher).
+    const framing = shiftForOcclusion((layout?.radius ?? 20) * 1.75, frameView());
+    return { target: Vector3.Zero(), radius: framing.radius, beta: 0.95, screenOffsetY: framing.screenOffsetY };
+  }
+
+  /** G1g2: was die Kamera gerade sieht (Blickwinkel, Größe des Bretts, verdeckter Rand während der Wiedergabe). */
+  function frameView(): FrameView {
+    const heightPx = canvas.clientHeight || engine.getRenderHeight();
+    const widthPx = canvas.clientWidth || engine.getRenderWidth();
+    return {
+      fovY: camera.fov,
+      aspect: heightPx > 0 ? widthPx / heightPx : 1,
+      heightPx,
+      occludedBottomPx: replay ? (options.occludedBottomPx?.() ?? 0) : 0,
+    };
+  }
+
+  /** G1g2: Kameraziel für eine Arena – ganz im Bild und mittig über der Wiedergabe-Leiste. */
+  function arenaGoal(arenaId: string): CameraGoal | null {
+    if (!layout) return null;
+    const bounds = arenaBounds(layout, arenaId);
+    if (!bounds) return null;
+    const framing = fitSphere(bounds.radius, frameView());
+    return {
+      target: new Vector3(bounds.center.x, bounds.height, bounds.center.z),
+      radius: framing.radius,
+      beta: FOCUS_BETA,
+      screenOffsetY: framing.screenOffsetY,
+    };
+  }
+
+  /** G1g2: Arena, auf die die Kamera gerade schaut (dann sind Namensschilder der übrigen Arenen und Sitze aus). */
+  let focusedArena: string | null = null;
+
+  /** G1g2: Größe der Beschriftungen nach Kameraabstand und Bretthöhe; Schilder fremder Orte beim Heranfahren aus. */
+  /** G1g2: Abstand der Kamera zu einem Punkt des Bretts (Beschriftungen hängen am Brett im Ursprung). */
+  function distanceTo(x: number, y: number, z: number): number {
+    const c = camera.position;
+    return Math.hypot(c.x - x, c.y - y, c.z - z);
+  }
+
+  /**
+   * G1g2: Größe jeder Beschriftung nach ihrem eigenen Abstand zur Kamera und der Bretthöhe (nahe und ferne Schilder
+   * erscheinen etwa gleich groß); Schilder der Arenen und Sitze beim Heranfahren an eine Arena aus.
+   */
+  function scaleLabels(): void {
+    const view = frameView();
+    const badgeHeight = BADGE_WIDTH / BADGE_ASPECT;
+    for (const entry of [...figures.values(), ...replayFigures.values()]) {
+      const m = entry.badge.mesh;
+      m.scaling.setAll(labelScale(distanceTo(m.position.x, m.position.y, m.position.z), view, badgeHeight, BADGE_MIN_PX, BADGE_MAX_SCALE));
+    }
+    const showPlates = focusedArena === null;
+    for (const p of plates) {
+      const scale = labelScale(distanceTo(p.mesh.position.x, p.baseY, p.mesh.position.z), view, PLATE_WIDTH / 4, PLATE_MIN_PX, PLATE_MAX_SCALE);
+      p.mesh.scaling.setAll(scale);
+      p.mesh.position.y = p.baseY + ((PLATE_WIDTH / 4) * (scale - 1)) / 2;
+      p.mesh.isVisible = showPlates;
+    }
+    for (const label of seatLabels.values()) {
+      const scale = seatLabelScale(label.mesh.position.x, label.mesh.position.z, view);
+      label.mesh.scaling.setAll(scale);
+      // Unterkante bleibt, das Schild wächst nach oben (Texte an der Säule rücken in `drawEffects` mit).
+      label.mesh.position.y = SEAT_LABEL_Y + seatLabelRise(scale);
+      label.mesh.isVisible = showPlates;
+    }
+  }
+
+  function seatLabelScale(x: number, z: number, view: FrameView): number {
+    return labelScale(distanceTo(x, SEAT_LABEL_Y, z), view, PLATE_WIDTH / 4, PLATE_MIN_PX, PLATE_MAX_SCALE);
   }
 
   function drawReplay(active: Replay): void {
@@ -537,7 +637,7 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
         mesh.isPickable = false;
         mesh.metadata = null;
         mesh.rotation.y = f.shape === "melee" ? Math.PI / 4 - seatAngle(f.player) : 0;
-        const badge = makeTextBadge(scene, `replayBadge-${key}`, BADGE_WIDTH, 256, 3);
+        const badge = makeTextBadge(scene, `replayBadge-${key}`, BADGE_WIDTH, 256, BADGE_ASPECT, true);
         badge.mesh.renderingGroupId = 1;
         entry = { mesh, badge, shapeKey };
         replayFigures.set(key, entry);
@@ -547,7 +647,7 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
       // Betäubte Figuren kippen leicht hin und her.
       entry.mesh.rotation.z = f.stunned ? 0.18 * Math.sin(performance.now() / 90) : 0;
       entry.badge.setText(fighterBadgeText(f), "#fbf3e2", badgeBackground(f.player));
-      entry.badge.mesh.position.set(f.position.x, FIGURE_BASE + BADGE_HEIGHT[f.shape], f.position.z);
+      entry.badge.mesh.position.set(f.position.x, FIGURE_BASE + BADGE_HEIGHT[f.shape] - BADGE_HALF_HEIGHT, f.position.z);
       entry.badge.mesh.visibility = f.opacity;
     }
     // P16: in dieser Runde neue Einheiten ohne Kampf an ihrem Ort aus den Ereignissen (auch verdeckt geplante Gegner).
@@ -567,7 +667,7 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
         mesh.isPickable = false;
         mesh.metadata = null;
         mesh.rotation.y = b.shape === "melee" ? Math.PI / 4 - seatAngle(b.owner) : 0;
-        const badge = makeTextBadge(scene, `replayBadge-${key}`, BADGE_WIDTH, 256, 3);
+        const badge = makeTextBadge(scene, `replayBadge-${key}`, BADGE_WIDTH, 256, BADGE_ASPECT, true);
         badge.mesh.renderingGroupId = 1;
         entry = { mesh, badge, shapeKey };
         replayFigures.set(key, entry);
@@ -576,7 +676,7 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
       entry.mesh.visibility = b.opacity;
       entry.mesh.rotation.z = 0;
       entry.badge.setText(fighterBadgeText({ hp: b.hp, shield: b.shield, stunned: false }), "#fbf3e2", badgeBackground(b.owner));
-      entry.badge.mesh.position.set(b.position.x, FIGURE_BASE + BADGE_HEIGHT[b.shape], b.position.z);
+      entry.badge.mesh.position.set(b.position.x, FIGURE_BASE + BADGE_HEIGHT[b.shape] - BADGE_HALF_HEIGHT, b.position.z);
       entry.badge.mesh.visibility = b.opacity;
     }
     for (const [key, entry] of replayFigures) {
@@ -588,8 +688,9 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
     drawEffects(effects, `${position.index ?? "-"}`);
     if (position.index !== active.focusIndex) {
       active.focusIndex = position.index;
-      const focus = frame.focusArena === null ? null : arenaFocus(layout, frame.focusArena);
-      cameraGoal = focus ? { target: new Vector3(focus.target.x, 0, focus.target.z), radius: focus.radius, beta: FOCUS_BETA } : overview();
+      const goal = frame.focusArena === null ? null : arenaGoal(frame.focusArena);
+      focusedArena = goal ? frame.focusArena : null;
+      cameraGoal = goal ?? overview();
     }
   }
 
@@ -633,21 +734,25 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
   function drawEffects(effects: CombatEffects | null, prefix: string): void {
     const seenTexts = new Set<string>();
     const seenMeshes = new Set<string>();
-    const scale = Math.min(BADGE_MAX_SCALE, Math.max(1, camera.radius / BADGE_REFERENCE_RADIUS));
+    const view = frameView();
     for (const t of effects?.texts ?? []) {
+      const distance = distanceTo(t.position.x, t.height ?? FIGURE_BASE + BADGE_HEIGHT[t.shape], t.position.z);
+      const scale = labelScale(distance, view, BADGE_WIDTH / BADGE_ASPECT, BADGE_MIN_PX, BADGE_MAX_SCALE);
+      const textScale = labelScale(distance, view, EFFECT_TEXT_WIDTH / EFFECT_TEXT_ASPECT, EFFECT_TEXT_MIN_PX, EFFECT_TEXT_MAX_SCALE);
       const key = `${prefix}:${t.key}`;
       seenTexts.add(key);
       let badge = effectTexts.get(key);
       if (!badge) {
-        badge = makeTextBadge(scene, `fxText-${key}`, 2.2, 384, 3.5);
+        badge = makeTextBadge(scene, `fxText-${key}`, EFFECT_TEXT_WIDTH, 384, EFFECT_TEXT_ASPECT);
         badge.mesh.renderingGroupId = 1;
         badge.setText(t.text, TONE_COLORS[t.tone], "rgba(20,18,16,0.6)");
         effectTexts.set(key, badge);
       }
       // Über dem Schild der Figur beginnen, aufsteigen, am Ende ausblenden.
-      const base = t.height ?? FIGURE_BASE + BADGE_HEIGHT[t.shape] + 0.55 * scale;
-      badge.mesh.position.set(t.position.x, base + (t.age * 1.4 + t.stack * 0.62) * scale, t.position.z);
-      badge.mesh.scaling.setAll(scale);
+      // G1g2: über der Oberkante des (vergrößerten) Schilds der Figur, Text hängt an seiner Mitte.
+      const base = t.height !== undefined ? t.height + 2 * seatLabelRise(seatLabelScale(t.position.x, t.position.z, view)) : FIGURE_BASE + BADGE_HEIGHT[t.shape] - BADGE_HALF_HEIGHT + 2 * BADGE_HALF_HEIGHT * scale + 0.4 * textScale;
+      badge.mesh.position.set(t.position.x, base + (t.age * 1.4 + t.stack * 0.62) * textScale, t.position.z);
+      badge.mesh.scaling.setAll(textScale);
       badge.mesh.visibility = 1 - t.age * t.age;
     }
     for (const l of effects?.lines ?? []) {
@@ -707,6 +812,7 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
     replay = null;
     clearReplayFigures();
     drawEffects(null, "");
+    focusedArena = null;
     cameraGoal = overview();
     setBoardFiguresVisible(true);
     const view = ended.pendingView ?? lastView;
@@ -729,9 +835,7 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
       // C4d: Blickwinkel (alpha) bleibt beim Gleiten erhalten, die Kamera schaut weiter aus der eigenen Ecke.
       if (glideCamera(camera, cameraGoal, dt)) cameraGoal = null;
     }
-    const scale = Math.min(BADGE_MAX_SCALE, Math.max(1, camera.radius / BADGE_REFERENCE_RADIUS));
-    for (const entry of figures.values()) entry.badge.mesh.scaling.setAll(scale);
-    for (const entry of replayFigures.values()) entry.badge.mesh.scaling.setAll(scale);
+    scaleLabels();
     // Auswahlring folgt der Figur (auch während sie gezogen wird) und pulsiert leicht.
     const chosen = selectedUnit === null || replay ? undefined : figures.get(selectedUnit);
     selectionRing.isVisible = chosen !== undefined;

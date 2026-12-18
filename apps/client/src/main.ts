@@ -14,10 +14,10 @@
 import { loadGameData, type PlayerView } from "@game/engine";
 import { cardRulesText } from "./cardRules";
 import { boughtInRound, boughtNote, CARD_ZONE_NAMES, cardCountText, ownCardOverview } from "./cardOverview";
-import { BASE_TICKS_PER_SECOND, REPLAY_SPEEDS, type ReplaySpeed } from "./combatReplay";
+import { REPLAY_SPEEDS, type ReplaySpeed } from "./combatReplay";
 import { RoundReplayPlayer, roundReplay } from "./effectReplay";
 import { roundPlacements } from "./roundPlacements";
-import { roundStatusText } from "./roundAnimation";
+import { replayProgressLabel, roundStatusText } from "./roundAnimation";
 import { createBoardScene, type BoardScene } from "./scene";
 import { PlanningPanel } from "./planningPanel";
 import { GameSession, HUMAN } from "./session";
@@ -68,6 +68,7 @@ const buttons = {
 const replayControls = {
   panel: element<HTMLDivElement>("replay"),
   status: element<HTMLSpanElement>("replay-status"),
+  progress: element<HTMLDivElement>("replay-progress"),
   speed: element<HTMLSelectElement>("replay-speed"),
   skip: element<HTMLButtonElement>("replay-skip"),
   skipAll: element<HTMLButtonElement>("replay-skip-all"),
@@ -81,6 +82,8 @@ try {
     startLife: data.config.startingLife,
     players: data.config.players,
     viewer: HUMAN,
+    // G1g2: Die Wiedergabe-Leiste liegt über dem unteren Rand des Bretts; die Kamera rahmt die Arena darüber.
+    occludedBottomPx: () => (replayControls.panel.hidden ? 0 : replayControls.panel.offsetHeight + 8),
     // Die Leiste entsteht erst weiter unten; die Brett-Eingaben werden bei Benutzung an sie weitergereicht.
     input: {
       canDrag: (unitId) => planning.canDrag(unitId),
@@ -311,6 +314,7 @@ function startReplay(round: number, before: PlayerView): void {
   hold.hold(before);
   replayControls.panel.hidden = false;
   let lastText = "";
+  let lastPercent = -1;
   scene.playReplay(player, (finished) => {
     if (finished) {
       if (replayPlayer === player) {
@@ -322,8 +326,17 @@ function startReplay(round: number, before: PlayerView): void {
       }
       return;
     }
-    const text = roundStatusText(data, player.segments, { ...player.position(), clock: player.clock() }, HUMAN, BASE_TICKS_PER_SECOND);
+    const text = roundStatusText(data, player.segments, { ...player.position(), clock: player.clock() }, HUMAN);
     if (text !== lastText) replayControls.status.textContent = lastText = text;
+    // G1g2: Fortschritt der ganzen Runde als Balken (ganze Prozent, damit nicht jedes Bild neu gesetzt wird).
+    const percent = Math.round(player.progress() * 100);
+    if (percent !== lastPercent) {
+      lastPercent = percent;
+      replayControls.progress.setAttribute("aria-valuenow", String(percent));
+      replayControls.progress.title = replayProgressLabel(player.progress());
+      const fill = replayControls.progress.firstElementChild;
+      if (fill instanceof HTMLElement) fill.style.width = `${percent}%`;
+    }
   });
 }
 

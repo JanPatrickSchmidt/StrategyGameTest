@@ -92,8 +92,12 @@
   #help-body .hint { margin: 0; max-width: 60ch; }
   #board-area { grid-area: board; position: relative; margin: 0; padding: 0; overflow: hidden; min-height: 0; }
   #board { height: 100%; border-radius: 10px; }
-  #board-area #replay { position: absolute; left: 8px; right: 8px; bottom: 8px; margin: 0; padding: 6px 8px;
-    background: rgba(36, 34, 31, 0.88); border: 1px solid var(--line); border-radius: 8px; }
+  #board-area #replay { position: absolute; left: 8px; right: 8px; bottom: 8px; margin: 0; padding: 8px 8px 6px;
+    background: rgba(36, 34, 31, 0.88); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  /* G1g2: Fortschritt der Runde als dünner Balken an der Oberkante der Leiste statt „0,1 s von 0,1 s“. */
+  #replay-progress { position: absolute; left: 0; right: 0; top: 0; height: 4px; background: rgba(255, 255, 255, 0.08); }
+  #replay-progress > span { display: block; height: 100%; width: 0; background: var(--accent); }
+  #replay-status { flex: 1 1 260px; min-width: 0; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #board-area #no-3d { padding: 10px; }
   #side { grid-area: side; display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow-y: auto; }
   #side > .panel { margin: 0; }
@@ -234,7 +238,8 @@
     <canvas id="board"></canvas>
     <div id="shop" class="shop-bar" role="dialog" aria-label="Kaufangebot" hidden></div>
     <div id="replay" class="row" hidden>
-      <span id="replay-status" style="flex: 1 1 100%; color: var(--muted)"></span>
+      <div id="replay-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" title="Runde zu 0 % abgespielt"><span></span></div>
+      <span id="replay-status"></span>
       <label class="inline">Tempo <select id="replay-speed"><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
       <button id="replay-skip">Kampf überspringen</button>
       <button id="replay-skip-all">Alle überspringen</button>
