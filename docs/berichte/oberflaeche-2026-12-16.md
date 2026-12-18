@@ -261,3 +261,31 @@ Prüfung mit `npm run screenshots` (Seed 1, jetzt mit den neuen Bildern 04d, 05c
 Hilfe mit „Regeln zum Nachschlagen“ (1280 × 720, nach unten gescrollt):
 
 ![G1f Hilfe 1280](bilder/oberflaeche-g1f-2026-12-18/1280x720-11b-hilfe-regeln.jpg)
+
+## Nachtrag G1g1: Ergebnis erst nach der Wiedergabe (2026-12-18)
+
+G1g ist in zwei Teile geteilt: **G1g1** (dieser Nachtrag) behebt Schwäche 4, **G1g2** folgt mit Kamera, Beschriftungen auf dem Brett und der Angabe in der Wiedergabe-Leiste (Schwächen 8 und 9).
+
+- **Kein Ergebnis mehr vor dem Ende der Wiedergabe:** Solange die Kämpfe einer Runde abgespielt werden, zeigen Rundenleiste, Spielerkacheln (Leben, Macht, Serie), „Deine Karten“, der Zustands-Text und die Ergebnis-Tafel am Partieende noch den Stand **vor** der Runde. Die Meldung oben lautet „Runde 1: Die Kämpfe werden abgespielt …“. Erst wenn die Wiedergabe endet – oder mit „Alle überspringen“ abgebrochen wird – springt alles auf die neue Runde, mit den Änderungen in Klammern und der Notiz der Runde (z. B. gekaufte Karten). Am Partieende erscheint das Ergebnis also erst nach dem letzten Kampf.
+- **Wiedergabe-Leiste:** liegt seit G1b schon unten über dem Brett (Tempo, „Kampf überspringen“, „Alle überspringen“); unverändert.
+- Die Planung der nächsten Runde bleibt unten wie bisher sofort bedienbar. Keine Regel- oder Datenänderung.
+
+Test: `apps/client/src/replayHold.test.ts` („G1g1: kein Ergebnis vor Ende der Wiedergabe …“ spielt eine ganze Partie mit Autopilot und prüft nach jeder Runde, dass Tafel, Zustands-Text und Spielende bis zum Ende der Wiedergabe auf dem alten Stand bleiben).
+
+Während der Wiedergabe von Runde 1 (1280 × 720): Tafel „Runde 1“, alle Leben noch 45, Meldung „Die Kämpfe werden abgespielt“:
+
+![G1g1 Wiedergabe 1280](bilder/oberflaeche-g1g1-2026-12-18/1280x720-08-kampf-oben.jpg)
+
+Nach der Wiedergabe (1280 × 720): Runde 2, Lebensverluste in Klammern:
+
+![G1g1 Runde 2 1280](bilder/oberflaeche-g1g1-2026-12-18/1280x720-11-runde-2-oben.jpg)
+
+Dasselbe bei 1920 × 1080:
+
+![G1g1 Wiedergabe 1920](bilder/oberflaeche-g1g1-2026-12-18/1920x1080-08-kampf-oben.jpg)
+
+![G1g1 Runde 2 1920](bilder/oberflaeche-g1g1-2026-12-18/1920x1080-11-runde-2-oben.jpg)
+
+Partieende nach der letzten Wiedergabe (1280 × 720):
+
+![G1g1 Partieende 1280](bilder/oberflaeche-g1g1-2026-12-18/1280x720-12-partieende.jpg)

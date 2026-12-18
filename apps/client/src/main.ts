@@ -8,9 +8,10 @@
  * Rechts stehen die Spieler als Kacheln in ihren Farben (C6a, seit G1c), am Spielende darüber das Ergebnis mit Sieger,
  * Siegart und Platzierung (C6b). Endet die Partie, rückt das Ergebnis nach der Wiedergabe der letzten Runde in den
  * Sichtbereich (C6c). Seit G1f nennen Meldungen und Ergebnis keine Regel-Kennungen mehr; die stehen mit kurzer
- * Erklärung in der Hilfe.
+ * Erklärung in der Hilfe. Seit G1g1 bleiben Spielerleiste, Zustands-Text, Karten, Ergebnis und Meldung während der
+ * Wiedergabe auf dem Stand vor der Runde und springen erst nach ihrem Ende (oder dem Überspringen) auf die neue Runde.
  */
-import { loadGameData } from "@game/engine";
+import { loadGameData, type PlayerView } from "@game/engine";
 import { cardRulesText } from "./cardRules";
 import { boughtInRound, boughtNote, CARD_ZONE_NAMES, cardCountText, ownCardOverview } from "./cardOverview";
 import { BASE_TICKS_PER_SECOND, REPLAY_SPEEDS, type ReplaySpeed } from "./combatReplay";
@@ -25,6 +26,7 @@ import { playerTiles } from "./playerTiles";
 import { gameEndMessage, gameEndSummary, outcomeText, placementText, resultReveal } from "./gameEnd";
 import { formatState } from "./stateText";
 import { ruleHelp, stripRuleIds } from "./ruleHelp";
+import { ReplayHold, replayingMessage } from "./replayHold";
 
 const data = loadGameData();
 
@@ -106,6 +108,8 @@ const planning = new PlanningPanel(element<HTMLDivElement>("planning"), data, {
   onChange: (preview, note) => {
     scene?.update(preview);
     scene?.setMarkers(planning.targets(), planning.selectedUnit());
+    // G1g1: Während der Wiedergabe bleibt die Meldung „Kämpfe werden abgespielt“ stehen.
+    if (hold.holding) return;
     message.textContent = stripRuleIds(note) || `Runde ${preview.round}: Planung läuft, noch nicht bestätigt.`;
     message.title = message.textContent;
   },
@@ -126,12 +130,15 @@ document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && planning.shopVisible) planning.toggleShop(false);
 });
 
+/** G1g1: hält das Ergebnis der Runde zurück, solange ihre Kämpfe abgespielt werden. */
+const hold = new ReplayHold();
+
 /** C5b1: zuletzt aufgelöste Runde der laufenden Partie (für „neu gekauft“); `null` = noch keine. */
 let lastResolved: { session: GameSession; round: number } | null = null;
 
 /** C5b1: eigene Karten je Bereich, Käufe der zuletzt aufgelösten Runde hervorgehoben. */
 function renderCards(): void {
-  const view = session.view();
+  const view = hold.shownView(session.view());
   const round = lastResolved?.session === session ? lastResolved.round : null;
   const fresh = new Set(round === null ? [] : boughtInRound(view.log, round, HUMAN).map((b) => b.cardInstanceId));
   cardsList.replaceChildren();
@@ -158,7 +165,7 @@ function renderCards(): void {
  * Macht, Serie und Front-Hinweis; Einzelheiten beim Überfahren (oder mit der Tastatur fokussiert).
  */
 function renderScoreboard(): void {
-  const view = session.view();
+  const view = hold.shownView(session.view());
   const board = scoreboard(data, view);
   scoreHeader.textContent = board.header;
   const tiles = playerTiles(data, board, view.viewer, view.result !== null).map((tile) => {
@@ -210,7 +217,7 @@ const RESULT_COLUMNS = ["Platz", "Spieler", "Anführer", "Leben", "Macht", "Verl
 
 /** C6b: Ergebnis-Anzeige am Spielende (Sieger, Siegart, Platzierung aller Spieler); sonst ausgeblendet. */
 function renderResult(): string | null {
-  const summary = gameEndSummary(data, session.view());
+  const summary = gameEndSummary(data, hold.shownView(session.view()));
   resultPanel.hidden = summary === null;
   if (!summary) return null;
   resultHeadline.textContent = summary.headline;
@@ -249,7 +256,10 @@ let planningFor: { session: GameSession; round: number } | null = null;
 
 function render(note = ""): void {
   const view = session.view();
-  stateText.textContent = formatState(data, view);
+  // G1g1: Texte und Tafeln zeigen während der Wiedergabe noch den Stand vor der Runde.
+  const shown = hold.shownView(view);
+  hold.deferNote(note);
+  stateText.textContent = formatState(data, shown);
   renderScoreboard();
   const endMessage = renderResult();
   const reveal = resultReveal(resultShownFor === session, endMessage !== null, replayPlayer !== null);
@@ -275,7 +285,9 @@ function render(note = ""): void {
   buttons.newGame.classList.toggle("primary", !waiting);
   const fallback = waiting ? `Runde ${view.round}: plane deinen Zug und bestätige ihn.` : "Die Partie ist beendet.";
   // Die Ergebnis-Meldung geht vor; eine Notiz der letzten Aktion (z. B. Käufe) wird angehängt.
-  message.textContent = stripRuleIds(endMessage ? [endMessage, note].filter(Boolean).join(" ") : note || fallback);
+  message.textContent = hold.holding
+    ? replayingMessage(shown.round)
+    : stripRuleIds(endMessage ? [endMessage, note].filter(Boolean).join(" ") : note || fallback);
   // G1b: Die Meldung steht einzeilig in der Rundenleiste; der volle Text erscheint beim Überfahren.
   message.title = message.textContent;
 }
@@ -289,13 +301,14 @@ function selectedSpeed(): ReplaySpeed {
 }
 
 /** Spielt die gerade aufgelöste Runde `round` ab (R-19.2: nur aus dem Protokoll der eigenen Sicht). */
-function startReplay(round: number): void {
+function startReplay(round: number, before: PlayerView): void {
   if (!scene) return;
   const log = session.view().log;
   const player = new RoundReplayPlayer(roundReplay(data, log, round), roundPlacements(data, log, round));
   if (player.segments.length === 0) return;
   player.setSpeed(selectedSpeed());
   replayPlayer = player;
+  hold.hold(before);
   replayControls.panel.hidden = false;
   let lastText = "";
   scene.playReplay(player, (finished) => {
@@ -303,6 +316,8 @@ function startReplay(round: number): void {
       if (replayPlayer === player) {
         replayPlayer = null;
         replayControls.panel.hidden = true;
+        // G1g1: erst jetzt Leiste, Tafel und Meldung auf die neue Runde stellen (zeigt auch das Ergebnis am Spielende).
+        if (hold.holding) render(hold.release());
         if (revealAfterReplay) revealResult();
       }
       return;
@@ -314,12 +329,13 @@ function startReplay(round: number): void {
 
 /** Führt eine Planungsaktion aus und spielt danach die Kämpfe der aufgelösten Runde ab. */
 function resolveRound(action: () => string | void): string | void {
-  const round = session.view().round;
+  const view = session.view();
+  const round = view.round;
   const before = session;
   const note = action();
   // Abgelehnte Planungen lösen nichts auf; dann gibt es für diese Runde noch keine Kämpfe im Protokoll.
   if (session !== before) return note;
-  startReplay(round);
+  startReplay(round, view);
   lastResolved = { session, round };
   return note || boughtNote(data, session.view(), round);
 }
