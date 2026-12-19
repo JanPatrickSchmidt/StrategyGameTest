@@ -74,6 +74,9 @@ export interface NewBoardUnit {
   unit: UnitId;
   owner: PlayerIndex;
   shape: FigureShape;
+  /** G2a: Quelle (Karten-ID) und Sternstufe für die Figur. */
+  sourceId: string;
+  stars: 1 | 2 | 3;
   position: WorldPoint;
   hp: number;
   shield: number;
@@ -246,7 +249,7 @@ function effectFighters(
       if (summon && summon.j === k) opacity = Math.min(opacity, fraction < HIT_AT ? 0 : clamp01((fraction - HIT_AT) / 0.2));
       const position = locationPosition(layout, placement.owner, placement.location);
       if (opacity <= 0 || !position) continue;
-      newUnits.push({ unit: s.unit, owner: placement.owner, shape: placement.shape, position, ...newUnitValues(placement, groups, k, fraction), opacity });
+      newUnits.push({ unit: s.unit, owner: placement.owner, shape: placement.shape, sourceId: placement.sourceId, stars: placement.stars, position, ...newUnitValues(placement, groups, k, fraction), opacity });
     }
   }
   return { fighters, boardUnits, newUnits };

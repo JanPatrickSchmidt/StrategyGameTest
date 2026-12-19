@@ -9,9 +9,9 @@
  *   Reserve-Plätze und eine Beschriftung.
  * - Kamera schräg von oben aus der Ecke des Betrachters.
  *
- * - Einheiten (C2b) als einfache Formen in Spielerfarbe auf ihren Feldern bzw. Reserve-Plätzen, Form nach
- *   Einheitenart aus `unitFigures.ts` (Anführer hohe Figur mit Kopf, Nahkampf Block, Fernkampf Kegel, Token
- *   Kugel), verwundete Einheiten grau gedämpft und geneigt. Nach jeder Runde werden die Figuren abgeglichen:
+ * - Einheiten (C2b, seit G2a als Low-Poly-Figuren je Einheit aus `figurePack.ts`, gebaut von `figureMesh.ts`) auf
+ *   ihren Feldern bzw. Reserve-Plätzen, Blick zur Brettmitte, Spielerfarbe als Akzent und am Sockel, Sternstufen
+ *   größer mit Silber-/Goldring, Anführer auf Goldsockel; verwundete Einheiten grau gedämpft und geneigt. Nach jeder Runde werden die Figuren abgeglichen:
  *   neue entstehen, verschwundene werden entfernt, bewegte versetzt.
  *
  * - Lebens- und Sternanzeige (C2c): über jeder Figur ein kleines Schild mit Sternen (Anführer: Stufe) und
@@ -73,7 +73,10 @@ import { nearestLocation } from "./boardInput";
 import { arenaBounds, type FrameView, fitSphere, labelScale, shiftForOcclusion } from "./boardFraming";
 import { type CameraGoal, glideCamera } from "./cameraGlide";
 import { playerName, seatLabelText } from "./stateText";
-import { type FigureShape, figureSourceKey, unitBadgeText, type UnitFigure, unitFigures } from "./unitFigures";
+import { type FigureShape, figureSourceKey, modelKeyForShape, unitBadgeText, unitFigures } from "./unitFigures";
+import { facingAngle, figureHeight, type FigurePack, figureVariant, resolveFigureModel } from "./figureModel";
+import { buildFigureMesh } from "./figureMesh";
+import { CODE_FIGURE_PACK } from "./figurePack";
 
 import { playerColorHex } from "./playerColors";
 
@@ -236,8 +239,10 @@ function seatLabelRise(scale: number): number {
   return ((PLATE_WIDTH / 4) * (scale - 1)) / 2;
 }
 
-/** Höhe der Mitte des Anzeigeschilds (bei Grundgröße) über dem Fuß der Figur, je Form (C2c). */
-const BADGE_HEIGHT: Record<FigureShape, number> = { leader: 2.85, melee: 1.75, ranged: 2.1, token: 1.35 };
+/** G2a: typische Schildhöhe je Einheitenart für aufsteigende Texte (Wirkungen kennen nur die Form). */
+const EFFECT_ANCHOR_HEIGHT: Record<FigureShape, number> = { leader: 2.7, melee: 2.0, ranged: 2.1, token: 1.5 };
+/** G2a: Abstand der Schild-Mitte (bei Grundgröße) über dem höchsten Punkt der Figur. */
+const BADGE_GAP = 0.45;
 /** G1g2: Schilde hängen an ihrer Unterkante; so weit liegt sie unter der Mitte bei Grundgröße. */
 const BADGE_HALF_HEIGHT = BADGE_WIDTH / BADGE_ASPECT / 2;
 
@@ -250,38 +255,16 @@ function badgeBackground(owner: number): string {
 /** Höhe der Figuren über dem Brett (Oberkante der Felder). */
 const FIGURE_BASE = TILE_HEIGHT + 0.02;
 
-/** Baut die Grundform einer Figur, Fuß auf y = 0. */
-function buildFigureMesh(scene: Scene, name: string, shape: FigureShape): Mesh {
-  switch (shape) {
-    case "leader": {
-      const body = MeshBuilder.CreateCylinder(`${name}Body`, { diameterTop: 0.55, diameterBottom: 1.0, height: 1.5, tessellation: 8 }, scene);
-      body.position.y = 0.75;
-      const head = MeshBuilder.CreateSphere(`${name}Head`, { diameter: 0.62, segments: 8 }, scene);
-      head.position.y = 1.78;
-      const merged = Mesh.MergeMeshes([body, head], true, true);
-      if (!merged) throw new Error("Figur konnte nicht gebaut werden");
-      merged.name = name;
-      return merged;
-    }
-    case "melee": {
-      const block = MeshBuilder.CreateBox(name, { width: 0.85, depth: 0.85, height: 0.95 }, scene);
-      block.position.y = 0.475;
-      block.bakeCurrentTransformIntoVertices();
-      return block;
-    }
-    case "ranged": {
-      const cone = MeshBuilder.CreateCylinder(name, { diameterTop: 0, diameterBottom: 0.95, height: 1.3, tessellation: 12 }, scene);
-      cone.position.y = 0.65;
-      cone.bakeCurrentTransformIntoVertices();
-      return cone;
-    }
-    case "token": {
-      const ball = MeshBuilder.CreateSphere(name, { diameter: 0.6, segments: 8 }, scene);
-      ball.position.y = 0.3;
-      ball.bakeCurrentTransformIntoVertices();
-      return ball;
-    }
-  }
+/** G2a: Figuren-Pakete; vorne hat Vorrang (eigene Modell-Pakete kommen später davor). */
+const FIGURE_PACKS: readonly FigurePack[] = [CODE_FIGURE_PACK];
+
+/** G2a: was eine Mesh-Vorlage braucht. */
+interface FigureSourceSpec {
+  shape: FigureShape;
+  modelKey: string;
+  owner: PlayerIndex;
+  wounded: boolean;
+  stars: 1 | 2 | 3;
 }
 
 export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneOptions): BoardScene {
@@ -337,29 +320,29 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
     return source;
   }
 
-  // Figuren: eine unsichtbare Vorlage je Form, Besitzer und Verwundung, jede Einheit eine Instanz davon.
-  const figureSources = new Map<string, Mesh>();
-  function figureSource(figure: Pick<UnitFigure, "shape" | "owner" | "wounded">): Mesh {
+  // Figuren: eine unsichtbare Vorlage je Figur, Sternstufe, Besitzer und Verwundung, jede Einheit eine Instanz davon.
+  const figureSources = new Map<string, { mesh: Mesh; height: number }>();
+  function figureSource(figure: FigureSourceSpec): { mesh: Mesh; height: number } {
     const key = figureSourceKey(figure);
     let source = figureSources.get(key);
     if (!source) {
-      source = buildFigureMesh(scene, `figure-${key}`, figure.shape);
-      // Figuren kräftiger als die Zonen darunter, damit sie sich auch auf eigenem Grund abheben.
-      const bright = playerColor(figure.owner).scale(1.25);
-      const color = figure.wounded ? Color3.Lerp(bright, GREY, 0.65) : bright;
-      const mat = material(scene, `figure-${key}Mat`, color);
-      mat.specularColor = new Color3(0.12, 0.12, 0.12);
-      mat.emissiveColor = color.scale(0.18);
-      source.material = mat;
-      source.renderOutline = true;
-      source.outlineColor = EDGE;
-      source.outlineWidth = 0.03;
-      source.isVisible = false;
+      const model = figureVariant(resolveFigureModel(FIGURE_PACKS, figure.modelKey, figure.shape), { stars: figure.stars, leader: figure.shape === "leader" });
+      const mesh = buildFigureMesh(scene, `figure-${key}`, model, { accent: playerColorHex(figure.owner), wounded: figure.wounded });
+      mesh.renderOutline = true;
+      mesh.outlineColor = EDGE;
+      mesh.outlineWidth = 0.02;
+      mesh.isVisible = false;
+      source = { mesh, height: figureHeight(model) };
       figureSources.set(key, source);
     }
     return source;
   }
-  const figures = new Map<UnitId, { mesh: InstancedMesh; key: string; badge: TextBadge }>();
+  /** G2a: Höhe der Schild-Mitte (Grundgröße) über dem Fuß. */
+  function badgeHeight(figure: FigureSourceSpec): number {
+    return figureSource(figure).height + BADGE_GAP;
+  }
+
+  const figures = new Map<UnitId, { mesh: InstancedMesh; key: string; badge: TextBadge; stars: 1 | 2 | 3 }>();
 
   function updateFigures(view: PlayerView, built: BoardLayout): void {
     const current = unitFigures(options.data, view, built);
@@ -377,18 +360,19 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
         const badge = makeTextBadge(scene, `badge${figure.unitId}`, BADGE_WIDTH, 256, BADGE_ASPECT, true);
         // Eigene Zeichengruppe: Schilde liegen immer über Brett und Figuren und bleiben lesbar.
         badge.mesh.renderingGroupId = 1;
-        const instance = figureSource(figure).createInstance(`unit${figure.unitId}`);
+        const instance = figureSource(figure).mesh.createInstance(`unit${figure.unitId}`);
         instance.metadata = { unitId: figure.unitId };
-        entry = { mesh: instance, key, badge };
+        entry = { mesh: instance, key, badge, stars: figure.stars };
         figures.set(figure.unitId, entry);
       }
       entry.badge.setText(unitBadgeText(figure), figure.wounded ? "#c9c2b6" : "#fbf3e2", badgeBackground(figure.owner));
-      entry.badge.mesh.position.set(figure.position.x, FIGURE_BASE + BADGE_HEIGHT[figure.shape] - BADGE_HALF_HEIGHT, figure.position.z);
+      entry.badge.mesh.position.set(figure.position.x, FIGURE_BASE + badgeHeight(figure) - BADGE_HALF_HEIGHT, figure.position.z);
       const mesh = entry.mesh;
       mesh.position.set(figure.position.x, FIGURE_BASE, figure.position.z);
       // Verwundete liegen leicht schräg, damit man sie auch ohne Farbe erkennt.
       mesh.rotation.z = figure.wounded ? 0.45 : 0;
-      mesh.rotation.y = figure.shape === "melee" ? Math.PI / 4 - seatAngle(figure.owner) : 0;
+      // G2a: Figuren schauen zur Brettmitte.
+      mesh.rotation.y = facingAngle(seatAngle(figure.owner));
     }
     for (const [id, entry] of figures) {
       if (seen.has(id)) continue;
@@ -494,7 +478,7 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
     focusIndex: number | null;
   }
   let replay: Replay | null = null;
-  const replayFigures = new Map<string, { mesh: Mesh; badge: TextBadge; shapeKey: string }>();
+  const replayFigures = new Map<string, { mesh: Mesh; badge: TextBadge; shapeKey: string; badgeHeight: number }>();
   /** Ziel, zu dem die Kamera weich gleitet (danach bleibt sie frei bedienbar). */
   let cameraGoal: CameraGoal | null = null;
   /** Blickwinkel während eines Kampfs: steiler als die Gesamtansicht, damit Nachbararenen nicht ins Bild ragen. */
@@ -624,7 +608,8 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
       if (offset) f.position = { x: f.position.x + offset.x, z: f.position.z + offset.z };
       const key = `${f.arena}:${f.unitId}`;
       seen.add(key);
-      const shapeKey = figureSourceKey({ shape: f.shape, owner: f.player, wounded: false });
+      const spec: FigureSourceSpec = { shape: f.shape, modelKey: modelKeyForShape(f.shape, f.sourceId), owner: f.player, wounded: false, stars: figures.get(f.unitId)?.stars ?? 1 };
+      const shapeKey = figureSourceKey(spec);
       let entry = replayFigures.get(key);
       if (entry && entry.shapeKey !== shapeKey) {
         entry.mesh.dispose(false, false);
@@ -632,14 +617,14 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
         entry = undefined;
       }
       if (!entry) {
-        const mesh = figureSource({ shape: f.shape, owner: f.player, wounded: false }).clone(`replay-${key}`);
+        const mesh = figureSource(spec).mesh.clone(`replay-${key}`);
         mesh.isVisible = true;
         mesh.isPickable = false;
         mesh.metadata = null;
-        mesh.rotation.y = f.shape === "melee" ? Math.PI / 4 - seatAngle(f.player) : 0;
+        mesh.rotation.y = facingAngle(seatAngle(f.player));
         const badge = makeTextBadge(scene, `replayBadge-${key}`, BADGE_WIDTH, 256, BADGE_ASPECT, true);
         badge.mesh.renderingGroupId = 1;
-        entry = { mesh, badge, shapeKey };
+        entry = { mesh, badge, shapeKey, badgeHeight: badgeHeight(spec) };
         replayFigures.set(key, entry);
       }
       entry.mesh.position.set(f.position.x, FIGURE_BASE, f.position.z);
@@ -647,14 +632,15 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
       // Betäubte Figuren kippen leicht hin und her.
       entry.mesh.rotation.z = f.stunned ? 0.18 * Math.sin(performance.now() / 90) : 0;
       entry.badge.setText(fighterBadgeText(f), "#fbf3e2", badgeBackground(f.player));
-      entry.badge.mesh.position.set(f.position.x, FIGURE_BASE + BADGE_HEIGHT[f.shape] - BADGE_HALF_HEIGHT, f.position.z);
+      entry.badge.mesh.position.set(f.position.x, FIGURE_BASE + entry.badgeHeight - BADGE_HALF_HEIGHT, f.position.z);
       entry.badge.mesh.visibility = f.opacity;
     }
     // P16: in dieser Runde neue Einheiten ohne Kampf an ihrem Ort aus den Ereignissen (auch verdeckt geplante Gegner).
     for (const b of frame.newUnits) {
       const key = `board:${b.unit}`;
       seen.add(key);
-      const shapeKey = figureSourceKey({ shape: b.shape, owner: b.owner, wounded: false });
+      const spec: FigureSourceSpec = { shape: b.shape, modelKey: modelKeyForShape(b.shape, b.sourceId), owner: b.owner, wounded: false, stars: b.stars };
+      const shapeKey = figureSourceKey(spec);
       let entry = replayFigures.get(key);
       if (entry && entry.shapeKey !== shapeKey) {
         entry.mesh.dispose(false, false);
@@ -662,21 +648,21 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
         entry = undefined;
       }
       if (!entry) {
-        const mesh = figureSource({ shape: b.shape, owner: b.owner, wounded: false }).clone(`replay-${key}`);
+        const mesh = figureSource(spec).mesh.clone(`replay-${key}`);
         mesh.isVisible = true;
         mesh.isPickable = false;
         mesh.metadata = null;
-        mesh.rotation.y = b.shape === "melee" ? Math.PI / 4 - seatAngle(b.owner) : 0;
+        mesh.rotation.y = facingAngle(seatAngle(b.owner));
         const badge = makeTextBadge(scene, `replayBadge-${key}`, BADGE_WIDTH, 256, BADGE_ASPECT, true);
         badge.mesh.renderingGroupId = 1;
-        entry = { mesh, badge, shapeKey };
+        entry = { mesh, badge, shapeKey, badgeHeight: badgeHeight(spec) };
         replayFigures.set(key, entry);
       }
       entry.mesh.position.set(b.position.x, FIGURE_BASE, b.position.z);
       entry.mesh.visibility = b.opacity;
       entry.mesh.rotation.z = 0;
       entry.badge.setText(fighterBadgeText({ hp: b.hp, shield: b.shield, stunned: false }), "#fbf3e2", badgeBackground(b.owner));
-      entry.badge.mesh.position.set(b.position.x, FIGURE_BASE + BADGE_HEIGHT[b.shape] - BADGE_HALF_HEIGHT, b.position.z);
+      entry.badge.mesh.position.set(b.position.x, FIGURE_BASE + entry.badgeHeight - BADGE_HALF_HEIGHT, b.position.z);
       entry.badge.mesh.visibility = b.opacity;
     }
     for (const [key, entry] of replayFigures) {
@@ -736,7 +722,7 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
     const seenMeshes = new Set<string>();
     const view = frameView();
     for (const t of effects?.texts ?? []) {
-      const distance = distanceTo(t.position.x, t.height ?? FIGURE_BASE + BADGE_HEIGHT[t.shape], t.position.z);
+      const distance = distanceTo(t.position.x, t.height ?? FIGURE_BASE + EFFECT_ANCHOR_HEIGHT[t.shape], t.position.z);
       const scale = labelScale(distance, view, BADGE_WIDTH / BADGE_ASPECT, BADGE_MIN_PX, BADGE_MAX_SCALE);
       const textScale = labelScale(distance, view, EFFECT_TEXT_WIDTH / EFFECT_TEXT_ASPECT, EFFECT_TEXT_MIN_PX, EFFECT_TEXT_MAX_SCALE);
       const key = `${prefix}:${t.key}`;
@@ -750,7 +736,7 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
       }
       // Über dem Schild der Figur beginnen, aufsteigen, am Ende ausblenden.
       // G1g2: über der Oberkante des (vergrößerten) Schilds der Figur, Text hängt an seiner Mitte.
-      const base = t.height !== undefined ? t.height + 2 * seatLabelRise(seatLabelScale(t.position.x, t.position.z, view)) : FIGURE_BASE + BADGE_HEIGHT[t.shape] - BADGE_HALF_HEIGHT + 2 * BADGE_HALF_HEIGHT * scale + 0.4 * textScale;
+      const base = t.height !== undefined ? t.height + 2 * seatLabelRise(seatLabelScale(t.position.x, t.position.z, view)) : FIGURE_BASE + EFFECT_ANCHOR_HEIGHT[t.shape] - BADGE_HALF_HEIGHT + 2 * BADGE_HALF_HEIGHT * scale + 0.4 * textScale;
       badge.mesh.position.set(t.position.x, base + (t.age * 1.4 + t.stack * 0.62) * textScale, t.position.z);
       badge.mesh.scaling.setAll(textScale);
       badge.mesh.visibility = 1 - t.age * t.age;

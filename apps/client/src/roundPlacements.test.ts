@@ -58,7 +58,7 @@ describe("P16: Figuren ohne Kampf aus Ereignissen", () => {
     expect(where).not.toBeNull();
     const before = roundFrame(layout, s, at(0, HIT_AT - 0.01), nowhere, player.placements);
     expect(before.boardUnits).toEqual([]);
-    expect(before.newUnits).toEqual([{ unit: 50, owner: 2, shape: "melee", position: where, hp: RECRUIT_HP, shield: 0, opacity: 1 }]);
+    expect(before.newUnits).toEqual([{ unit: 50, owner: 2, shape: "melee", sourceId: "recruit", stars: 1, position: where, hp: RECRUIT_HP, shield: 0, opacity: 1 }]);
     // Der Strahl von Ilyras Säule geht zur neuen Figur, der Schaden steigt dort auf.
     expect(before.effects.lines.map((l) => l.to)).toEqual([where]);
     const hit = roundFrame(layout, s, at(0, HIT_AT + 0.2), nowhere, player.placements);

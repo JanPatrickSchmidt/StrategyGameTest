@@ -12,6 +12,7 @@
  */
 import { type GameData, type PlayerIndex, type PlayerView, type Unit, type UnitId, type UnitLocation, unitBaseStats } from "@game/engine";
 import { type BoardLayout, locationPosition, type WorldPoint } from "./boardLayout";
+import { figureModelKey } from "./figureModel";
 
 export type FigureShape = "leader" | "melee" | "ranged" | "token";
 
@@ -19,6 +20,8 @@ export interface UnitFigure {
   unitId: UnitId;
   owner: PlayerIndex;
   shape: FigureShape;
+  /** G2a: Schlüssel der Figur im Figuren-Paket (`figureModel.ts`). */
+  modelKey: string;
   kind: Unit["kind"];
   stars: 1 | 2 | 3;
   /** C2c: Lebenspunkte für die Anzeige (`unitDisplayHp`). */
@@ -53,6 +56,7 @@ export function unitFigures(data: GameData, view: PlayerView, layout: BoardLayou
       unitId: unit.id,
       owner: unit.owner,
       shape: figureShape(data, unit),
+      modelKey: figureModelKey(unit.kind, unit.sourceId),
       kind: unit.kind,
       stars: unit.stars,
       hp: unitDisplayHp(data, view, unit),
@@ -65,9 +69,17 @@ export function unitFigures(data: GameData, view: PlayerView, layout: BoardLayou
   return figures;
 }
 
-/** Schlüssel der Mesh-Vorlage: gleiche Form, gleicher Besitzer, gleicher Verwundungszustand teilen eine Vorlage. */
-export function figureSourceKey(figure: Pick<UnitFigure, "shape" | "owner" | "wounded">): string {
-  return `${figure.shape}-${figure.owner}${figure.wounded ? "-w" : ""}`;
+/**
+ * Schlüssel der Mesh-Vorlage: gleiche Figur (seit G2a je Einheit, sonst Form), gleiche Sternstufe, gleicher
+ * Besitzer und gleicher Verwundungszustand teilen eine Vorlage.
+ */
+export function figureSourceKey(figure: Pick<UnitFigure, "shape" | "owner" | "wounded"> & { modelKey?: string; stars?: 1 | 2 | 3 }): string {
+  return `${figure.modelKey ?? figure.shape}-${figure.stars ?? 1}-${figure.owner}${figure.wounded ? "-w" : ""}`;
+}
+
+/** G2a: Schlüssel der Figur eines Kämpfers oder einer neuen Einheit der Wiedergabe (Form und Quelle bekannt). */
+export function modelKeyForShape(shape: FigureShape, sourceId: string): string {
+  return figureModelKey(shape === "leader" ? "leader" : shape === "token" ? "token" : "card", sourceId);
 }
 
 /**

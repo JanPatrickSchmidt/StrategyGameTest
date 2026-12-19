@@ -34163,4 +34163,4 @@ var viewDir=worldPos.xyz-scene.vEyePosition.xyz;let eyeDist=length(viewDir);view
 #include<meshUboDeclaration>
 attribute position : vec3f;varying vWorldPos: vec4f;@vertex
 fn main(input : VertexInputs)->FragmentInputs {let worldPos=mesh.world*vec4f(vertexInputs.position,1.0);vertexOutputs.vWorldPos=worldPos;vertexOutputs.position=scene.viewProjection*worldPos;}
-`;U.ShadersStoreWGSL[$9]||(U.ShadersStoreWGSL[$9]=z5e);var B5e=[jx,kx];for(let e of B5e)U.IncludesShadersStoreWGSL[e.name]||(U.IncludesShadersStoreWGSL[e.name]=e.shader);var V5e={name:$9,shader:z5e};export{ag as a,K as c,Po as d,je as f,M as h,jg as i,Nc as l,P as m,Rv as n,_h as o,Me as p,Fg as r,fie as s,gw as t,ic as u};
+`;U.ShadersStoreWGSL[$9]||(U.ShadersStoreWGSL[$9]=z5e);var B5e=[jx,kx];for(let e of B5e)U.IncludesShadersStoreWGSL[e.name]||(U.IncludesShadersStoreWGSL[e.name]=e.shader);var V5e={name:$9,shader:z5e};export{ag as a,K as c,Po as d,W as f,M as g,P as h,jg as i,Nc as l,Me as m,Rv as n,_h as o,je as p,Fg as r,fie as s,gw as t,ic as u};
