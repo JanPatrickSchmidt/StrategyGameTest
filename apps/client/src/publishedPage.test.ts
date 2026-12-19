@@ -34,7 +34,8 @@ describe("C7: Veröffentlichung unter docs/play/", () => {
   });
 
   it("C7: keine verwaisten Dateien in docs/play/assets/ und keine Namen, die Jekyll auslässt", () => {
-    const html = readFileSync(indexPath, "utf8");
+    // G2b: Seit der Figuren-Übersicht gibt es zwei Seiten; jede Datei muss von einer davon geladen werden.
+    const html = [indexPath, resolve(playDir, "figuren.html")].map((path) => readFileSync(path, "utf8")).join("\n");
     const assets = readdirSync(resolve(playDir, "assets"));
     for (const name of assets) {
       expect(/^[_.]/.test(name), name).toBe(false);

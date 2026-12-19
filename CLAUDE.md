@@ -68,6 +68,7 @@ Lieber eine Aufgabe sauber abschließen als drei anfangen.
 | `npm run series -- --games-per-setup 2000` | Simulationsreihe (B1a, `tools/sim/src/series.ts`): alle 24 Sitzordnungen der Anführer gleich oft mit GreedyBots, Kennzahlen und Bewertung nach B-3; CSVs nach `sim-output/reihe-<seed>-<n>/` |
 | `npm run charts -- --current docs/sim/reihe-<datum> --history "B1b=docs/sim/reihe-…,…" --out ordner` | Berichtsdiagramme (B3a, `tools/sim/src/charts.ts`): SVG-Bilder aus den CSVs der Simulationsreihe (Siegquoten, Runden, Siegarten, Karten, Sitzordnung, Verlauf) |
 | `npm run screenshots -- ordner [seed]` | Bildschirmfotos der Partie-Seite (G1a, `tools/screenshots/oberflaeche.mjs`): alle Phasen einer Partie bei 1280 × 720 und 1920 × 1080 als JPG; braucht Playwright mit Chromium (in der Agenten-Umgebung vorinstalliert, nicht Teil von `npm ci`) und eine gebaute Seite (`npm run build:play`) |
+| `npm run screenshots:figuren -- ordner [breite]` | Bildschirmfotos der Figuren-Übersicht (G2b, `tools/screenshots/figuren.mjs`): eine ganze Seite je Zusammenstellung (Übersicht, Spielerfarben, Sternstufen, verwundet, Blickwinkel) als JPG; braucht Playwright und eine gebaute Seite (`npm run build:play`, baut `docs/play/figuren.html` mit) |
 
 ## Commits
 
