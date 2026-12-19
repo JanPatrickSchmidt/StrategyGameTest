@@ -147,6 +147,11 @@ for (const size of sizes) {
   await wait(2000);
   await shot("12-partieende");
   await shot("13-partieende-ganze-seite", { full: true });
+  // G1h: Einblendung schließen und das Brett im Endzustand zeigen, danach wieder öffnen.
+  await page.click("#result-close");
+  await wait(800);
+  await shot("12b-partieende-brett");
+  await page.click("#result-reopen");
   await page.close();
 }
 

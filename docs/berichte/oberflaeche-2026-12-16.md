@@ -322,3 +322,90 @@ Planung in Runde 2 – Gesamtansicht mit größeren Schildern (1280 × 720 und 1
 ![G1g2 Runde 2 1280](bilder/oberflaeche-g1g2-2026-12-18/1280x720-11-runde-2-oben.jpg)
 
 ![G1g2 Runde 2 1920](bilder/oberflaeche-g1g2-2026-12-18/1920x1080-11-runde-2-oben.jpg)
+
+## Nachtrag G1h (2026-12-19): Partieende als Einblendung – Abschluss G1
+
+### Was neu ist
+
+- **Ergebnis über dem Brett:** Nach der Wiedergabe des letzten Kampfs (G1g1) erscheint mitten über dem abgedunkelten Brett eine Ergebnis-Karte: groß „Du gewinnst!“ (bzw. „Bot 3 gewinnt.“, geteilter Sieg), darunter die eigene Platzierung („Du belegst Platz 1.“ oder „Du bist in Runde 6 ausgeschieden (Platz 4).“), die Siegart und die Platzierungstafel mit Medaillenpunkten für Platz 1–3. Bei einer Niederlage ist der Rahmen nicht gold.
+- **Zwei Knöpfe:** „Neue Partie (Seed N+1)“ startet sofort die nächste Partie (mit dem nächsten Seed, damit nicht dieselbe Partie wiederkommt; „Neue Partie“ im Menü mit frei wählbarem Seed bleibt). „Brett ansehen“ (oder Esc) schließt die Karte, das Brett im Endzustand bleibt sichtbar; oben rechts steht dann „Ergebnis anzeigen“ zum Wiederöffnen.
+- Die Spielerleiste rechts enthält kein Ergebnis mehr; dort stehen am Ende weiter die Kacheln mit Platzierung (G1c).
+- Neues reines Modul `apps/client/src/resultOverlay.ts`, Tests in `resultOverlay.test.ts` (6 Tests „G1h: …“ bzw. mit R-13.2–R-13.5). Keine Regel- oder Datenänderung.
+
+1280 × 720, Partieende (Seed 1):
+
+![G1h Partieende 1280](bilder/oberflaeche-g1h-2026-12-19/1280x720-12-partieende.jpg)
+
+1920 × 1080:
+
+![G1h Partieende 1920](bilder/oberflaeche-g1h-2026-12-19/1920x1080-12-partieende.jpg)
+
+Nach „Brett ansehen“ (1280 × 720):
+
+![G1h Brett am Ende 1280](bilder/oberflaeche-g1h-2026-12-19/1280x720-12b-partieende-brett.jpg)
+
+## Abschlussbericht G1: vorher und nachher
+
+Alle Bilder mit `npm run screenshots -- ordner 1` (Seed 1). Vorher = Bestandsaufnahme G1a (`bilder/oberflaeche-2026-12-16/`), nachher = Stand nach G1h (`bilder/oberflaeche-g1h-2026-12-19/`, 28 Bilder).
+
+### Die elf Schwächen aus G1a
+
+| Nr. | Schwäche (G1a) | Behoben mit | Stand jetzt |
+| --- | --- | --- | --- |
+| 1 | Seite statt Spielbildschirm | G1b | Ein Bildschirm ohne Seiten-Scrollen: Rundenleiste oben, Brett in der Mitte, Spielerleiste rechts, Planung unten; bei 1280 × 720 und 1920 × 1080 sind Brett, Hand, Gold, Gegner und „Planung bestätigen“ gleichzeitig sichtbar. |
+| 2 | Hand und Gold nicht unten | G1d | Feste Leiste unten mit Handkarten als kleine Karten (Kosten, Typ, ⚔/♥), Rundenvorrat und Schatzkammer groß, „Planung bestätigen“ rechts als einziger goldener Knopf. |
+| 3 | Gegnerinfos als Tabelle über dem Brett | G1c | Kacheln in Spielerfarben am rechten Rand („Du“ blau wie auf dem Brett), Front-Hinweis, Einzelheiten beim Überfahren. |
+| 4 | Ergebnis vor der Wiedergabe sichtbar (Fehler) | G1g1 | Leiste, Kacheln, Meldung und Ergebnis zeigen bis zum Ende der Wiedergabe den Stand vor der Runde. |
+| 5 | Kaufbereich nicht einblendbar | G1e | Kaufleiste blendet sich über dem Brett ein und aus (Esc), kompakte Karten, voller Text beim Überfahren. |
+| 6 | Planungsschritte schwach gekennzeichnet | G1f, G1d | Nummerierte Schritte mit Zählern, kompakte Liste „Geplant“; Autopilot und „Runde auslassen“ im Menü. |
+| 7 | Entwickler-Texte im Spiel | G1b, G1f | Anleitung unter „Hilfe“, Zustands-Text eingeklappt unter „Details“, Regel-Kennungen nur noch in „Regeln zum Nachschlagen“. |
+| 8 | Beschriftungen auf dem Brett zu klein/abgeschnitten | G1g2 | Schilder mit Mindestgröße, keine halben Schilder am Rand, Kamera zeigt die laufende Arena ganz. |
+| 9 | Wiedergabe-Leiste unter dem Brett, technische Angabe | G1b, G1g2 | Leiste über dem Brett, „Kampf 1 von 2: Mitte“ mit Fortschrittsbalken. |
+| 10 | Partieende ohne Bühne | G1h | Ergebnis-Karte über dem Brett mit „Neue Partie“ und „Brett ansehen“. |
+| 11 | Farbwelt und Materialien | – (G3) | Unverändert, gehört zu G3. |
+
+**Abnahme G1:** Schwächen 1–10 sind behoben; 11 ist wie geplant G3 zugeordnet. Bei beiden Zielgrößen ist jede Phase ohne Seiten-Scrollen bedienbar. Keine Regel- oder Datenänderung in ganz G1.
+
+### Bilder im Vergleich (1280 × 720)
+
+Start der Partie – vorher:
+
+![Vorher Start](bilder/oberflaeche-2026-12-16/1280x720-01-start.jpg)
+
+nachher:
+
+![Nachher Start](bilder/oberflaeche-g1h-2026-12-19/1280x720-01-start.jpg)
+
+Ausspielen mit gewählter Karte – vorher:
+
+![Vorher Ausspielen](bilder/oberflaeche-2026-12-16/1280x720-04b-ausspielen-karte-gewaehlt.jpg)
+
+nachher:
+
+![Nachher Ausspielen](bilder/oberflaeche-g1h-2026-12-19/1280x720-04b-ausspielen-karte-gewaehlt.jpg)
+
+Kaufen – vorher:
+
+![Vorher Kaufen](bilder/oberflaeche-2026-12-16/1280x720-05-planen-kaufen.jpg)
+
+nachher (Kaufleiste offen):
+
+![Nachher Kaufen](bilder/oberflaeche-g1h-2026-12-19/1280x720-05a-kaufleiste-offen-ueberfahren.jpg)
+
+Kampfwiedergabe – vorher:
+
+![Vorher Kampf](bilder/oberflaeche-2026-12-16/1280x720-09-kampf-brett.jpg)
+
+nachher:
+
+![Nachher Kampf](bilder/oberflaeche-g1h-2026-12-19/1280x720-09-kampf-brett.jpg)
+
+Partieende – vorher:
+
+![Vorher Partieende](bilder/oberflaeche-2026-12-16/1280x720-12-partieende.jpg)
+
+nachher:
+
+![Nachher Partieende](bilder/oberflaeche-g1h-2026-12-19/1280x720-12-partieende.jpg)
+
+Dieselben Bilder bei 1920 × 1080 liegen in beiden Ordnern mit dem Vorsatz `1920x1080-`.

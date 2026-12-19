@@ -56,7 +56,9 @@ describe("G1b: Bildschirm-Gerüst", () => {
     expect(board).toContain('id="board"');
     expect(board).toContain('id="replay"');
     const side = section("side");
-    for (const id of ["result", "scoreboard", "cards"]) expect(side, id).toContain(`id="${id}"`);
+    // G1h: Das Ergebnis am Partieende liegt seit G1h als Einblendung im Brettbereich (eigener Test in resultOverlay.test.ts).
+    expect(board).toContain('id="result"');
+    for (const id of ["scoreboard", "cards"]) expect(side, id).toContain(`id="${id}"`);
     expect(section("bottom")).toContain('id="planning"');
   });
 

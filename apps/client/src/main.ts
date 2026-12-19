@@ -23,7 +23,8 @@ import { PlanningPanel } from "./planningPanel";
 import { GameSession, HUMAN } from "./session";
 import { scoreboard } from "./scoreboard";
 import { playerTiles } from "./playerTiles";
-import { gameEndMessage, gameEndSummary, outcomeText, placementText, resultReveal } from "./gameEnd";
+import { gameEndMessage, gameEndSummary, resultReveal } from "./gameEnd";
+import { nextSeed, ResultOverlayControl, resultOverlayModel } from "./resultOverlay";
 import { formatState } from "./stateText";
 import { ruleHelp, stripRuleIds } from "./ruleHelp";
 import { ReplayHold, replayingMessage } from "./replayHold";
@@ -43,6 +44,11 @@ element<HTMLSpanElement>("power-goal").textContent = String(data.config.powerToW
 const resultPanel = element<HTMLDivElement>("result");
 const resultHeadline = element<HTMLParagraphElement>("result-headline");
 const resultReason = element<HTMLParagraphElement>("result-reason");
+const resultSubline = element<HTMLParagraphElement>("result-subline");
+const resultCard = element<HTMLDivElement>("result-card");
+const resultNewGame = element<HTMLButtonElement>("result-new-game");
+const resultClose = element<HTMLButtonElement>("result-close");
+const resultReopen = element<HTMLButtonElement>("result-reopen");
 const resultTable = element<HTMLTableElement>("result-table");
 const cardsList = element<HTMLUListElement>("cards");
 const seedInput = element<HTMLInputElement>("seed");
@@ -128,9 +134,10 @@ const planning = new PlanningPanel(element<HTMLDivElement>("planning"), data, {
 },
   element<HTMLDivElement>("shop"),
 );
-// G1e: Esc blendet die Kaufleiste über dem Brett aus.
+// G1e: Esc blendet die Kaufleiste über dem Brett aus; G1h: ebenso die Ergebnis-Einblendung am Partieende.
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && planning.shopVisible) planning.toggleShop(false);
+  if (event.key === "Escape" && !resultPanel.hidden) resultClose.click();
+  else if (event.key === "Escape" && planning.shopVisible) planning.toggleShop(false);
 });
 
 /** G1g1: hält das Ergebnis der Runde zurück, solange ihre Kämpfe abgespielt werden. */
@@ -216,29 +223,40 @@ function renderScoreboard(): void {
   scoreTable.replaceChildren(...tiles);
 }
 
-const RESULT_COLUMNS = ["Platz", "Spieler", "Anführer", "Leben", "Macht", "Verlauf"];
+/** G1h: ob die Ergebnis-Einblendung über dem Brett geschlossen wurde (je Partie). */
+const resultOverlay = new ResultOverlayControl();
 
-/** C6b: Ergebnis-Anzeige am Spielende (Sieger, Siegart, Platzierung aller Spieler); sonst ausgeblendet. */
+/**
+ * C6b/G1h: Ergebnis am Spielende (Sieger, Siegart, Platzierung aller Spieler) als Einblendung über dem Brett;
+ * geschlossen bleibt ein Knopf „Ergebnis anzeigen“. Während der Partie ausgeblendet.
+ */
 function renderResult(): string | null {
   const summary = gameEndSummary(data, hold.shownView(session.view()));
-  resultPanel.hidden = summary === null;
+  const state = resultOverlay.state(session, summary !== null);
+  resultPanel.hidden = state !== "open";
+  resultReopen.hidden = state !== "closed";
   if (!summary) return null;
-  resultHeadline.textContent = summary.headline;
-  resultReason.textContent = stripRuleIds(summary.reasonText);
+  const model = resultOverlayModel(summary, HUMAN, data.config.powerToWin, session.options.seed);
+  resultCard.className = `result-card mood-${model.mood}`;
+  resultHeadline.textContent = model.headline;
+  resultSubline.textContent = model.subline;
+  resultReason.textContent = stripRuleIds(model.reason);
+  resultNewGame.textContent = model.newGameLabel;
   const head = document.createElement("tr");
-  for (const name of RESULT_COLUMNS) {
+  for (const name of model.columns) {
     const th = document.createElement("th");
     th.textContent = name;
     head.append(th);
   }
-  const rows = summary.rows.map((row) => {
+  const rows = model.rows.map((row) => {
     const tr = document.createElement("tr");
-    if (row.isViewer) tr.className = "viewer";
-    for (const text of [placementText(row), row.name, row.leader, `${row.life}♥`, `${row.power}/${data.config.powerToWin}`, outcomeText(row)]) {
+    tr.className = `place-${row.placement}${row.isViewer ? " viewer" : ""}`;
+    row.cells.forEach((text, i) => {
       const td = document.createElement("td");
+      if (i === 0) td.className = "place";
       td.textContent = text;
       tr.append(td);
-    }
+    });
     return tr;
   });
   resultTable.replaceChildren(head, ...rows);
@@ -382,6 +400,19 @@ buttons.newGame.addEventListener("click", () =>
     return `Neue Partie mit Seed ${session.options.seed}.`;
   }),
 );
+// G1h: Knöpfe der Ergebnis-Einblendung.
+resultNewGame.addEventListener("click", () => {
+  seedInput.value = String(nextSeed(session.options.seed));
+  buttons.newGame.click();
+});
+resultClose.addEventListener("click", () => {
+  resultOverlay.dismiss();
+  render();
+});
+resultReopen.addEventListener("click", () => {
+  resultOverlay.reopen();
+  render();
+});
 buttons.pass.addEventListener("click", () =>
   guarded(() =>
     resolveRound(() => {

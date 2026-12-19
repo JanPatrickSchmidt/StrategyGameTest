@@ -56,7 +56,6 @@
   .score-wrap { overflow-x: auto; }
   #score-header { margin: 0 0 6px; font-weight: 600; }
   /* C6b: Ergebnis am Spielende. */
-  #result { border-color: var(--accent); }
   #result-headline { font-size: 1.15rem; font-weight: 700; margin: 0 0 4px; color: var(--accent); }
   #result-reason { margin: 0 0 8px; color: var(--muted); font-size: 0.9rem; }
   #result-table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
@@ -170,6 +169,26 @@
   .shop-info { margin: 6px 0 0; padding-top: 5px; border-top: 1px solid var(--line); font-size: 0.8rem; color: var(--ink); white-space: pre-line;
     flex: 0 0 auto; min-height: 2.6em; max-height: 6.2em; overflow-y: auto; }
   #planning .shop-toggle { border-color: var(--accent); }
+  /* G1h: Partieende als Einblendung über dem Brett (über der Kaufleiste); das Brett bleibt abgedunkelt dahinter sichtbar. */
+  #board-area #result { position: absolute; inset: 0; z-index: 6; display: grid; place-items: center; padding: 16px;
+    background: rgba(20, 18, 16, 0.55); }
+  .result-card { width: min(640px, 100%); max-height: 100%; overflow: auto; background: rgba(47, 44, 40, 0.97);
+    border: 2px solid var(--accent); border-radius: 14px; padding: 16px 20px 14px; box-shadow: 0 12px 36px rgba(0,0,0,0.6); text-align: center; }
+  .result-card.mood-loss { border-color: var(--line); }
+  .result-card #result-headline { font-size: 1.9rem; margin: 0 0 2px; letter-spacing: 0.01em; }
+  .result-card.mood-loss #result-headline { color: var(--ink); }
+  #result-subline { margin: 0 0 6px; font-size: 1.05rem; font-weight: 600; }
+  .result-card #result-reason { margin: 0 auto 10px; max-width: 52ch; }
+  .result-card #result-table { text-align: left; }
+  #result-table td.place { white-space: nowrap; }
+  #result-table td.place::before { content: ""; display: inline-block; width: 0.8em; height: 0.8em; border-radius: 50%; margin-right: 6px;
+    vertical-align: -0.05em; background: transparent; border: 1px solid var(--line); }
+  #result-table tr.place-1 td.place::before { background: #e0be5c; border-color: #e0be5c; }
+  #result-table tr.place-2 td.place::before { background: #c3c7cc; border-color: #c3c7cc; }
+  #result-table tr.place-3 td.place::before { background: #b9794a; border-color: #b9794a; }
+  .result-actions { justify-content: center; margin-top: 12px; }
+  #board-area #result-reopen { position: absolute; top: 8px; right: 8px; z-index: 6; border-color: var(--accent);
+    background: rgba(36, 34, 31, 0.92); }
   /* G1c: Spielerleiste – je Spieler eine Kachel in seiner Spielerfarbe (wie auf dem Brett), Einzelheiten beim Überfahren. */
   #scoreboard { display: flex; flex-direction: column; gap: 6px; }
   .player-tile { --player-color: #888888; border: 1px solid var(--line); border-left: 6px solid var(--player-color);
@@ -190,8 +209,6 @@
   .tile-details dt { color: var(--muted); }
   .tile-details dd { margin: 0; }
   .player-tile:hover .tile-details, .player-tile:focus-visible .tile-details { display: grid; }
-  #side #result-table { font-size: 0.78rem; }
-  #side #result-table th, #side #result-table td { padding: 3px 3px; }
   #side details > summary { cursor: pointer; font-weight: 600; }
   #side details > summary + * { margin-top: 6px; }
   /* Schmale Fenster (kein Ziel von G, nur damit nichts unbedienbar wird): wieder eine scrollbare Spalte. */
@@ -244,14 +261,22 @@
       <button id="replay-skip">Kampf überspringen</button>
       <button id="replay-skip-all">Alle überspringen</button>
     </div>
+    <div id="result" role="dialog" aria-label="Ergebnis der Partie" hidden>
+      <div id="result-card" class="result-card">
+        <p id="result-headline"></p>
+        <p id="result-subline"></p>
+        <p id="result-reason"></p>
+        <div class="score-wrap"><table id="result-table"></table></div>
+        <div class="row result-actions">
+          <button id="result-new-game" class="primary">Neue Partie</button>
+          <button id="result-close">Brett ansehen</button>
+        </div>
+      </div>
+    </div>
+    <button id="result-reopen" hidden>Ergebnis anzeigen</button>
     <p id="no-3d" class="hint" hidden>3D-Anzeige in diesem Browser nicht verfügbar (WebGL fehlt); die Planung unten und die Details rechts funktionieren trotzdem.</p>
   </section>
   <aside id="side">
-    <div id="result" class="panel" hidden>
-      <p id="result-headline"></p>
-      <p id="result-reason"></p>
-      <div class="score-wrap"><table id="result-table"></table></div>
-    </div>
     <div id="players" class="panel">
       <div id="scoreboard" aria-label="Spieler"></div>
       <p class="hint" style="margin:6px 0 0">Farbe wie auf dem Brett. Leben (♥) und Macht (✦) mit der Änderung der letzten Runde in Klammern; Machtsieg bei <span id="power-goal"></span> Machtpunkten. Serie = gewonnene bzw. verlorene Runden in Folge mit dem Bonusgold je Runde. Maus auf eine Kachel: Ast, Mitte, Schatzkammer, Karten und Fronten.</p>
