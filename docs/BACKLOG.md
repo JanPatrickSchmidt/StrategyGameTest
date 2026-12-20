@@ -215,7 +215,7 @@ Grundsätze: `docs/spec/balancing.md`.
       - geänderter Text in einem Anführer-Ast
     - Eine neue Karte mit neuer `id` fällt nicht auf.
     - `packages/engine/src/startValues/README.md` und `packages/engine/data/README.md` (Abschnitt „±50-%-Wächter“) beschreiben die Erweiterung.
-  - [ ] **P27 Hilfe-Texte der Partie-Seite korrigieren (R-11.3, G2a)** – aus Prüfung 2026-12-20 (A2, A3). Zwei Texte, die Spieler sehen, sind falsch:
+  - [x] **P27 Hilfe-Texte der Partie-Seite korrigieren (R-11.3, G2a)** (erledigt 2026-12-20: R-11.3-Hilfetext in `ruleHelp.ts` und Figuren-Satz mit Link auf `figuren.html` in `apps/client/index.html` korrigiert, 2 neue Tests in `planSteps.test.ts`, Seite neu gebaut) – aus Prüfung 2026-12-20 (A2, A3). Zwei Texte, die Spieler sehen, sind falsch:
     - (a) `apps/client/src/ruleHelp.ts`, Eintrag R-11.3, sagt „wollen mehrere Spieler zusammen mehr, wird aufgeteilt“. Laut Spec R-11.3 bekommen alle ihre (je Spieler auf den Stapelstand begrenzten) Kopien; fehlende Kopien werden erzeugt, der Stapel geht auf 0. Die Engine macht es richtig (`economy.test.ts`).
     - (b) `apps/client/index.html`, Hilfe-Text, erklärt noch die alten Formen („hohe Figur mit Kopf = Anführer, Block = Nahkampf, Kegel = Fernkampf, Kugel = Token“). Seit G2a stehen dort Figuren je Einheit. Den Satz an die Figuren anpassen, z. B. eigene Figur je Einheit, Spielerfarbe als Akzent, Anführer und Tokens erkennbar, verwundet grau und schräg (Darstellung nach dem heutigen Stand prüfen). Dazu ein Hinweis auf `figuren.html`.
 

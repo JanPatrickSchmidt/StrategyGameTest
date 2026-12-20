@@ -125,6 +125,25 @@ describe("G1f: Regel-Kennungen in die Hilfe", () => {
     expect(help.find((r) => r.id === "R-13.3")?.text).toContain(`${data.config.powerToWin} Machtpunkte`);
   });
 
+  it("R-11.3: Hilfetext zu gleichzeitigen Käufen – alle bekommen ihre Kopien, fehlende werden erzeugt, nichts wird aufgeteilt", () => {
+    const text = ruleHelp(data).find((r) => r.id === "R-11.3")?.text ?? "";
+    expect(text).toContain("bekommen trotzdem alle ihre Kopien");
+    expect(text).toContain("Fehlende Kopien werden erzeugt");
+    expect(text).toContain("Stapel steht danach auf 0");
+    expect(text).not.toMatch(/aufgeteilt/i);
+  });
+
+  it("G2a: Hilfe-Text der Spielseite beschreibt Figuren je Einheit statt der alten Formen und verweist auf die Figuren-Übersicht", () => {
+    const html = readFileSync(resolve(here, "../index.html"), "utf8");
+    const hint = html.match(/<p class="hint">Die echte Engine[\s\S]*?<\/p>/)?.[0] ?? "";
+    expect(hint).not.toBe("");
+    for (const old of ["Block", "Kegel", "Kugel"]) expect(hint, `alte Form „${old}“`).not.toContain(old);
+    expect(hint).toContain("eigene Figur");
+    expect(hint).toContain("Spielerfarbe als Akzent");
+    expect(hint).toContain("grau und schräg = verwundet");
+    expect(hint).toContain('href="figuren.html"');
+  });
+
   it("G1f: Planung und Spielseite zeigen keine Regel- oder Aufgaben-Kennungen mehr in festen Texten; die Hilfe hat die Regel-Liste", () => {
     const panel = readFileSync(resolve(here, "planningPanel.ts"), "utf8");
     // Nur Zeichenketten prüfen (Kommentare dürfen Kennungen nennen).

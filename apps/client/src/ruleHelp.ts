@@ -41,7 +41,7 @@ export function ruleHelp(data: GameData): RuleHelpEntry[] {
     { id: "R-3.6", title: "Kapazität", text: `An deinen Fronten und in der Mitte stehen zusammen höchstens ${c.boardCapacity} Einheiten; Anführer und Tokens zählen nicht mit. Ab Anführer-Stufe 2 und 4 je ein Platz mehr.` },
     { id: "R-6.4", title: "Ressourcen", text: "Ressourcenkarten auf der Hand werden zu Beginn des Ausspielens automatisch ausgespielt; ihr Gold kommt in den Rundenvorrat." },
     { id: "R-7.6", title: "Entnahme", text: "Gold aus der Schatzkammer darfst du in jedem Schritt in den Rundenvorrat nehmen; fehlt beim Bezahlen Gold, wird es ohnehin aus der Schatzkammer genommen." },
-    { id: "R-11.3", title: "Gleichzeitige Käufe", text: "Alle Käufe werden beim Aufdecken gleichzeitig ausgewertet. Von einem Stapel kannst du höchstens so viele Kopien kaufen, wie er zu Rundenbeginn hat; wollen mehrere Spieler zusammen mehr, wird aufgeteilt." },
+    { id: "R-11.3", title: "Gleichzeitige Käufe", text: "Alle Käufe werden beim Aufdecken gleichzeitig ausgewertet. Von einem Stapel kannst du höchstens so viele Kopien kaufen, wie er zu Rundenbeginn hat. Wollen mehrere Spieler zusammen mehr, bekommen trotzdem alle ihre Kopien: Fehlende Kopien werden erzeugt, der Stapel steht danach auf 0." },
     { id: "R-11.4", title: "Leerer Stapel", text: "Aus einem leeren Stapel kann nicht gekauft werden." },
     { id: "R-12.5", title: "Übriges Gold", text: "Was am Rundenende im Rundenvorrat übrig ist, geht automatisch in die Schatzkammer; Gold verfällt nie." },
     { id: "R-13.2", title: "Platzierung", text: "Wer später ausscheidet, ist besser platziert. Scheiden mehrere gleichzeitig aus, entscheidet das Leben vor dem Schaden dieser Runde, dann die Machtpunkte." },
