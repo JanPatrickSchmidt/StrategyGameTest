@@ -192,6 +192,38 @@ Ziel: Jan spielt im Browser gegen 3 Bots, mit schlichter 3D-Darstellung.
 
 Grundsätze: `docs/spec/balancing.md`.
 
+- **Aus der Prüfung vom 2026-12-20** (`docs/berichte/pruefung-2026-12-20.md`) – vor B2 und vor G3 erledigen, in dieser Reihenfolge. Beide hängen nicht von F81 ab:
+  - [ ] **P26 Wächter: auch Kartentext ohne Zahlen bleibt unverändert (CLAUDE.md „Kartentexte“, B-3)** – aus Prüfung 2026-12-20 (A1). Der Wächter (`packages/engine/src/startValues/startValueGuard.ts`, `startValues.test.ts`) vergleicht nur Zahlen (`collectNumbers`). Textfelder fallen nicht auf: `keywords`, `race`, `class`, `pool`, `trigger`, `op`, `stat`, `target`, `duration`, `condition`. Neue Zahlen ohne Startwert auch nicht, z. B. ein zusätzlicher Effekt auf einer bestehenden Karte. Probe in einer Kopie: Schildwall-Veteran mit `keywords: ["firstStrike"]` → alle 1360 Tests grün. Heute sind alle Nicht-Zahlen-Felder gleich der eingefrorenen Fassung.
+    - Für jede Karte und jeden Anführer, die es in der eingefrorenen Fassung (`startValues/cards.json`, `startValues/leaders.json`) gibt, gilt:
+      - Jeder Wert, der keine Zahl ist (Zeichenketten, Wahrheitswerte, Listen von Zeichenketten wie `keywords`), muss gleich dem Startwert bleiben.
+      - Die Menge der Pfade (Zahlen und Nicht-Zahlen) muss gleich bleiben. Kein Feld, kein Effekt und keine Fähigkeit kommt hinzu oder fällt weg.
+      - Ausnahmen gibt es nur über eine Liste mit Bezug auf Jans Freigabe, wie bei `CARD_START_OVERRIDES`.
+    - Neue Karten oder Anführer (neue `id`) prüft der Wächter weiter nicht. Neue Inhalte kommen über eigene Backlog-Aufgaben (z. B. V2).
+    - Für `config.json` dasselbe: Nicht-Zahlen-Werte und die Menge der Pfade bleiben gleich, Ausnahmen über eine Liste mit Freigabe.
+    - Den heutigen Test „B-3: Probe – … neue Zahlen ohne Startwert nicht“ so anpassen, dass eine neue Zahl in einer **bestehenden** Karte auffällt und eine neue Karte nicht. Das ist eine Verschärfung, keine Abschwächung.
+
+    Abnahme:
+    - Der heutige Datenstand besteht den Wächter.
+    - Neue Proben-Tests („B-3: Probe – …“) schlagen jeweils mit klarer Meldung (Pfad, Start, jetzt) an:
+      - Schlüsselwort ergänzt (Schildwall-Veteran `firstStrike`)
+      - Auslöser geändert
+      - `stat` eines Buffs geändert
+      - Ziel eines Effekts geändert
+      - Rasse einer Karte geändert
+      - zusätzlicher Effekt auf einer bestehenden Karte
+      - entfernte Fähigkeit
+      - geänderter Text in einem Anführer-Ast
+    - Eine neue Karte mit neuer `id` fällt nicht auf.
+    - `packages/engine/src/startValues/README.md` und `packages/engine/data/README.md` (Abschnitt „±50-%-Wächter“) beschreiben die Erweiterung.
+  - [ ] **P27 Hilfe-Texte der Partie-Seite korrigieren (R-11.3, G2a)** – aus Prüfung 2026-12-20 (A2, A3). Zwei Texte, die Spieler sehen, sind falsch:
+    - (a) `apps/client/src/ruleHelp.ts`, Eintrag R-11.3, sagt „wollen mehrere Spieler zusammen mehr, wird aufgeteilt“. Laut Spec R-11.3 bekommen alle ihre (je Spieler auf den Stapelstand begrenzten) Kopien; fehlende Kopien werden erzeugt, der Stapel geht auf 0. Die Engine macht es richtig (`economy.test.ts`).
+    - (b) `apps/client/index.html`, Hilfe-Text, erklärt noch die alten Formen („hohe Figur mit Kopf = Anführer, Block = Nahkampf, Kegel = Fernkampf, Kugel = Token“). Seit G2a stehen dort Figuren je Einheit. Den Satz an die Figuren anpassen, z. B. eigene Figur je Einheit, Spielerfarbe als Akzent, Anführer und Tokens erkennbar, verwundet grau und schräg (Darstellung nach dem heutigen Stand prüfen). Dazu ein Hinweis auf `figuren.html`.
+
+    Abnahme:
+    - Test „R-11.3: …“ in `apps/client/src/planSteps.test.ts` (oder eigenem `ruleHelp.test.ts`): Der Hilfetext zu R-11.3 sagt, dass alle ihre Kopien bekommen und fehlende erzeugt werden. Er enthält nicht „aufgeteilt“.
+    - Test „G2a: …“: Der Hilfe-Text in `index.html` nennt weder „Block“ noch „Kegel“ noch „Kugel“ als Darstellung von Einheiten.
+    - `npm run build:play` neu gebaut und mit committet.
+
 - **Aus der Prüfung vom 2026-12-13** (`docs/berichte/pruefung-2026-12-13.md`) – vor B2 erledigen, in dieser Reihenfolge; beide hängen nicht von F76/F77 ab:
   - [x] **P24 Wächter: nur freigegebene Zahlen dürfen sich ändern (B-3, CLAUDE.md „Kartentexte“)** – aus Prüfung 2026-12-13 (A1). Der ±50-%-Wächter (`packages/engine/src/startValues/startValueGuard.ts`, `startValues.test.ts`) erlaubt ±50 % für **jede** Zahl in `cards.json` und `leaders.json`. B-3 gibt Agenten aber nur Angriff, Leben, Durchbruch und Effektzahlen frei. Kosten, alternative Kosten, Reichweite, Panzer und Wirkungsbereiche sind Kartentext bzw. Regel. Nicht-[TUNING]-Werte in `config.json` prüft der Wächter gar nicht. Probe in einer Kopie: Erzmagier Kosten 6 → 8 und Reichweite 4 → 6, Meisterdieb Kosten 5 → 7, `pileSizeByCost`/`classPoolPileSize` +2, `combat.manaPerHitTaken` 5 → 7 – alle Tests grün. Umsetzen:
     - Karten: nur `stats.attack`, `stats.hp`, `stats.breakthrough` und Effektzahlen (`amount` in `abilities[].effects[]` bzw. `effects[]` von Zaubern) dürfen um ±50 % vom Startwert abweichen. Jede andere Zahl muss gleich dem Startwert bleiben (z. B. `cost`, `altCost.*`, `stats.range`, `stats.armor`).
