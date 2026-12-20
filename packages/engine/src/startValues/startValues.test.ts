@@ -8,6 +8,8 @@ import startLeaders from "./leaders.json";
 import {
   type GuardViolation,
   checkStartValues,
+  checkTextAndStructure,
+  collectLeaves,
   collectNumbers,
   isTunableCardPath,
   isTunableLeaderPath,
@@ -15,7 +17,17 @@ import {
   type StartValueOverride,
   withinFiftyPercent,
 } from "./startValueGuard";
-import { CARD_START_OVERRIDES, CONFIG_RANGE_RELEASES, CONFIG_START_OVERRIDES, isTuningConfigPath, LEADER_START_OVERRIDES, TUNING_CONFIG_PATHS } from "./tuning";
+import {
+  CARD_START_OVERRIDES,
+  CARD_TEXT_OVERRIDES,
+  CONFIG_RANGE_RELEASES,
+  CONFIG_START_OVERRIDES,
+  CONFIG_TEXT_OVERRIDES,
+  isTuningConfigPath,
+  LEADER_START_OVERRIDES,
+  LEADER_TEXT_OVERRIDES,
+  TUNING_CONFIG_PATHS,
+} from "./tuning";
 
 type DataSet = { cards: unknown; config: unknown; leaders: unknown };
 
@@ -44,6 +56,10 @@ function guard(now: DataSet): GuardViolation[] {
       tunable: () => false,
       ranges: CONFIG_RANGE_RELEASES,
     }),
+    // P26: Kartentext ohne Zahlen und die Menge der Pfade bleiben gleich (neue Karten/Anführer mit neuer id ausgenommen).
+    ...checkTextAndStructure(startCards.cards, now.cards, { overrides: CARD_TEXT_OVERRIDES, label: "Karte", onlyStartIds: true }),
+    ...checkTextAndStructure(startLeaders, now.leaders, { overrides: LEADER_TEXT_OVERRIDES, label: "Anführer", onlyStartIds: true }),
+    ...checkTextAndStructure(startConfig, now.config, { overrides: CONFIG_TEXT_OVERRIDES, label: "Konfiguration" }),
   ];
 }
 
@@ -68,6 +84,15 @@ function withChange(part: keyof DataSet, path: string, change: (value: number) =
   const value = record[last];
   if (typeof value !== "number") throw new Error(`Pfad ${path}: keine Zahl`);
   record[last] = change(value);
+  return copy;
+}
+
+/** Kopie der aktuellen Daten, in der `edit` das Objekt an `path` (Pfad wie `collectLeaves`, Listen über id/Index) ändert. */
+function withEdit(part: keyof DataSet, path: string, edit: (target: Record<string, unknown>) => void): DataSet {
+  const copy: DataSet = structuredClone(current);
+  const target = path.split(".").reduce<unknown>(step, copy[part]);
+  if (typeof target !== "object" || target === null || Array.isArray(target)) throw new Error(`Pfad ${path} nicht gefunden`);
+  edit(target as Record<string, unknown>);
   return copy;
 }
 
@@ -146,7 +171,7 @@ describe("B-3: ±50-%-Wächter gegen die eingefrorenen Startwerte (P22)", () => 
     expect(guard(withChange("config", "starMultiplier.3", () => 1.5)).map((v) => v.path)).toEqual(["starMultiplier.3"]);
   });
 
-  it("B-3: Probe – entfernte Zahl und Startwert 0 fallen auf, neue Zahlen ohne Startwert nicht", () => {
+  it("B-3: Probe – entfernte Zahl, Startwert 0 und neue Zahl in einer bestehenden Karte fallen auf, eine neue Karte nicht (P26)", () => {
     const removed = structuredClone(current);
     removed.cards = (currentCards.cards as readonly { id: string }[]).filter((c) => c.id !== "fence");
     expect(guard(removed).some((v) => v.message.startsWith("Karte: fence.cost: Zahl fehlt"))).toBe(true);
@@ -155,6 +180,13 @@ describe("B-3: ±50-%-Wächter gegen die eingefrorenen Startwerte (P22)", () => 
     const added = structuredClone(current);
     added.cards = [...currentCards.cards, { id: "new_card", cost: 99 }];
     expect(guard(added)).toEqual([]);
+    // P26: eine neue Zahl in einer bestehenden Karte fällt dagegen auf.
+    const extra = withEdit("cards", "recruit.stats", (stats) => {
+      stats.armor = 1;
+    });
+    expect(guard(extra).map((v) => v.message)).toEqual([
+      "Karte: recruit.stats.armor: Start (fehlt), jetzt 1 – Feld hinzugefügt, nicht freigegeben (B-3: Kartentext, Änderung nur mit Jans Freigabe)",
+    ]);
   });
 
   it("B-3: Grenzen – genau ±50 % sind erlaubt, darüber nicht", () => {
@@ -276,5 +308,168 @@ describe("B-3: von Jan freigegebene Bereiche (B2d2, F76/F74)", () => {
     expect(checkStartValues(startConfig, currentConfig, { paths: [], ranges: [release] }).map((v) => v.message)).toEqual([
       "gibt_es_nicht: Bereichsfreigabe ohne Startwert",
     ]);
+  });
+});
+
+describe("B-3: Kartentext ohne Zahlen und Struktur bleiben unverändert (P26)", () => {
+  const textRule = "nicht freigegeben (B-3: Kartentext, Änderung nur mit Jans Freigabe)";
+
+  it("B-3: der heutige Datenstand besteht den Text- und Struktur-Wächter (Karten, Anführer, config.json)", () => {
+    expect(checkTextAndStructure(startCards.cards, currentCards.cards, { overrides: CARD_TEXT_OVERRIDES, onlyStartIds: true })).toEqual([]);
+    expect(checkTextAndStructure(startLeaders, currentLeaders, { overrides: LEADER_TEXT_OVERRIDES, onlyStartIds: true })).toEqual([]);
+    expect(checkTextAndStructure(startConfig, currentConfig, { overrides: CONFIG_TEXT_OVERRIDES })).toEqual([]);
+    expect(guard(current)).toEqual([]);
+  });
+
+  it("B-3: Blätter umfassen Text, null, Wahrheitswerte und Listen wie keywords als Ganzes; Kommentare zählen nicht", () => {
+    const leaves = new Map(collectLeaves(startCards.cards).map((l) => [l.path, l.value]));
+    expect(leaves.get("mercenary.race")).toBe("human");
+    expect(leaves.get("recruit.race")).toBeNull();
+    expect(leaves.get("blade_dancer.keywords")).toEqual(["firstStrike"]);
+    expect(leaves.get("goblin_skirmisher.abilities.0.trigger")).toBe("onDeath");
+    expect(leaves.get("archmage.abilities.0.effects.0.amount")).toBe(6);
+    expect(collectLeaves(startConfig).some((l) => l.path.startsWith("_"))).toBe(false);
+    expect(collectLeaves({ a: [], b: {} })).toEqual([
+      { path: "a", value: [] },
+      { path: "b", value: {} },
+    ]);
+  });
+
+  it("B-3: Ausnahmen für Text und Struktur nur mit Jans Freigabe (zurzeit keine)", () => {
+    for (const o of [...CARD_TEXT_OVERRIDES, ...LEADER_TEXT_OVERRIDES, ...CONFIG_TEXT_OVERRIDES]) expect(o.reason).toMatch(/Jan/);
+    const changed = withEdit("cards", "shieldwall_veteran", (card) => {
+      card.keywords = ["firstStrike"];
+    });
+    const released = [{ path: "shieldwall_veteran.keywords", start: ["firstStrike"], reason: "Probe (Jan)" }];
+    expect(checkTextAndStructure(startCards.cards, changed.cards, { overrides: released, onlyStartIds: true })).toEqual([]);
+    expect(checkTextAndStructure(startCards.cards, changed.cards, { overrides: [], onlyStartIds: true })).toHaveLength(1);
+  });
+
+  it("B-3: Probe – Schlüsselwort ergänzt (Schildwall-Veteran firstStrike) fällt auf", () => {
+    const violations = guard(
+      withEdit("cards", "shieldwall_veteran", (card) => {
+        card.keywords = ["firstStrike"];
+      }),
+    );
+    expect(violations.map((v) => v.message)).toEqual([
+      `Karte: shieldwall_veteran.keywords: Start (fehlt), jetzt ["firstStrike"] – Feld hinzugefügt, ${textRule}`,
+    ]);
+    // Auch ein weiteres Schlüsselwort in einer bestehenden Liste fällt auf.
+    const more = withEdit("cards", "blade_dancer", (card) => {
+      card.keywords = ["firstStrike", "taunt"];
+    });
+    expect(guard(more).map((v) => v.message)).toEqual([
+      `Karte: blade_dancer.keywords: Start ["firstStrike"], jetzt ["firstStrike","taunt"] – Text geändert, ${textRule}`,
+    ]);
+  });
+
+  it("B-3: Probe – Auslöser einer Fähigkeit geändert fällt auf", () => {
+    const violations = guard(
+      withEdit("cards", "goblin_skirmisher.abilities.0", (ability) => {
+        ability.trigger = "onKill";
+      }),
+    );
+    expect(violations.map((v) => v.message)).toEqual([
+      `Karte: goblin_skirmisher.abilities.0.trigger: Start "onDeath", jetzt "onKill" – Text geändert, ${textRule}`,
+    ]);
+  });
+
+  it("B-3: Probe – stat eines Buffs geändert fällt auf", () => {
+    const violations = guard(
+      withEdit("cards", "runesmith.abilities.0.effects.0", (effect) => {
+        effect.stat = "attack";
+      }),
+    );
+    expect(violations.map((v) => v.message)).toEqual([
+      `Karte: runesmith.abilities.0.effects.0.stat: Start "armor", jetzt "attack" – Text geändert, ${textRule}`,
+    ]);
+  });
+
+  it("B-3: Probe – Ziel eines Effekts geändert fällt auf", () => {
+    const violations = guard(
+      withEdit("cards", "apprentice.abilities.0.effects.0", (effect) => {
+        effect.target = "weakestEnemy";
+      }),
+    );
+    expect(violations.map((v) => v.message)).toEqual([
+      `Karte: apprentice.abilities.0.effects.0.target: Start "currentTarget", jetzt "weakestEnemy" – Text geändert, ${textRule}`,
+    ]);
+  });
+
+  it("B-3: Probe – Rasse einer Karte geändert fällt auf (auch von null auf eine Rasse)", () => {
+    expect(
+      guard(
+        withEdit("cards", "mercenary", (card) => {
+          card.race = "elf";
+        }),
+      ).map((v) => v.message),
+    ).toEqual([`Karte: mercenary.race: Start "human", jetzt "elf" – Text geändert, ${textRule}`]);
+    expect(
+      guard(
+        withEdit("cards", "recruit", (card) => {
+          card.race = "dwarf";
+        }),
+      ).map((v) => v.path),
+    ).toEqual(["recruit.race"]);
+  });
+
+  it("B-3: Probe – zusätzlicher Effekt auf einer bestehenden Karte fällt auf (Text und Zahl)", () => {
+    const violations = guard(
+      withEdit("cards", "goblin_skirmisher.abilities.0", (ability) => {
+        (ability.effects as unknown[]).push({ op: "gainGold", amount: 1 });
+      }),
+    );
+    expect(violations.map((v) => v.message)).toEqual([
+      `Karte: goblin_skirmisher.abilities.0.effects.1.op: Start (fehlt), jetzt "gainGold" – Feld hinzugefügt, ${textRule}`,
+      `Karte: goblin_skirmisher.abilities.0.effects.1.amount: Start (fehlt), jetzt 1 – Feld hinzugefügt, ${textRule}`,
+    ]);
+  });
+
+  it("B-3: Probe – entfernte Fähigkeit fällt auf (Text über P26, Zahl über „Zahl fehlt“)", () => {
+    const violations = guard(
+      withEdit("cards", "archmage", (card) => {
+        delete card.abilities;
+      }),
+    );
+    const messages = violations.map((v) => v.message);
+    expect(messages).toContain("Karte: archmage.abilities.0.effects.0.amount: Zahl fehlt (Start 6)");
+    expect(messages).toContain(`Karte: archmage.abilities.0.trigger: Start "onManaFull", jetzt (fehlt) – Feld entfernt, ${textRule}`);
+    expect(violations.every((v) => v.path.startsWith("archmage.abilities.0."))).toBe(true);
+  });
+
+  it("B-3: Probe – geänderter Text in einem Anführer-Ast fällt auf", () => {
+    const violations = guard(
+      withEdit("leaders", "brann.active.branches.reach", (branch) => {
+        branch.name = "Ferne";
+      }),
+    );
+    expect(violations.map((v) => v.message)).toEqual([`Anführer: brann.active.branches.reach.name: Start "Weite", jetzt "Ferne" – Text geändert, ${textRule}`]);
+    const target = guard(
+      withEdit("leaders", "brann.active.branches.might.levels.2.effects.0", (effect) => {
+        effect.target = "allAllies";
+      }),
+    );
+    expect(target.map((v) => v.path)).toEqual(["brann.active.branches.might.levels.2.effects.0.target"]);
+  });
+
+  it("B-3: Probe – Text und neue Felder in config.json fallen auf, eine neue Karte und ein neuer Anführer nicht", () => {
+    expect(
+      guard(
+        withEdit("config", "leaderStart", (start) => {
+          start.zone = "right";
+        }),
+      ).map((v) => v.message),
+    ).toEqual([`Konfiguration: leaderStart.zone: Start "left", jetzt "right" – Text geändert, ${textRule}`]);
+    expect(
+      guard(
+        withEdit("config", "combat", (combat) => {
+          combat.manaPerKill = 3;
+        }),
+      ).map((v) => v.path),
+    ).toEqual(["combat.manaPerKill"]);
+    const added = structuredClone(current);
+    added.cards = [...currentCards.cards, { id: "new_card", type: "unit", race: "elf", keywords: ["taunt"], cost: 3 }];
+    added.leaders = [...currentLeaders, { id: "new_leader", name: "Neu", stats: { hp: 10 } }];
+    expect(guard(added)).toEqual([]);
   });
 });

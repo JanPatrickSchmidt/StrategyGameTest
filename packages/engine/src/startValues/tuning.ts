@@ -1,4 +1,4 @@
-import type { RangeRelease, StartValueOverride } from "./startValueGuard";
+import type { RangeRelease, StartValueOverride, StructureOverride } from "./startValueGuard";
 
 /**
  * Die mit [TUNING] markierten Werte der Spec und ihr Pfad in `config.json`.
@@ -82,3 +82,16 @@ export const CONFIG_RANGE_RELEASES: readonly RangeRelease[] = [
     reason: "F76/F74 (Jan, 2026-12-15): Startleben erhöhen, Bereich 45–60, siehe docs/ENTSCHEIDUNGEN.md",
   },
 ];
+
+/**
+ * Ausnahmen vom Text- und Struktur-Wächter (P26), nur mit Jans Freigabe: Kartentext ohne Zahlen (z. B. `keywords`,
+ * `trigger`, `target`, `race`) und hinzugefügte oder entfernte Felder, Effekte und Fähigkeiten. Pfad wie `collectLeaves`,
+ * `start` ist der Zustand nach der Freigabe (`undefined` = Pfad gibt es nicht mehr). Zurzeit keine.
+ */
+export const CARD_TEXT_OVERRIDES: readonly StructureOverride[] = [];
+
+/** Wie `CARD_TEXT_OVERRIDES`, für Anführer (Pfad z. B. `vex.active.branches.double.name`). Zurzeit keine. */
+export const LEADER_TEXT_OVERRIDES: readonly StructureOverride[] = [];
+
+/** Wie `CARD_TEXT_OVERRIDES`, für `config.json` (Nicht-Zahlen-Werte und die Menge der Pfade). Zurzeit keine. */
+export const CONFIG_TEXT_OVERRIDES: readonly StructureOverride[] = [];

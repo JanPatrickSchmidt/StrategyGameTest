@@ -165,3 +165,125 @@ export function checkStartValues(
   }
   return violations;
 }
+
+/**
+ * P26: Kartentext ohne Zahlen. Ein Blatt ist eine Zahl, eine Zeichenkette, ein Wahrheitswert, `null` oder eine Liste
+ * ohne Objekte darin (z. B. `keywords`), die als Ganzes verglichen wird. Leere Objekte zählen auch als Blatt.
+ */
+export type LeafValue = number | string | boolean | null | readonly LeafValue[] | Record<string, never>;
+export type Leaf = { path: string; value: LeafValue };
+
+/**
+ * Ausnahme mit Bezug auf Jans Freigabe für den Text- und Struktur-Wächter: ersetzt den Startzustand eines Pfades.
+ * `start: undefined` heißt „den Pfad gibt es ab der Freigabe nicht (mehr)“, z. B. für eine freigegebene entfernte Fähigkeit;
+ * ein Wert erlaubt einen neuen Pfad bzw. einen neuen Text.
+ */
+export type StructureOverride = { path: string; start: LeafValue | undefined; reason: string };
+
+function isPrimitive(value: unknown): value is number | string | boolean | null {
+  return value === null || typeof value === "number" || typeof value === "string" || typeof value === "boolean";
+}
+
+/** Sammelt alle Blätter (Zahlen und Nicht-Zahlen) mit Pfad, benannt wie `collectNumbers`. */
+export function collectLeaves(value: unknown, prefix = ""): Leaf[] {
+  const join = (key: string): string => (prefix ? `${prefix}.${key}` : key);
+  if (isPrimitive(value)) return [{ path: prefix, value }];
+  if (Array.isArray(value)) {
+    if (value.every(isPrimitive)) return [{ path: prefix, value: value as readonly LeafValue[] }];
+    return value.flatMap((element, index) => collectLeaves(element, join(keyOfElement(element, index))));
+  }
+  if (isRecord(value)) {
+    const entries = Object.entries(value).filter(([key]) => !key.startsWith("_"));
+    if (entries.length === 0) return [{ path: prefix, value: {} }];
+    return entries.flatMap(([key, child]) => collectLeaves(child, join(key)));
+  }
+  return [];
+}
+
+function show(value: LeafValue | undefined): string {
+  return value === undefined ? "(fehlt)" : JSON.stringify(value);
+}
+
+function sameLeaf(a: LeafValue, b: LeafValue): boolean {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
+/** Die `id`s der obersten Liste (Karten, Anführer); leer, wenn der Wert keine Liste mit `id`s ist. */
+function topLevelIds(value: unknown): Set<string> {
+  if (!Array.isArray(value)) return new Set();
+  return new Set(value.filter(isRecord).flatMap((e) => (typeof e.id === "string" ? [e.id] : [])));
+}
+
+/**
+ * Prüft Kartentext und Struktur gegen die eingefrorene Fassung (P26):
+ * - Jedes Blatt, das keine Zahl ist (Text, Wahrheitswert, `null`, Listen wie `keywords`), bleibt gleich dem Startwert.
+ * - Die Menge der Pfade (Zahlen und Nicht-Zahlen) bleibt gleich: kein Feld, Effekt oder Ast kommt hinzu oder fällt weg.
+ *   Wird aus einer Zahl etwas anderes (oder umgekehrt), fällt das ebenfalls auf.
+ * - Zahlenwerte selbst und fehlende Zahlen meldet `checkStartValues`.
+ * Mit `onlyStartIds` (Karten, Anführer) gelten neue Einträge mit neuer `id` nicht als Änderung: neue Inhalte kommen über
+ * eigene Backlog-Aufgaben. Ausnahmen nur über `overrides` mit Jans Freigabe.
+ */
+export function checkTextAndStructure(
+  start: unknown,
+  now: unknown,
+  options: { overrides?: readonly StructureOverride[]; label?: string; onlyStartIds?: boolean } = {},
+): GuardViolation[] {
+  const label = options.label ? `${options.label}: ` : "";
+  let current = now;
+  if (options.onlyStartIds && Array.isArray(now)) {
+    const ids = topLevelIds(start);
+    current = now.filter((e: unknown) => !(isRecord(e) && typeof e.id === "string" && !ids.has(e.id)));
+  }
+  const startLeaves = new Map<string, LeafValue | undefined>(collectLeaves(start).map((l) => [l.path, l.value]));
+  const nowLeaves = new Map(collectLeaves(current).map((l) => [l.path, l.value]));
+  const overrides = new Map((options.overrides ?? []).map((o) => [o.path, o]));
+  for (const o of overrides.values()) startLeaves.set(o.path, o.start);
+
+  const violations: GuardViolation[] = [];
+  const nanOr = (v: LeafValue | undefined): number => (typeof v === "number" ? v : Number.NaN);
+  const note = (path: string): string => {
+    const o = overrides.get(path);
+    return o ? ` (Startzustand nach Freigabe: ${o.reason})` : "";
+  };
+  const textRule = "nicht freigegeben (B-3: Kartentext, Änderung nur mit Jans Freigabe)";
+
+  for (const [path, startValue] of startLeaves) {
+    if (startValue === undefined) continue;
+    const nowValue = nowLeaves.get(path);
+    if (nowValue === undefined && typeof startValue === "number" && !overrides.has(path)) {
+      // Fehlende Zahl meldet checkStartValues („Zahl fehlt“).
+    } else if (nowValue === undefined) {
+      violations.push({
+        path,
+        start: nanOr(startValue),
+        now: undefined,
+        message: `${label}${path}: Start ${show(startValue)}, jetzt ${show(undefined)} – Feld entfernt, ${textRule}${note(path)}`,
+      });
+    } else if (typeof startValue === "number" && typeof nowValue === "number") {
+      // Zahlenwert: prüft checkStartValues.
+    } else if (!sameLeaf(startValue, nowValue)) {
+      violations.push({
+        path,
+        start: nanOr(startValue),
+        now: typeof nowValue === "number" ? nowValue : undefined,
+        message: `${label}${path}: Start ${show(startValue)}, jetzt ${show(nowValue)} – Text geändert, ${textRule}${note(path)}`,
+      });
+    }
+  }
+  for (const [path, nowValue] of nowLeaves) {
+    if (startLeaves.get(path) !== undefined) continue;
+    violations.push({
+      path,
+      start: Number.NaN,
+      now: typeof nowValue === "number" ? nowValue : undefined,
+      message: `${label}${path}: Start ${show(undefined)}, jetzt ${show(nowValue)} – Feld hinzugefügt, ${textRule}${note(path)}`,
+    });
+  }
+  for (const o of overrides.values()) {
+    const frozen = collectLeaves(start).some((l) => l.path === o.path);
+    if (!frozen && o.start === undefined) {
+      violations.push({ path: o.path, start: Number.NaN, now: undefined, message: `${label}${o.path}: Ausnahme ohne Wirkung (Pfad gibt es in der Startfassung nicht)` });
+    }
+  }
+  return violations;
+}
