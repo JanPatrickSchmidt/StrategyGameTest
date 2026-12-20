@@ -158,14 +158,14 @@ export function figureRadius(model: Pick<FigureModel, "parts">): number {
 // ---------------------------------------------------------------------------------------------------------------
 // Sternstufen, Anführer-Sockel, Ersatzfiguren
 
-/** Größe je Sternstufe (R-15.1): ★2 und ★3 sind sichtbar größer. */
-export const STAR_SCALE: Readonly<Record<1 | 2 | 3, number>> = { 1: 1.1, 2: 1.24, 3: 1.38 };
+/** Größe je Sternstufe (R-15.1): ★2 und ★3 sind sichtbar größer. Seit G2c insgesamt größer (aus der Spielkamera zu klein). */
+export const STAR_SCALE: Readonly<Record<1 | 2 | 3, number>> = { 1: 1.25, 2: 1.4, 3: 1.55 };
 /** Größe der Anführer auf dem Brett (ihre Beschreibung ist schon größer als die der Karten-Einheiten). */
-export const LEADER_BOARD_SCALE = 1.1;
+export const LEADER_BOARD_SCALE = 1.25;
 
-/** Sockel unter jeder Figur: Rand in Spielerfarbe, damit der Besitzer auch aus der Ferne erkennbar ist. */
+/** Sockel unter jeder Figur: Rand in Spielerfarbe (seit G2c breiter), damit der Besitzer auch aus der Ferne erkennbar ist. */
 function plinth(diameter: number): FigurePart[] {
-  return [cyl(diameter, 0.07, diameter * 0.96, [0, 0.035, 0], "accent", undefined, 12), cyl(diameter * 0.78, 0.08, diameter * 0.76, [0, 0.045, 0], "dark", undefined, 12)];
+  return [cyl(diameter, 0.07, diameter * 0.96, [0, 0.035, 0], "accent", undefined, 12), cyl(diameter * 0.68, 0.08, diameter * 0.66, [0, 0.045, 0], "dark", undefined, 12)];
 }
 
 /**

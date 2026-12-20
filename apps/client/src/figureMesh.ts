@@ -15,17 +15,17 @@ export const FIGURE_TONES: Readonly<Record<Exclude<FigureTone, "accent" | "accen
   skinElf: "#c9b49a",
   skinDwarf: "#a87458",
   skinGoblin: "#71834a",
-  hair: "#3b2a1e",
-  rust: "#8a4a2a",
-  cloth: "#7a6f5e",
-  clothDark: "#4a433c",
-  leather: "#664831",
-  metal: "#7b7f82",
+  hair: "#5c4433",
+  rust: "#a35c37",
+  cloth: "#968a75",
+  clothDark: "#6b6156",
+  leather: "#8c6845",
+  metal: "#959a9d",
   silver: "#b9bcbc",
   gold: "#c49a48",
-  wood: "#6b4e33",
+  wood: "#8a6a47",
   bone: "#d2c6a8",
-  dark: "#242120",
+  dark: "#3e3835",
   glow: "#f2c66b",
   spirit: "#a9c6c9",
 };
@@ -93,7 +93,7 @@ export function buildFigureMesh(scene: Scene, name: string, model: FigureModel, 
   const mat = new StandardMaterial(`${name}Mat`, scene);
   mat.diffuseColor = new Color3(1, 1, 1);
   mat.specularColor = new Color3(0.08, 0.08, 0.08);
-  mat.emissiveColor = new Color3(0.13, 0.12, 0.11);
+  mat.emissiveColor = new Color3(0.17, 0.16, 0.15);
   merged.material = mat;
   merged.useVertexColors = true;
   return merged;

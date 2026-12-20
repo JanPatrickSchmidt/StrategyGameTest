@@ -58,6 +58,8 @@ interface BodyOptions {
   tabard?: boolean;
   /** Arme angehoben (Hände vor dem Körper). */
   handsForward?: boolean;
+  /** Schärpe in Spielerfarbe auf dem Rücken (G2c, Standard an). */
+  backSash?: boolean;
   scale?: number;
 }
 
@@ -85,6 +87,8 @@ function body(race: Race, opts: BodyOptions = {}): { parts: FigurePart[]; b: Bod
   const chestZ = 0.24 * W;
   if (opts.tabard) parts.push(box(0.28 * W, 0.4 * H, 0.04, [0, legH + 0.03 * H, chestZ - 0.02], "accent"));
   parts.push(cyl(0.44 * W, 0.06 * H, 0.44 * W, [0, legH + 0.02 * H, 0], opts.tabard ? "leather" : "accent", undefined, 6));
+  // G2c: Schärpe in Spielerfarbe quer über den Rücken – die eigenen Figuren sieht man im Spiel von hinten oben.
+  if (opts.backSash !== false) parts.push(box(0.09 * W, 0.4 * H, 0.04, [0, legH + torsoH * 0.55, -0.25 * W], "accent", [0.12, 0, 0.75]));
   // Arme und Hände.
   const shoulderY = legH + torsoH - 0.03 * H;
   const armH = 0.34 * H;
@@ -208,7 +212,11 @@ function model(key: string, ...groups: FigurePart[][]): FigureModel {
 
 function recruit(): FigureModel {
   const { parts, b } = body("human", { tabard: true });
-  return model("recruit", parts, hair(b), spear(b.rightHand, 1.2 * b.H), roundShield(b.leftHand, 0.36));
+  const [x, y, z] = b.rightHand;
+  const length = 1.2 * b.H;
+  // G2c: Wimpel in Spielerfarbe unter der Speerspitze unterscheidet den Rekruten vom Söldner.
+  const pennant = [box(0.26, 0.15, 0.02, [x - 0.14, y + length * 0.72, z], "accent"), cyl(0.12, 0.15, 0, [x - 0.32, y + length * 0.72, z], "accent", [0, 0, -Math.PI / 2], 3)];
+  return model("recruit", parts, hair(b), spear(b.rightHand, length), pennant, roundShield(b.leftHand, 0.36));
 }
 
 function squire(): FigureModel {
@@ -231,7 +239,8 @@ function apprentice(): FigureModel {
   return model(
     "apprentice",
     parts,
-    hood(b, "cloth", false),
+    // G2c: kleiner Spitzhut statt Kapuze – Zauberer-Silhouette, auch von oben vom Taschendieb zu unterscheiden.
+    pointedHat(b, 1.15, "cloth"),
     // Aufgeschlagenes Buch mit leuchtender Seite.
     [box(0.32, 0.04, 0.24, [x - 0.3 * b.W, y + 0.02, z + 0.08], "leather", [-0.35, 0, 0]), box(0.28, 0.02, 0.2, [x - 0.3 * b.W, y + 0.05, z + 0.08], "glow", [-0.35, 0, 0])],
     [box(0.2 * b.W, 0.42 * b.H, 0.03, [0, 0.27 * b.H, 0.17 * b.W], "accent", [0.2, 0, 0])],
@@ -240,7 +249,7 @@ function apprentice(): FigureModel {
 
 function pickpocket(): FigureModel {
   const { parts, b } = body("human", { cloth: "clothDark", scale: 0.94 });
-  return model("pickpocket", parts, hood(b, "leather"), scarf(b), dagger(b.rightHand), [ball([0.42, 0.46, 0.36], [-0.12, b.shoulderY - 0.12, -0.32 * b.W], "leather", 5), cyl(0.12, 0.1, 0.06, [-0.12, b.shoulderY + 0.14, -0.32 * b.W], "wood", undefined, 5)]);
+  return model("pickpocket", parts, hood(b, "leather"), scarf(b), dagger(b.rightHand), [ball([0.5, 0.54, 0.42], [-0.12, b.shoulderY - 0.1, -0.34 * b.W], "bone", 5), cyl(0.12, 0.1, 0.06, [-0.12, b.shoulderY + 0.14, -0.32 * b.W], "wood", undefined, 5)]);
 }
 
 function gravedigger(): FigureModel {
@@ -321,7 +330,8 @@ function mercenary(): FigureModel {
   return model(
     "mercenary",
     parts,
-    helmet(b, { nose: true }),
+    // G2c: Helmbusch in Spielerfarbe unterscheidet den Söldner vom Rekruten.
+    helmet(b, { nose: true, crest: true }),
     pauldrons(b, "leather"),
     // Zweihänder über der Schulter.
     [box(0.06, 0.2, 0.06, [x, y + 0.05, z + 0.05], "leather"), box(0.26, 0.05, 0.07, [x, y + 0.16, z], "metal"), box(0.09, 0.95, 0.03, [x - 0.05, y + 0.62, z - 0.2], "metal", [-0.45, 0, 0.1])],
@@ -348,7 +358,7 @@ function bountyHunter(): FigureModel {
     "bounty_hunter",
     parts,
     // Breiter Hut.
-    [cyl(b.head * 2.3, b.head * 0.07, b.head * 2.3, [0, b.headY + b.head * 0.3, 0], "dark", undefined, 8), cyl(b.head * 1.05, b.head * 0.5, b.head * 0.95, [0, b.headY + b.head * 0.55, 0], "dark", undefined, 7)],
+    [cyl(b.head * 2.3, b.head * 0.07, b.head * 2.3, [0, b.headY + b.head * 0.3, 0], "clothDark", undefined, 8), cyl(b.head * 1.05, b.head * 0.5, b.head * 0.95, [0, b.headY + b.head * 0.55, 0], "clothDark", undefined, 7)],
     scarf(b),
     // Armbrust vor dem Körper.
     [box(0.07, 0.07, 0.62, [x - 0.2, y + 0.06, z + 0.22], "wood"), box(0.66, 0.05, 0.06, [x - 0.2, y + 0.08, z + 0.44], "wood"), box(0.03, 0.03, 0.5, [x - 0.2, y + 0.12, z + 0.3], "silver")],
@@ -475,7 +485,7 @@ function arenaChampion(): FigureModel {
 }
 
 function archmage(): FigureModel {
-  const { parts, b } = body("human", { robe: true, cloth: "accentDark", scale: 1.06 });
+  const { parts, b } = body("human", { robe: true, cloth: "accentDark", scale: 1.06, backSash: false });
   return model(
     "archmage",
     parts,
@@ -503,7 +513,7 @@ function fence(): FigureModel {
 }
 
 function masterThief(): FigureModel {
-  const { parts, b } = body("human", { cloth: "dark", scale: 1.04 });
+  const { parts, b } = body("human", { cloth: "clothDark", scale: 1.04 });
   return model(
     "master_thief",
     parts,
@@ -621,7 +631,7 @@ function leaderIlyra(): FigureModel {
 }
 
 function leaderVex(): FigureModel {
-  const { parts, b } = body("goblin", { cloth: "dark", scale: LEADER_SCALE * 1.1 });
+  const { parts, b } = body("goblin", { cloth: "clothDark", scale: LEADER_SCALE * 1.1 });
   return model(
     "leader:vex",
     parts,
