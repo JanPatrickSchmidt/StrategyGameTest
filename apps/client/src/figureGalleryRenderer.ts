@@ -12,7 +12,6 @@ import {
   type AbstractEngine,
   HemisphericLight,
   type Mesh,
-  MeshBuilder,
   Scene,
   StandardMaterial,
   Vector3,
@@ -22,10 +21,10 @@ import { type FigurePack, figureVariant, resolveFigureModel } from "./figureMode
 import { buildFigureMesh } from "./figureMesh";
 import { playerColorHex } from "./playerColors";
 import { boardLighting, type Rgb, type Vec3 } from "./boardLighting";
+import { STONE as SURFACE_STONE, stoneTexture, TILE_HEIGHT as SURFACE_TILE_HEIGHT, TILE_RADIUS as SURFACE_TILE_RADIUS } from "./boardSurfaces";
+import { createBevelledTile, textureFromImage } from "./boardSurfaceMeshes";
 
-const STONE = new Color3(0.42, 0.39, 0.35);
 const EDGE = new Color3(0.11, 0.1, 0.09);
-const TILE_HEIGHT = 0.12;
 /** Neigung Verwundeter wie auf dem Brett (`scene.ts`). */
 export const WOUNDED_TILT = 0.45;
 
@@ -80,10 +79,14 @@ export function createGalleryRenderer(engine: AbstractEngine, packs: readonly Fi
   rim.specular = rgb(lighting.rim.color).scale(0.5);
 
   // Hexfeld wie auf dem Brett (Umkreisradius 1).
-  const tile = MeshBuilder.CreateCylinder("tile", { diameter: 2, height: TILE_HEIGHT, tessellation: 6 }, scene);
-  tile.position.y = -TILE_HEIGHT / 2;
+  // G3b: Feld mit Fase und Stein-Textur wie auf dem Brett, auf Umkreisradius 1 vergrößert.
+  const tile = createBevelledTile(scene, "tile");
+  const tileScale = 1 / SURFACE_TILE_RADIUS;
+  tile.scaling = new Vector3(tileScale, 1, tileScale);
+  tile.position.y = -SURFACE_TILE_HEIGHT / 2;
   const tileMat = new StandardMaterial("tileMat", scene);
-  tileMat.diffuseColor = STONE;
+  tileMat.diffuseColor = rgb(SURFACE_STONE);
+  tileMat.diffuseTexture = textureFromImage(scene, "stoneTex", stoneTexture(), false);
   tileMat.specularColor = new Color3(0.06, 0.06, 0.06);
   tile.material = tileMat;
 

@@ -5,6 +5,7 @@
  * - Mittelarena in der Mitte, je aktive Front-Paarung eine Frontarena an der Kante zwischen zwei Sitzen.
  * - Felder der Zonen in einer gedämpften Mischung aus Stein und Spielerfarbe, freie Felder in Stein,
  *   dunkle Hex-Kanten darunter. Hält ein Spieler die Mitte, nehmen die freien Felder der Mitte seine Farbe an.
+ *   Seit G3b Felder mit Fase und abgenutzter Stein-Textur, Boden mit Erd-Textur (`boardSurfaces.ts`).
  * - An jeder Sitz-Ecke eine Säule in Spielerfarbe (Höhe = Leben, grau = ausgeschieden), daneben die
  *   Reserve-Plätze und eine Beschriftung.
  * - Kamera schräg von oben aus der Ecke des Betrachters.
@@ -84,16 +85,26 @@ import { CODE_FIGURE_PACK } from "./figurePack";
 
 import { playerColorHex } from "./playerColors";
 import { boardLighting, type Rgb, type Vec3 } from "./boardLighting";
+import {
+  centerFreeColor,
+  earthTexture,
+  EDGE as SURFACE_EDGE,
+  GROUND_TINT,
+  STONE as SURFACE_STONE,
+  stoneTexture,
+  TILE_HEIGHT,
+  tileTurn,
+  zoneColor,
+} from "./boardSurfaces";
+import { createBevelledTile, textureFromImage } from "./boardSurfaceMeshes";
 
 /** Gedämpfte, klar unterscheidbare Spielerfarben (Platz 1–4); seit G1c in `playerColors.ts`. */
 export { PLAYER_COLORS } from "./playerColors";
 
-const STONE = new Color3(0.42, 0.39, 0.35);
-const EDGE = new Color3(0.11, 0.1, 0.09);
+// G3b: Farben, Form und Texturen der Felder und des Bodens aus `boardSurfaces.ts`.
+const STONE = toColor3(SURFACE_STONE);
+const EDGE = toColor3(SURFACE_EDGE);
 const GREY = new Color3(0.3, 0.3, 0.3);
-/** Anteil der Spielerfarbe an den Zonenfeldern. */
-const ZONE_TINT = 0.42;
-const TILE_HEIGHT = 0.12;
 
 export interface BoardScene {
   update(view: PlayerView): void;
@@ -327,19 +338,29 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
 
   const ground = MeshBuilder.CreateCylinder("ground", { diameter: 1, height: 0.2, tessellation: 48 }, scene);
   ground.position.y = -0.12;
-  ground.material = material(scene, "groundMat", new Color3(0.2, 0.19, 0.17));
+  // G3b: erdiger Boden aus einer erzeugten, kachelbaren Textur (Wiederholung je nach Brettgröße in `buildBoard`).
+  const groundMat = material(scene, "groundMat", toColor3(GROUND_TINT));
+  const earthTex = textureFromImage(scene, "earthTex", earthTexture(), true);
+  groundMat.diffuseTexture = earthTex;
+  groundMat.specularColor = new Color3(0.02, 0.02, 0.02);
+  ground.material = groundMat;
   ground.receiveShadows = true;
 
-  const stoneMat = material(scene, "stoneMat", STONE);
+  // G3b: abgenutzter Stein (farblose Textur) auf allen Feldern; die Farbe der Zone kommt aus dem Material.
+  const stoneTex = textureFromImage(scene, "stoneTex", stoneTexture(), false);
+  function tileMaterial(name: string, color: Color3): StandardMaterial {
+    const m = material(scene, name, color);
+    m.diffuseTexture = stoneTex;
+    return m;
+  }
+  const stoneMat = tileMaterial("stoneMat", STONE);
   const edgeMat = material(scene, "edgeMat", EDGE);
-  const zoneMats = Array.from({ length: options.players }, (_, p) =>
-    material(scene, `zone${p}Mat`, Color3.Lerp(STONE, playerColor(p), ZONE_TINT)),
-  );
-  const centerFreeMat = material(scene, "centerFreeMat", STONE.clone());
+  const zoneMats = Array.from({ length: options.players }, (_, p) => tileMaterial(`zone${p}Mat`, toColor3(zoneColor(p))));
+  const centerFreeMat = tileMaterial("centerFreeMat", STONE.clone());
   const reserveMat = material(scene, "reserveMat", new Color3(0.25, 0.23, 0.21));
 
-  // Vorlagen für Instanzen: spitz oben in der Arena-Ebene (Babylon-Zylinder hat eine Ecke auf +x).
-  const tile = MeshBuilder.CreateCylinder("tile", { diameter: 2 * 0.9, height: TILE_HEIGHT, tessellation: 6 }, scene);
+  // Vorlagen für Instanzen: spitz oben in der Arena-Ebene (Ecke auf +x). G3b: Feld mit Fase statt glatter Scheibe.
+  const tile = createBevelledTile(scene, "tile");
   tile.isVisible = false;
   tile.receiveShadows = true;
   const edgeTile = MeshBuilder.CreateCylinder("edgeTile", { diameter: 2, height: TILE_HEIGHT * 0.6, tessellation: 6 }, scene);
@@ -448,6 +469,8 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
     const built = buildBoardLayout(layoutConfig, pairs, options.players);
     layout = built;
     ground.scaling = new Vector3(built.radius * 4, 1, built.radius * 4);
+    // Erd-Textur etwa alle 4 Hexgrößen wiederholt, unabhängig von der Brettgröße.
+    earthTex.uScale = earthTex.vScale = Math.max(1, Math.round(built.radius));
 
     let n = 0;
     for (const arena of built.arenas) {
@@ -458,7 +481,8 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
         const t = tileSource(mat).createInstance(`cell${n}`);
         t.parent = root;
         t.position.set(cell.position.x, TILE_HEIGHT / 2 + 0.02, cell.position.z);
-        t.rotation.y = rotationY;
+        // G3b: dieselbe Textur je Feld in Sechstel-Schritten gedreht, damit nicht jedes Feld gleich aussieht.
+        t.rotation.y = rotationY + (tileTurn(n) * Math.PI) / 3;
         const e = edgeTile.createInstance(`edge${n}`);
         e.parent = root;
         e.position.set(cell.position.x, TILE_HEIGHT * 0.3, cell.position.z);
@@ -1023,7 +1047,7 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
       if (layout) updateFigures(view, layout);
       drawMarkers();
       const holder = view.centerResult?.holder ?? null;
-      centerFreeMat.diffuseColor = holder === null ? STONE : Color3.Lerp(STONE, playerColor(holder), 0.3);
+      centerFreeMat.diffuseColor = toColor3(centerFreeColor(holder));
     },
     setMarkers(targets: readonly UnitLocation[], unit: UnitId | null): void {
       markerTargets = targets.slice();
