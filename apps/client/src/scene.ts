@@ -6,8 +6,12 @@
  * - Felder der Zonen in einer gedämpften Mischung aus Stein und Spielerfarbe, freie Felder in Stein,
  *   dunkle Hex-Kanten darunter. Hält ein Spieler die Mitte, nehmen die freien Felder der Mitte seine Farbe an.
  *   Seit G3b Felder mit Fase und abgenutzter Stein-Textur, Boden mit Erd-Textur (`boardSurfaces.ts`).
- * - An jeder Sitz-Ecke eine Säule in Spielerfarbe (Höhe = Leben, grau = ausgeschieden), daneben die
- *   Reserve-Plätze und eine Beschriftung.
+ * - An jeder Sitz-Ecke eine Säule (Höhe = Leben), daneben die Reserve-Plätze und eine Beschriftung. Seit G3c ist
+ *   die Säule ein Stein-Obelisk mit Farbband und Spitze in Spielerfarbe (grau = ausgeschieden), die Reserve-Plätze
+ *   sind Steinplatten.
+ * - Umgebung (G3c, `boardSurroundings.ts`): Gelände mit unregelmäßigem Rand und Abbruch statt runder Scheibe,
+ *   Felsgruppen, Geröll und Ascheflächen um die Arenen (nie auf Feldern, Säulen, Reserve oder Schildern), leichter
+ *   Dunst in Hintergrundfarbe nur auf der Umgebung, der mit der Kamera wandert, sodass das Brett immer klar bleibt.
  * - Kamera schräg von oben aus der Ecke des Betrachters.
  *
  * - Einheiten (C2b, seit G2a als Low-Poly-Figuren je Einheit aus `figurePack.ts`, gebaut von `figureMesh.ts`) auf
@@ -53,6 +57,7 @@ import {
   Mesh,
   MeshBuilder,
   PointerEventTypes,
+  type RawTexture,
   Scene,
   ShadowGenerator,
   StandardMaterial,
@@ -97,6 +102,25 @@ import {
   zoneColor,
 } from "./boardSurfaces";
 import { createBevelledTile, textureFromImage } from "./boardSurfaceMeshes";
+import {
+  ASH_COLOR,
+  groundOutline,
+  hazeRange,
+  OBELISK_STONE,
+  RESERVE_PLATE_SCALE,
+  RESERVE_STONE,
+  ROCK_TONES,
+  SEAT_LABEL_Y,
+  surroundingDebris,
+} from "./boardSurroundings";
+import {
+  createCliffMesh,
+  createGroundMesh,
+  createObelisk,
+  createRockSource,
+  type ObeliskMeshes,
+  placeDebris,
+} from "./boardSurroundingMeshes";
 
 /** Gedämpfte, klar unterscheidbare Spielerfarben (Platz 1–4); seit G1c in `playerColors.ts`. */
 export { PLAYER_COLORS } from "./playerColors";
@@ -256,8 +280,6 @@ const EFFECT_TEXT_MAX_SCALE = 3.4;
 const PLATE_WIDTH = 5.5;
 const PLATE_MIN_PX = 22;
 const PLATE_MAX_SCALE = 1.6;
-/** Höhe der Mitte des Sitz-Schilds bei Grundgröße. */
-const SEAT_LABEL_Y = 4.1;
 /** G1g2: so weit hebt sich die Mitte eines um `scale` vergrößerten Sitz-Schilds (Unterkante bleibt). */
 function seatLabelRise(scale: number): number {
   return ((PLATE_WIDTH / 4) * (scale - 1)) / 2;
@@ -336,15 +358,35 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
   const shadowMap = shadows.getShadowMap();
   if (shadowMap) shadowMap.renderListPredicate = (mesh) => (mesh.metadata as { castsShadow?: boolean } | null)?.castsShadow === true;
 
-  const ground = MeshBuilder.CreateCylinder("ground", { diameter: 1, height: 0.2, tessellation: 48 }, scene);
-  ground.position.y = -0.12;
-  // G3b: erdiger Boden aus einer erzeugten, kachelbaren Textur (Wiederholung je nach Brettgröße in `buildBoard`).
-  const groundMat = material(scene, "groundMat", toColor3(GROUND_TINT));
+  // G3c: Dunst am Rand – nur Materialien der Umgebung (`hazed`) bekommen ihn; alle anderen (Felder, Figuren,
+  // Säulen, Schilder, Wirkungen) bleiben klar. Neue Materialien sind daher zunächst ohne Dunst.
+  const hazed = new Set<StandardMaterial>();
+  scene.onNewMaterialAddedObservable.add((m) => {
+    m.fogEnabled = false;
+  });
+  scene.fogMode = Scene.FOGMODE_LINEAR;
+  scene.fogColor = new Color3(lighting.clearColor.r, lighting.clearColor.g, lighting.clearColor.b);
+  function hazedMaterial(name: string, color: Color3, texture: RawTexture | null): StandardMaterial {
+    const m = material(scene, name, color);
+    if (texture) m.diffuseTexture = texture;
+    m.specularColor = new Color3(0.02, 0.02, 0.02);
+    m.fogEnabled = true;
+    hazed.add(m);
+    return m;
+  }
+
+  // G3b: erdiger Boden aus einer erzeugten, kachelbaren Textur. G3c: Gelände mit unregelmäßigem Rand und Abbruch
+  // statt runder Scheibe (`buildBoard` baut es nach der Brettgröße).
   const earthTex = textureFromImage(scene, "earthTex", earthTexture(), true);
-  groundMat.diffuseTexture = earthTex;
-  groundMat.specularColor = new Color3(0.02, 0.02, 0.02);
-  ground.material = groundMat;
-  ground.receiveShadows = true;
+  const groundMat = hazedMaterial("groundMat", toColor3(GROUND_TINT), earthTex);
+  groundMat.backFaceCulling = false;
+  const cliffMat = hazedMaterial("cliffMat", toColor3(GROUND_TINT).scale(0.55), earthTex);
+  cliffMat.backFaceCulling = false;
+  const rockMats = ROCK_TONES.map((tone, i) => hazedMaterial(`rockMat${i}`, toColor3(tone), null));
+  const ashMat = hazedMaterial("ashMat", toColor3(ASH_COLOR), null);
+  ashMat.backFaceCulling = false;
+  /** Gelände, Abbruch und Vorlagen der Umgebung; beim Neuaufbau des Bretts ersetzt. */
+  const terrain: Mesh[] = [];
 
   // G3b: abgenutzter Stein (farblose Textur) auf allen Feldern; die Farbe der Zone kommt aus dem Material.
   const stoneTex = textureFromImage(scene, "stoneTex", stoneTexture(), false);
@@ -357,7 +399,10 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
   const edgeMat = material(scene, "edgeMat", EDGE);
   const zoneMats = Array.from({ length: options.players }, (_, p) => tileMaterial(`zone${p}Mat`, toColor3(zoneColor(p))));
   const centerFreeMat = tileMaterial("centerFreeMat", STONE.clone());
-  const reserveMat = material(scene, "reserveMat", new Color3(0.25, 0.23, 0.21));
+  // G3c: Reserve-Plätze als Steinplatten (Hexplatte wie ein Feld, dunklerer Stein).
+  const reserveMat = tileMaterial("reserveMat", toColor3(RESERVE_STONE));
+  // G3c: Obelisken aus hellerem Stein; das Farbband trägt die Spielerfarbe.
+  const obeliskMat = tileMaterial("obeliskMat", toColor3(OBELISK_STONE));
 
   // Vorlagen für Instanzen: spitz oben in der Arena-Ebene (Ecke auf +x). G3b: Feld mit Fase statt glatter Scheibe.
   const tile = createBevelledTile(scene, "tile");
@@ -446,18 +491,24 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
   let boardRoot: TransformNode | null = null;
   let boardKey = "";
   let layout: BoardLayout | null = null;
-  const pillars: { mesh: Mesh; material: StandardMaterial }[] = [];
+  const pillars: { obelisk: ObeliskMeshes; material: StandardMaterial }[] = [];
   /** C2c: Beschriftung je Sitz mit Name und Lebenspunkten, wird in `update` neu beschrieben. */
   const seatLabels = new Map<number, TextBadge>();
   /** G1g2: Namensschilder der Arenen mit ihrer Grundhöhe (wachsen mit der Entfernung nach oben). */
   const plates: { mesh: Mesh; baseY: number }[] = [];
   /** Meshes mit eigenem Material oder eigener Textur, die beim Neuaufbau samt Material entsorgt werden. */
   const ownedMeshes: Mesh[] = [];
+  /** G3c: eigene Materialien (Farbbänder der Obelisken), deren Meshes mit dem Brett entsorgt werden. */
+  const ownedMaterials: StandardMaterial[] = [];
 
   function buildBoard(view: PlayerView): void {
     // Gemeinsame Materialien der Felder bleiben erhalten; nur Beschriftungen und Säulen haben eigene.
     for (const own of ownedMeshes) own.dispose(false, true);
     ownedMeshes.length = 0;
+    for (const m of ownedMaterials) m.dispose();
+    ownedMaterials.length = 0;
+    for (const t of terrain) t.dispose();
+    terrain.length = 0;
     for (const label of seatLabels.values()) label.dispose();
     seatLabels.clear();
     plates.length = 0;
@@ -468,9 +519,7 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
     const pairs = frontPairsFor(view.players.map((p) => p.eliminated));
     const built = buildBoardLayout(layoutConfig, pairs, options.players);
     layout = built;
-    ground.scaling = new Vector3(built.radius * 4, 1, built.radius * 4);
-    // Erd-Textur etwa alle 4 Hexgrößen wiederholt, unabhängig von der Brettgröße.
-    earthTex.uScale = earthTex.vScale = Math.max(1, Math.round(built.radius));
+    buildSurroundings(built);
 
     let n = 0;
     for (const arena of built.arenas) {
@@ -508,33 +557,84 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
     for (let p = 0; p < options.players; p++) {
       const corner = built.seatCorners[p];
       if (!corner) continue;
-      const mesh = MeshBuilder.CreateCylinder(`player${p}`, { diameter: 1.6, height: 1, tessellation: 6 }, scene);
-      mesh.parent = root;
-      const pillarAt = seatPillarPosition(built, p) ?? corner;
-      mesh.position.x = pillarAt.x;
-      mesh.position.z = pillarAt.z;
+      // G3c: Lebens-Säule als Stein-Obelisk mit Farbband in Spielerfarbe (Höhe = Leben, Band grau = ausgeschieden).
       const mat = material(scene, `player${p}Mat`, playerColor(p));
-      mesh.material = mat;
-      mesh.metadata = { castsShadow: true };
-      mesh.receiveShadows = true;
-      pillars.push({ mesh, material: mat });
-      ownedMeshes.push(mesh);
+      const obelisk = createObelisk(scene, `player${p}`, obeliskMat, mat, Math.PI / 4 - seatAngle(p));
+      obelisk.root.parent = root;
+      const pillarAt = seatPillarPosition(built, p) ?? corner;
+      obelisk.root.position.set(pillarAt.x, 0, pillarAt.z);
+      for (const part of obelisk.parts) {
+        part.metadata = { castsShadow: true };
+        part.receiveShadows = true;
+      }
+      obelisk.setLife(options.startLife, options.startLife);
+      pillars.push({ obelisk, material: mat });
+      // Die Teile hängen am Brett (`root`) und gehen mit ihm; Stein-Material und Textur sind gemeinsam und bleiben.
+      ownedMaterials.push(mat);
       for (let slot = 0; slot < options.layout.reserveSlots; slot++) {
         const pos = locationPosition(built, p as PlayerIndex, { zone: "reserve", slot });
         if (!pos) continue;
-        const r = MeshBuilder.CreateCylinder(`reserve${p}-${slot}`, { diameter: 1.5, height: 0.06, tessellation: 24 }, scene);
+        const r = tileSource(reserveMat).createInstance(`reserve${p}-${slot}`);
         r.parent = root;
-        r.material = reserveMat;
-        r.receiveShadows = true;
-        r.position.set(pos.x, 0.03, pos.z);
+        r.scaling.set(RESERVE_PLATE_SCALE, 1, RESERVE_PLATE_SCALE);
+        r.position.set(pos.x, TILE_HEIGHT / 2 + 0.02, pos.z);
+        r.rotation.y = Math.PI / 6 - seatAngle(p) + (tileTurn(slot + 7 * p) * Math.PI) / 3;
       }
       const label = makeTextBadge(scene, `seat${p}`, PLATE_WIDTH, 512);
       label.mesh.parent = root;
-      label.mesh.position.set(mesh.position.x, SEAT_LABEL_Y, mesh.position.z);
+      label.mesh.position.set(pillarAt.x, SEAT_LABEL_Y, pillarAt.z);
       seatLabels.set(p, label);
     }
     camera.radius = built.radius * 1.75;
   }
+
+  /** G3c: Gelände mit Rand und Abbruch, Felsen, Geröll und Ascheflächen um die Arenen (`boardSurroundings.ts`). */
+  function buildSurroundings(built: BoardLayout): void {
+    boardRadius = built.radius;
+    const outline = groundOutline(built.radius);
+    const ground = createGroundMesh(scene, "ground", outline);
+    ground.material = groundMat;
+    ground.receiveShadows = true;
+    ground.isPickable = false;
+    const cliff = createCliffMesh(scene, "cliff", outline);
+    cliff.material = cliffMat;
+    cliff.isPickable = false;
+    terrain.push(ground, cliff);
+    const sources = new Map<string, Mesh>();
+    const sourceFor = (kind: "rock" | "ash", shape: number, tone: number): Mesh => {
+      const key = `${kind}-${shape}-${tone}`;
+      let source = sources.get(key);
+      if (!source) {
+        if (kind === "ash") {
+          source = MeshBuilder.CreateDisc(key, { radius: 1, tessellation: 9 }, scene);
+          source.material = ashMat;
+        } else {
+          source = createRockSource(scene, key, shape);
+          source.material = rockMats[tone] ?? rockMats[0]!;
+        }
+        source.isVisible = false;
+        source.isPickable = false;
+        source.receiveShadows = true;
+        sources.set(key, source);
+        terrain.push(source);
+      }
+      return source;
+    };
+    for (const [i, piece] of surroundingDebris(built, outline).entries()) {
+      const instance = sourceFor(piece.kind === "ash" ? "ash" : "rock", piece.shape, piece.tone).createInstance(`debris${i}`);
+      instance.isPickable = false;
+      placeDebris(instance, piece);
+    }
+  }
+
+  /** G3c: Dunst folgt der Kamera, damit das Brett aus jeder Entfernung klar bleibt und nur der Rand verschwimmt. */
+  let boardRadius = 0;
+  scene.onBeforeRenderObservable.add(() => {
+    if (boardRadius <= 0) return;
+    const range = hazeRange(camera.position.length(), boardRadius);
+    scene.fogStart = range.start;
+    scene.fogEnd = range.end;
+  });
 
   // C4c1: Kampfwiedergabe. Eigene Figuren (Klone statt Instanzen, damit jede einzeln ausblenden kann).
   interface Replay {
@@ -1013,9 +1113,7 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
   function setPillarLife(player: number, life: number): void {
     const pillar = pillars[player];
     if (!pillar) return;
-    const height = 0.15 + (3 * Math.max(0, life)) / Math.max(1, options.startLife);
-    pillar.mesh.scaling.y = height;
-    pillar.mesh.position.y = height / 2;
+    pillar.obelisk.setLife(life, options.startLife);
   }
 
   /** Säule (Höhe, Farbe) und Beschriftung eines Sitzes. */
