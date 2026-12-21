@@ -35,6 +35,9 @@
  *   Besiegen ausblendet; Durchbruch fliegt zur Säule des Verlierers, die dann auf das neue Leben schrumpft.
  * Farbwelt nach `docs/stil/visuelle-richtung.md`: gedeckter Untergrund, dunkle Hex-Linien, gedämpfte
  * Spielerfarben, warmes Hauptlicht mit kühlem Gegenlicht.
+ * - Licht und Schatten (G3a) aus `boardLighting.ts`: Dämmerung, warmes Hauptlicht schräg von der Seite der Kamera mit
+ *   weichen Schatten (PCF) von Figuren und Säulen auf Felder und Boden, kühles Gegenlicht von gegenüber, schwaches
+ *   Himmelslicht; Schilder und Wirkungen werfen keine Schatten.
  */
 import {
   ArcRotateCamera,
@@ -50,6 +53,7 @@ import {
   MeshBuilder,
   PointerEventTypes,
   Scene,
+  ShadowGenerator,
   StandardMaterial,
   TransformNode,
   Vector3,
@@ -79,6 +83,7 @@ import { buildFigureMesh } from "./figureMesh";
 import { CODE_FIGURE_PACK } from "./figurePack";
 
 import { playerColorHex } from "./playerColors";
+import { boardLighting, type Rgb, type Vec3 } from "./boardLighting";
 
 /** Gedämpfte, klar unterscheidbare Spielerfarben (Platz 1–4); seit G1c in `playerColors.ts`. */
 export { PLAYER_COLORS } from "./playerColors";
@@ -132,6 +137,14 @@ export interface BoardSceneOptions {
 
 function playerColor(player: number): Color3 {
   return Color3.FromHexString(playerColorHex(player));
+}
+
+function toColor3(c: Rgb): Color3 {
+  return new Color3(c.r, c.g, c.b);
+}
+
+function toVector3(v: Vec3): Vector3 {
+  return new Vector3(v.x, v.y, v.z);
 }
 
 function material(scene: Scene, name: string, color: Color3): StandardMaterial {
@@ -270,7 +283,6 @@ interface FigureSourceSpec {
 export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneOptions): BoardScene {
   const engine = new Engine(canvas, true, { preserveDrawingBuffer: true, stencil: true });
   const scene = new Scene(engine);
-  scene.clearColor = new Color4(0.13, 0.12, 0.11, 1);
   const layoutConfig: LayoutConfig = { ...options.layout, hexSize: 1 };
 
   const camera = new ArcRotateCamera("camera", seatAngle(options.viewer), 0.95, 40, Vector3.Zero(), scene);
@@ -282,17 +294,41 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
   camera.pinchPrecision = 20;
   camera.attachControl(canvas, true);
 
+  // G3a: Dämmerungslicht aus `boardLighting.ts` – warmes Hauptlicht mit weichen Schatten von der Seite der Kamera,
+  // kühles Gegenlicht von gegenüber, schwaches kühles Himmelslicht für die Grundhelligkeit im Schatten.
+  const lighting = boardLighting(seatAngle(options.viewer));
+  scene.clearColor = new Color4(lighting.clearColor.r, lighting.clearColor.g, lighting.clearColor.b, 1);
   const fill = new HemisphericLight("fill", new Vector3(0, 1, 0), scene);
-  fill.intensity = 0.5;
-  fill.diffuse = new Color3(0.62, 0.7, 0.85);
-  fill.groundColor = new Color3(0.18, 0.16, 0.14);
-  const sun = new DirectionalLight("sun", new Vector3(-0.5, -1, 0.35), scene);
-  sun.intensity = 0.95;
-  sun.diffuse = new Color3(1, 0.84, 0.64);
+  fill.intensity = lighting.fill.intensity;
+  fill.diffuse = toColor3(lighting.fill.sky);
+  fill.groundColor = toColor3(lighting.fill.ground);
+  fill.specular = Color3.Black();
+  const sun = new DirectionalLight("sun", toVector3(lighting.key.direction), scene);
+  sun.intensity = lighting.key.intensity;
+  sun.diffuse = toColor3(lighting.key.color);
+  // Ursprung der Schattenkamera weit vor dem Brett in Lichtrichtung; die Grenzen rechnet Babylon aus den Werfern.
+  sun.position = toVector3(lighting.key.direction).scale(-60);
+  sun.autoCalcShadowZBounds = true;
+  const rim = new DirectionalLight("rim", toVector3(lighting.rim.direction), scene);
+  rim.intensity = lighting.rim.intensity;
+  rim.diffuse = toColor3(lighting.rim.color);
+  rim.specular = toColor3(lighting.rim.color).scale(0.5);
+
+  const shadows = new ShadowGenerator(lighting.shadow.mapSize, sun);
+  shadows.usePercentageCloserFiltering = true;
+  shadows.filteringQuality = ShadowGenerator.QUALITY_MEDIUM;
+  shadows.darkness = lighting.shadow.darkness;
+  shadows.bias = lighting.shadow.bias;
+  shadows.normalBias = lighting.shadow.normalBias;
+  shadows.transparencyShadow = false;
+  // Schatten werfen nur Figuren und Säulen (markiert mit `castsShadow`); Schilder, Felder und Wirkungen nicht.
+  const shadowMap = shadows.getShadowMap();
+  if (shadowMap) shadowMap.renderListPredicate = (mesh) => (mesh.metadata as { castsShadow?: boolean } | null)?.castsShadow === true;
 
   const ground = MeshBuilder.CreateCylinder("ground", { diameter: 1, height: 0.2, tessellation: 48 }, scene);
   ground.position.y = -0.12;
   ground.material = material(scene, "groundMat", new Color3(0.2, 0.19, 0.17));
+  ground.receiveShadows = true;
 
   const stoneMat = material(scene, "stoneMat", STONE);
   const edgeMat = material(scene, "edgeMat", EDGE);
@@ -305,9 +341,11 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
   // Vorlagen für Instanzen: spitz oben in der Arena-Ebene (Babylon-Zylinder hat eine Ecke auf +x).
   const tile = MeshBuilder.CreateCylinder("tile", { diameter: 2 * 0.9, height: TILE_HEIGHT, tessellation: 6 }, scene);
   tile.isVisible = false;
+  tile.receiveShadows = true;
   const edgeTile = MeshBuilder.CreateCylinder("edgeTile", { diameter: 2, height: TILE_HEIGHT * 0.6, tessellation: 6 }, scene);
   edgeTile.material = edgeMat;
   edgeTile.isVisible = false;
+  edgeTile.receiveShadows = true;
   const tileSources = new Map<StandardMaterial, Mesh>();
   function tileSource(mat: StandardMaterial): Mesh {
     let source = tileSources.get(mat);
@@ -315,6 +353,7 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
       source = tile.clone(`tile-${mat.name}`);
       source.material = mat;
       source.isVisible = false;
+      source.receiveShadows = true;
       tileSources.set(mat, source);
     }
     return source;
@@ -332,6 +371,7 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
       mesh.outlineColor = EDGE;
       mesh.outlineWidth = 0.02;
       mesh.isVisible = false;
+      mesh.receiveShadows = true;
       source = { mesh, height: figureHeight(model) };
       figureSources.set(key, source);
     }
@@ -361,7 +401,7 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
         // Eigene Zeichengruppe: Schilde liegen immer über Brett und Figuren und bleiben lesbar.
         badge.mesh.renderingGroupId = 1;
         const instance = figureSource(figure).mesh.createInstance(`unit${figure.unitId}`);
-        instance.metadata = { unitId: figure.unitId };
+        instance.metadata = { unitId: figure.unitId, castsShadow: true };
         entry = { mesh: instance, key, badge, stars: figure.stars };
         figures.set(figure.unitId, entry);
       }
@@ -451,6 +491,8 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
       mesh.position.z = pillarAt.z;
       const mat = material(scene, `player${p}Mat`, playerColor(p));
       mesh.material = mat;
+      mesh.metadata = { castsShadow: true };
+      mesh.receiveShadows = true;
       pillars.push({ mesh, material: mat });
       ownedMeshes.push(mesh);
       for (let slot = 0; slot < options.layout.reserveSlots; slot++) {
@@ -459,6 +501,7 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
         const r = MeshBuilder.CreateCylinder(`reserve${p}-${slot}`, { diameter: 1.5, height: 0.06, tessellation: 24 }, scene);
         r.parent = root;
         r.material = reserveMat;
+        r.receiveShadows = true;
         r.position.set(pos.x, 0.03, pos.z);
       }
       const label = makeTextBadge(scene, `seat${p}`, PLATE_WIDTH, 512);
@@ -620,7 +663,7 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
         const mesh = figureSource(spec).mesh.clone(`replay-${key}`);
         mesh.isVisible = true;
         mesh.isPickable = false;
-        mesh.metadata = null;
+        mesh.metadata = { castsShadow: true };
         mesh.rotation.y = facingAngle(seatAngle(f.player));
         const badge = makeTextBadge(scene, `replayBadge-${key}`, BADGE_WIDTH, 256, BADGE_ASPECT, true);
         badge.mesh.renderingGroupId = 1;
@@ -651,7 +694,7 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
         const mesh = figureSource(spec).mesh.clone(`replay-${key}`);
         mesh.isVisible = true;
         mesh.isPickable = false;
-        mesh.metadata = null;
+        mesh.metadata = { castsShadow: true };
         mesh.rotation.y = facingAngle(seatAngle(b.owner));
         const badge = makeTextBadge(scene, `replayBadge-${key}`, BADGE_WIDTH, 256, BADGE_ASPECT, true);
         badge.mesh.renderingGroupId = 1;

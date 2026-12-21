@@ -21,6 +21,7 @@ import { GALLERY_VIEWS, type GalleryEntry, galleryHalfExtent, type GalleryTile }
 import { type FigurePack, figureVariant, resolveFigureModel } from "./figureModel";
 import { buildFigureMesh } from "./figureMesh";
 import { playerColorHex } from "./playerColors";
+import { boardLighting, type Rgb, type Vec3 } from "./boardLighting";
 
 const STONE = new Color3(0.42, 0.39, 0.35);
 const EDGE = new Color3(0.11, 0.1, 0.09);
@@ -60,13 +61,23 @@ export function createGalleryRenderer(engine: AbstractEngine, packs: readonly Fi
   }
   setFrame(frame);
 
+  // G3a: dasselbe Dämmerungslicht wie auf dem Brett (`boardLighting.ts`), gedreht zur Kamera der Übersicht
+  // (ohne Schatten, damit sich die Figuren nebeneinander nicht verdecken).
+  const lighting = boardLighting(Math.PI / 2);
+  const rgb = (c: Rgb): Color3 => new Color3(c.r, c.g, c.b);
+  const vec = (v: Vec3): Vector3 => new Vector3(v.x, v.y, v.z);
   const fill = new HemisphericLight("fill", new Vector3(0, 1, 0), scene);
-  fill.intensity = 0.5;
-  fill.diffuse = new Color3(0.62, 0.7, 0.85);
-  fill.groundColor = new Color3(0.18, 0.16, 0.14);
-  const sun = new DirectionalLight("sun", new Vector3(-0.5, -1, 0.35), scene);
-  sun.intensity = 0.95;
-  sun.diffuse = new Color3(1, 0.84, 0.64);
+  fill.intensity = lighting.fill.intensity;
+  fill.diffuse = rgb(lighting.fill.sky);
+  fill.groundColor = rgb(lighting.fill.ground);
+  fill.specular = Color3.Black();
+  const sun = new DirectionalLight("sun", vec(lighting.key.direction), scene);
+  sun.intensity = lighting.key.intensity;
+  sun.diffuse = rgb(lighting.key.color);
+  const rim = new DirectionalLight("rim", vec(lighting.rim.direction), scene);
+  rim.intensity = lighting.rim.intensity;
+  rim.diffuse = rgb(lighting.rim.color);
+  rim.specular = rgb(lighting.rim.color).scale(0.5);
 
   // Hexfeld wie auf dem Brett (Umkreisradius 1).
   const tile = MeshBuilder.CreateCylinder("tile", { diameter: 2, height: TILE_HEIGHT, tessellation: 6 }, scene);
