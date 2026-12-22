@@ -6,6 +6,7 @@
  * - Ausfallschritte: Nahkämpfer springen beim Angriff kurz auf ihr Ziel zu (Versatz je Einheit),
  * - Linien: Geschosse von Fernkämpfern und Fähigkeiten mit Ziel fliegen vom Wirker zum Ziel,
  * - Blitze: Ring um den Wirker einer Fähigkeit, um eine beschworene Figur und um eine Figur, die Schild erhält,
+ * - Funken (G4a): jeder Treffer sprüht Funken vom Angreifer weg (`combatParticles.ts`),
  * - aufsteigende Zahlen: Schaden (Lebensverlust und Schild-Anteil getrennt), Heilung, Schild, Buffs,
  *   Schlüsselwörter, Betäubung, Verwundung.
  * Jede Wirkung stammt aus genau einem Schritt und beginnt im Tick ihres Ereignisses. `scene.ts` zeichnet nur,
@@ -16,6 +17,7 @@ import { KEYWORD_NAMES, STAT_NAMES } from "./cardRules";
 import type { BoardLayout, WorldPoint } from "./boardLayout";
 import { type CombatReplay, type ReplayStep, replayFrameAt } from "./combatReplay";
 import { arenaCellPosition } from "./replayAnimation";
+import { directionBetween, HIT_HEIGHT, type ParticleBurst, SPARK_TICKS, sparkCount } from "./combatParticles";
 import type { FigureShape } from "./unitFigures";
 
 /** Dauer eines Ausfallschritts in Ticks (bei 1×: 20 Ticks je Sekunde). */
@@ -73,6 +75,8 @@ export interface CombatEffects {
   texts: FloatingText[];
   lines: EffectLine[];
   flashes: EffectFlash[];
+  /** G4a: Teilchen-Ausstöße (Funken bei Treffern). */
+  bursts: ParticleBurst[];
 }
 
 /** Text eines Buffs, z. B. „+2 Angriff“. */
@@ -89,7 +93,8 @@ type Timed =
   | { tick: number; key: string; type: "lunge"; unit: UnitId; offset: WorldPoint }
   | { tick: number; key: string; type: "line"; line: Omit<EffectLine, "age" | "key"> }
   | { tick: number; key: string; type: "flash"; flash: Omit<EffectFlash, "age" | "key"> }
-  | { tick: number; key: string; type: "text"; text: Omit<FloatingText, "age" | "key"> };
+  | { tick: number; key: string; type: "text"; text: Omit<FloatingText, "age" | "key"> }
+  | { tick: number; key: string; type: "burst"; burst: Omit<ParticleBurst, "age" | "key">; delay: number };
 
 function duration(t: Timed): number {
   switch (t.type) {
@@ -101,7 +106,21 @@ function duration(t: Timed): number {
       return FLASH_TICKS;
     case "text":
       return FLOAT_TICKS;
+    case "burst":
+      return SPARK_TICKS;
   }
+}
+
+/**
+ * G4a: Verzögerung der Funken nach dem Schadensereignis in Ticks: beim Nahkampf zum Scheitelpunkt des
+ * Ausfallschritts, bei Geschossen und Fähigkeits-Strahlen, wenn der Kopf ankommt; sonst sofort.
+ */
+export function hitDelay(damageKind: "attack" | "ability", from: WorldPoint | null, to: WorldPoint): number {
+  if (!from) return 0;
+  const distance = Math.hypot(to.x - from.x, to.z - from.z);
+  if (distance < 1e-6) return 0;
+  if (damageKind === "ability" || distance > RANGED_DISTANCE) return LINE_TICKS;
+  return LUNGE_TICKS / 2;
 }
 
 /** Texte, die ein Schritt über seinem Ziel erzeugt (ohne Position). */
@@ -182,6 +201,16 @@ function timedEffects(layout: BoardLayout, replay: CombatReplay): Timed[] {
         if (position) result.push({ tick: t.tick, key, type: "flash", flash: { kind: "summon", position, player: playerOf(step.unit) } });
         continue;
       }
+      if (step.kind === "damage" && step.amount > 0) {
+        // G4a: Funken vom Angreifer weg; kühl, wenn der Schild alles abfängt.
+        const to = where(step.target);
+        if (to) {
+          const kind = step.hpLoss > 0 ? "spark" : "shieldSpark";
+          const from = where(step.source);
+          const direction = directionBetween(from, to);
+          result.push({ tick: t.tick, key: `${key}:sparks`, type: "burst", burst: { kind, position: to, height: HIT_HEIGHT, direction, count: sparkCount(step.amount) }, delay: hitDelay(step.damageKind, from, to) });
+        }
+      }
       if (step.kind === "shield" && step.amount > 0) {
         const position = where(step.target);
         if (position) result.push({ tick: t.tick, key: `${key}:flash`, type: "flash", flash: { kind: "shield", position, player: playerOf(step.target) } });
@@ -206,10 +235,12 @@ function timedEffects(layout: BoardLayout, replay: CombatReplay): Timed[] {
  */
 export function combatEffects(layout: BoardLayout, replay: CombatReplay, tick: number, fraction: number): CombatEffects {
   const elapsed = tick + fraction;
-  const effects: CombatEffects = { offsets: new Map(), texts: [], lines: [], flashes: [] };
+  const effects: CombatEffects = { offsets: new Map(), texts: [], lines: [], flashes: [], bursts: [] };
   for (const t of timedEffects(layout, replay)) {
     if (t.tick > elapsed) break;
-    const age = (elapsed - t.tick) / duration(t);
+    const start = t.type === "burst" ? t.tick + t.delay : t.tick;
+    if (start > elapsed) continue;
+    const age = (elapsed - start) / duration(t);
     if (age >= 1) continue;
     switch (t.type) {
       case "lunge": {
@@ -225,6 +256,9 @@ export function combatEffects(layout: BoardLayout, replay: CombatReplay, tick: n
         break;
       case "text":
         effects.texts.push({ ...t.text, key: t.key, age });
+        break;
+      case "burst":
+        effects.bursts.push({ ...t.burst, key: t.key, age });
         break;
     }
   }

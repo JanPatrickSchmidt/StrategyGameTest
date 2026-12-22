@@ -43,6 +43,8 @@
  * - Licht und Schatten (G3a) aus `boardLighting.ts`: Dämmerung, warmes Hauptlicht schräg von der Seite der Kamera mit
  *   weichen Schatten (PCF) von Figuren und Säulen auf Felder und Boden, kühles Gegenlicht von gegenüber, schwaches
  *   Himmelslicht; Schilder und Wirkungen werfen keine Schatten.
+ * - Funken (G4a) aus `combatParticles.ts`: Treffer im Kampf sprühen Funken, gezeichnet mit einem Mesh und Thin
+ *   Instances (`combatParticleMeshes.ts`).
  */
 import {
   ArcRotateCamera,
@@ -94,6 +96,8 @@ import { playerColorHex } from "./playerColors";
 import { boardLighting, type Rgb, type Vec3 } from "./boardLighting";
 import type { ShadowRefreshMode } from "./shadowRefresh";
 import { attachShadowRefresh } from "./shadowRefreshMeshes";
+import { allParticles } from "./combatParticles";
+import { createParticleRenderer } from "./combatParticleMeshes";
 import {
   centerFreeColor,
   earthTexture,
@@ -926,6 +930,8 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
   const shotMats = Array.from({ length: options.players }, (_, p) => glowMaterial(`fxShot${p}Mat`, Color3.Lerp(playerColor(p), Color3.White(), 0.45)));
   const effectTexts = new Map<string, TextBadge>();
   const effectMeshes = new Map<string, Mesh>();
+  // G4a: alle Teilchen (Funken) eines Bildes in einem Mesh mit Thin Instances.
+  const particles = createParticleRenderer(scene);
   /** Höhe der Geschosse und Strahlen über dem Brett. */
   const LINE_HEIGHT = 0.9;
 
@@ -1009,6 +1015,7 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
       ring.scaling.setAll(0.7 + 1.1 * f.age);
       ring.visibility = 1 - f.age;
     }
+    particles.update(allParticles(effects?.bursts ?? []));
     for (const [key, badge] of effectTexts) {
       if (seenTexts.has(key)) continue;
       badge.dispose();

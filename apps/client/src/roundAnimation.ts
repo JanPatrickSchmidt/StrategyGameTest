@@ -89,7 +89,7 @@ export type Locate = (unit: UnitId) => WorldPoint | null;
 type UnitStep = Extract<EffectStep, { owner: PlayerIndex }>;
 
 function emptyEffects(): CombatEffects {
-  return { offsets: new Map(), texts: [], lines: [], flashes: [] };
+  return { offsets: new Map(), texts: [], lines: [], flashes: [], bursts: [] };
 }
 
 function clamp01(x: number): number {
