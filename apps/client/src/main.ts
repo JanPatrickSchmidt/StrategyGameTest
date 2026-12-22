@@ -19,6 +19,7 @@ import { RoundReplayPlayer, roundReplay } from "./effectReplay";
 import { roundPlacements } from "./roundPlacements";
 import { replayProgressLabel, roundStatusText } from "./roundAnimation";
 import { createBoardScene, type BoardScene } from "./scene";
+import { shadowRefreshModeFromQuery } from "./shadowRefresh";
 import { isViewToggleKey, nextViewMode, viewToggleText } from "./viewToggle";
 import { PlanningPanel } from "./planningPanel";
 import { GameSession, HUMAN } from "./session";
@@ -93,6 +94,8 @@ try {
     viewer: HUMAN,
     // G1g2: Die Wiedergabe-Leiste liegt über dem unteren Rand des Bretts; die Kamera rahmt die Arena darüber.
     occludedBottomPx: () => (replayControls.panel.hidden ? 0 : replayControls.panel.offsetHeight + 8),
+    // G3e: `?schatten=immer` zeichnet die Schattenkarte wie vor G3e in jedem Bild (für die Bildraten-Messung).
+    shadowRefresh: shadowRefreshModeFromQuery(window.location.search),
     // Die Leiste entsteht erst weiter unten; die Brett-Eingaben werden bei Benutzung an sie weitergereicht.
     input: {
       canDrag: (unitId) => planning.canDrag(unitId),
@@ -101,6 +104,12 @@ try {
       onUnitDrop: (unitId, location) => planning.dropUnit(unitId, location),
     },
   });
+  // G3e: Zähler für `npm run bildrate` (tools/screenshots/bildrate.mjs).
+  const probeScene = scene;
+  (window as unknown as { __boardProbe?: { shadowRenders(): number; frames(): number } }).__boardProbe = {
+    shadowRenders: () => probeScene.renderStats().shadowRenders,
+    frames: () => probeScene.renderStats().frames,
+  };
 } catch (error) {
   element<HTMLCanvasElement>("board").hidden = true;
   element<HTMLParagraphElement>("no-3d").hidden = false;

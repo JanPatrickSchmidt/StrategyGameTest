@@ -64,6 +64,7 @@ import {
   TransformNode,
   Vector3,
 } from "@babylonjs/core";
+import type { AbstractMesh } from "@babylonjs/core";
 import type { GameData, PlayerIndex, PlayerView, UnitId, UnitLocation } from "@game/engine";
 import type { RoundReplayPlayer } from "./effectReplay";
 import { fighterBadgeText } from "./replayAnimation";
@@ -91,6 +92,8 @@ import { CODE_FIGURE_PACK } from "./figurePack";
 
 import { playerColorHex } from "./playerColors";
 import { boardLighting, type Rgb, type Vec3 } from "./boardLighting";
+import type { ShadowRefreshMode } from "./shadowRefresh";
+import { attachShadowRefresh } from "./shadowRefreshMeshes";
 import {
   centerFreeColor,
   earthTexture,
@@ -152,6 +155,8 @@ export interface BoardScene {
   playReplay(player: RoundReplayPlayer, onProgress: (finished: boolean) => void): void;
   /** C4c1: beendet die Wiedergabe sofort und zeigt die zurückgehaltene Sicht. */
   stopReplay(): void;
+  /** G3e: Zähler für die Bildraten-Messung (gezeichnete Bilder, davon mit neu gezeichneter Schattenkarte). */
+  renderStats(): { frames: number; shadowRenders: number };
   dispose(): void;
 }
 
@@ -179,6 +184,8 @@ export interface BoardSceneOptions {
   input?: BoardInputHandlers;
   /** G1g2: wie viele CSS-Bildpunkte am unteren Rand des Bretts während der Wiedergabe verdeckt sind (Leiste). */
   occludedBottomPx?: () => number;
+  /** G3e: Schattenkarte nur nach Bewegung neu zeichnen (Standard) oder in jedem Bild (zum Vergleich). */
+  shadowRefresh?: ShadowRefreshMode;
 }
 
 function playerColor(player: number): Color3 {
@@ -367,7 +374,8 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
   shadows.transparencyShadow = false;
   // Schatten werfen nur Figuren und Säulen (markiert mit `castsShadow`); Schilder, Felder und Wirkungen nicht.
   const shadowMap = shadows.getShadowMap();
-  if (shadowMap) shadowMap.renderListPredicate = (mesh) => (mesh.metadata as { castsShadow?: boolean } | null)?.castsShadow === true;
+  const castsShadow = (mesh: AbstractMesh): boolean => (mesh.metadata as { castsShadow?: boolean } | null)?.castsShadow === true;
+  if (shadowMap) shadowMap.renderListPredicate = castsShadow;
 
   // G3c: Dunst am Rand – nur Materialien der Umgebung (`hazed`) bekommen ihn; alle anderen (Felder, Figuren,
   // Säulen, Schilder, Wirkungen) bleiben klar. Neue Materialien sind daher zunächst ohne Dunst.
@@ -1177,6 +1185,10 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
   // G3d: eigene Kamerabewegung (Drehen, Zoomen) merken; dann bleibt der Ausschnitt bei Größenänderungen, wie er ist.
   canvas.addEventListener("pointerdown", () => (userMovedCamera = true));
   canvas.addEventListener("wheel", () => (userMovedCamera = true), { passive: true });
+  // G3e: Die Schattenkarte wird nur neu gezeichnet, wenn sich ein Werfer bewegt, erscheint, verschwindet oder
+  // ausblendet (`shadowRefresh.ts`); beim ruhigen Planen spart das in jedem Bild einen Zeichendurchgang. Als letzter
+  // Beobachter angehängt, damit Wiedergabe, Ziehen und Kamera dieses Bildes schon eingerechnet sind.
+  const shadowRefresh = attachShadowRefresh(scene, shadowMap, castsShadow, options.shadowRefresh ?? "onChange");
   engine.runRenderLoop(() => scene.render());
 
   /** Zuletzt gezeigte Sicht (stellt nach einer Wiedergabe ohne neue Sicht die Säulen wieder her). */
@@ -1212,6 +1224,7 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
       if (key !== boardKey || !layout) {
         boardKey = key;
         buildBoard(view);
+        shadowRefresh.invalidate();
       }
       for (const entry of view.players) setSeat(entry);
       if (layout) updateFigures(view, layout);
@@ -1241,6 +1254,9 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
     },
     stopReplay(): void {
       endReplay();
+    },
+    renderStats(): { frames: number; shadowRenders: number } {
+      return shadowRefresh.stats();
     },
     dispose(): void {
       window.removeEventListener("resize", onResize);
