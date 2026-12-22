@@ -80,8 +80,9 @@ import {
   type WorldPoint,
 } from "./boardLayout";
 import { nearestLocation } from "./boardInput";
-import { arenaBounds, type FrameView, fitSphere, labelScale, shiftForOcclusion } from "./boardFraming";
+import { arenaBounds, type FrameView, fitSphere, labelScale, ownArenasFraming, shiftForOcclusion } from "./boardFraming";
 import { type CameraGoal, glideCamera } from "./cameraGlide";
+import type { ViewMode } from "./viewToggle";
 import { playerName, seatLabelText } from "./stateText";
 import { type FigureShape, figureSourceKey, modelKeyForShape, unitBadgeText, unitFigures } from "./unitFigures";
 import { facingAngle, figureHeight, type FigurePack, figureVariant, resolveFigureModel } from "./figureModel";
@@ -130,8 +131,18 @@ const STONE = toColor3(SURFACE_STONE);
 const EDGE = toColor3(SURFACE_EDGE);
 const GREY = new Color3(0.3, 0.3, 0.3);
 
+/**
+ * G3d: Ansicht beim Planen: `own` = eigene zwei Fronten, Mitte und Reserve füllen das Brett (Start), `overview` =
+ * ganzes Brett.
+ */
+export type BoardViewMode = ViewMode;
+
 export interface BoardScene {
   update(view: PlayerView): void;
+  /** G3d: Ansicht beim Planen wechseln; die Kamera gleitet dorthin (auch zurück in die eigene Ecke, falls gedreht). */
+  setViewMode(mode: BoardViewMode): void;
+  /** G3d: gewählte Ansicht beim Planen. */
+  viewMode(): BoardViewMode;
   /** C3b: freie Zielorte des Betrachters hervorheben und die gewählte Einheit markieren. */
   setMarkers(targets: readonly UnitLocation[], selectedUnit: UnitId | null): void;
   /**
@@ -585,7 +596,11 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
       label.mesh.position.set(pillarAt.x, SEAT_LABEL_Y, pillarAt.z);
       seatLabels.set(p, label);
     }
-    camera.radius = built.radius * 1.75;
+    // G3d: beim ersten Aufbau steht die Kamera sofort in der gewählten Ansicht, später (Ausscheiden) gleitet sie hin.
+    if (firstBuild) {
+      firstBuild = false;
+      jumpCamera(planningGoal());
+    } else if (!replay) cameraGoal = planningGoal();
   }
 
   /** G3c: Gelände mit Rand und Abbruch, Felsen, Geröll und Ascheflächen um die Arenen (`boardSurroundings.ts`). */
@@ -674,6 +689,43 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
     replayFigures.clear();
   }
 
+  /** G3d: gewählte Ansicht beim Planen und ob das Brett noch nie aufgebaut wurde. */
+  let viewMode: BoardViewMode = "own";
+  let firstBuild = true;
+  /** G3d: ob die Spielerin die Kamera seit dem letzten Umschalten bzw. der letzten Wiedergabe selbst bewegt hat. */
+  let userMovedCamera = false;
+
+  /** G3d: Plätze der eigenen Reserve (gehören zur Ansicht „Eigene Arenen“, damit Ziehen von dort möglich bleibt). */
+  function ownReserve(built: BoardLayout): WorldPoint[] {
+    const slots: WorldPoint[] = [];
+    for (let slot = 0; slot < options.layout.reserveSlots; slot++) {
+      const pos = locationPosition(built, options.viewer, { zone: "reserve", slot });
+      if (pos) slots.push(pos);
+    }
+    return slots;
+  }
+
+  /** G3d: Kameraziel der gewählten Ansicht beim Planen, mit dem Blickwinkel aus der eigenen Ecke. */
+  function planningGoal(): CameraGoal {
+    const alpha = seatAngle(options.viewer);
+    if (viewMode === "overview" || !layout) return { ...overview(), alpha };
+    const view = frameView();
+    const framing = ownArenasFraming(layout, options.viewer, alpha, ownReserve(layout), view);
+    return {
+      target: new Vector3(framing.target.x, framing.target.y, framing.target.z),
+      radius: framing.radius,
+      beta: framing.beta,
+      screenOffsetY: 0,
+      alpha,
+    };
+  }
+
+  /** G3d: Kamera ohne Fahrt auf ein Ziel setzen (Start der Partie). */
+  function jumpCamera(goal: CameraGoal): void {
+    glideCamera(camera, goal, Number.POSITIVE_INFINITY);
+    cameraGoal = null;
+  }
+
   function overview(): CameraGoal {
     // G1g2: während der Wiedergabe über der Leiste (ohne Leiste bleibt alles wie bisher).
     const framing = shiftForOcclusion((layout?.radius ?? 20) * 1.75, frameView());
@@ -727,7 +779,9 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
       const m = entry.badge.mesh;
       m.scaling.setAll(labelScale(distanceTo(m.position.x, m.position.y, m.position.z), view, badgeHeight, BADGE_MIN_PX, BADGE_MAX_SCALE));
     }
-    const showPlates = focusedArena === null;
+    // G3d: In der Ansicht „Eigene Arenen“ beim Planen sind Arena- und Sitz-Schilder aus: sie stünden am Bildrand
+    // abgeschnitten bzw. das eigene Sitz-Schild genau vor der Reserve. Leben und Fronten stehen in der Spielerleiste.
+    const showPlates = focusedArena === null && (replay !== null || viewMode === "overview");
     for (const p of plates) {
       const scale = labelScale(distanceTo(p.mesh.position.x, p.baseY, p.mesh.position.z), view, PLATE_WIDTH / 4, PLATE_MIN_PX, PLATE_MAX_SCALE);
       p.mesh.scaling.setAll(scale);
@@ -966,7 +1020,9 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
     clearReplayFigures();
     drawEffects(null, "");
     focusedArena = null;
-    cameraGoal = overview();
+    // G3d: nach der Wiedergabe zurück in die beim Planen gewählte Ansicht.
+    cameraGoal = planningGoal();
+    userMovedCamera = false;
     setBoardFiguresVisible(true);
     const view = ended.pendingView ?? lastView;
     if (view) board.update(view);
@@ -1103,8 +1159,24 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
     });
   }
 
-  const onResize = (): void => engine.resize();
+  // G3d: Die Zeichenfläche muss der Größe des Bretts auf der Seite folgen, nicht nur der Fenstergröße. Sonst bleibt
+  // die Zeichenfläche nach dem Aufbau der Seite in der Größe vom Start (z. B. 924 × 609 statt 924 × 389), das Bild
+  // wird verzerrt und der Bildausschnitt stimmt nicht. Hat die Spielerin die Kamera noch nicht selbst bewegt, folgt
+  // auch der Ausschnitt der neuen Größe.
+  let lastSize = "";
+  const onResize = (): void => {
+    engine.resize();
+    const size = `${engine.getRenderWidth()}x${engine.getRenderHeight()}`;
+    if (size === lastSize) return;
+    lastSize = size;
+    if (!replay && !userMovedCamera && layout) cameraGoal = planningGoal();
+  };
   window.addEventListener("resize", onResize);
+  const resizeObserver = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => onResize());
+  resizeObserver?.observe(canvas);
+  // G3d: eigene Kamerabewegung (Drehen, Zoomen) merken; dann bleibt der Ausschnitt bei Größenänderungen, wie er ist.
+  canvas.addEventListener("pointerdown", () => (userMovedCamera = true));
+  canvas.addEventListener("wheel", () => (userMovedCamera = true), { passive: true });
   engine.runRenderLoop(() => scene.render());
 
   /** Zuletzt gezeigte Sicht (stellt nach einer Wiedergabe ohne neue Sicht die Säulen wieder her). */
@@ -1147,6 +1219,14 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
       const holder = view.centerResult?.holder ?? null;
       centerFreeMat.diffuseColor = toColor3(centerFreeColor(holder));
     },
+    setViewMode(mode: BoardViewMode): void {
+      viewMode = mode;
+      userMovedCamera = false;
+      if (!replay) cameraGoal = planningGoal();
+    },
+    viewMode(): BoardViewMode {
+      return viewMode;
+    },
     setMarkers(targets: readonly UnitLocation[], unit: UnitId | null): void {
       markerTargets = targets.slice();
       selectedUnit = unit;
@@ -1164,6 +1244,7 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
     },
     dispose(): void {
       window.removeEventListener("resize", onResize);
+      resizeObserver?.disconnect();
       engine.dispose();
     },
   };

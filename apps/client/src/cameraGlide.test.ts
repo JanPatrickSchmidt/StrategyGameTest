@@ -1,6 +1,6 @@
 import { ArcRotateCamera, NullEngine, Scene, Vector3 } from "@babylonjs/core";
 import { describe, expect, it } from "vitest";
-import { glideCamera } from "./cameraGlide";
+import { angleDelta, glideCamera } from "./cameraGlide";
 
 function makeCamera(alpha: number): { camera: ArcRotateCamera; dispose: () => void } {
   const engine = new NullEngine();
@@ -49,6 +49,24 @@ describe("glideCamera", () => {
     expect(settled).toBe(true);
     expect(Math.abs(camera.targetScreenOffset.y)).toBeLessThan(0.02);
     expect(camera.alpha).toBeCloseTo(0.3, 9);
+    dispose();
+  });
+
+  it("G3d: mit Blickwinkel im Ziel dreht die Kamera auf kürzestem Weg zurück in die eigene Ecke", () => {
+    const { camera, dispose } = makeCamera(3.0);
+    const goal = { target: new Vector3(4, 1, -4), radius: 16, beta: 0.9, alpha: -3.0 };
+    let settled = false;
+    let steps = 0;
+    for (; steps < 400 && !settled; steps++) {
+      settled = glideCamera(camera, goal, 16);
+      // Kürzester Weg über ±π: die Kamera bleibt nahe π und läuft nicht über 0 zurück.
+      expect(Math.abs(Math.cos(camera.alpha) + 1)).toBeLessThan(0.02);
+    }
+    expect(settled).toBe(true);
+    expect(Math.abs(angleDelta(camera.alpha, -3.0))).toBeLessThan(0.005);
+    expect(camera.radius).toBeCloseTo(16, 1);
+    expect(angleDelta(0.1, -0.1)).toBeCloseTo(-0.2, 9);
+    expect(angleDelta(3.0, -3.0)).toBeCloseTo(2 * Math.PI - 6, 9);
     dispose();
   });
 });

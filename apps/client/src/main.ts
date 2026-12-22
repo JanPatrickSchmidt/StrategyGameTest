@@ -19,6 +19,7 @@ import { RoundReplayPlayer, roundReplay } from "./effectReplay";
 import { roundPlacements } from "./roundPlacements";
 import { replayProgressLabel, roundStatusText } from "./roundAnimation";
 import { createBoardScene, type BoardScene } from "./scene";
+import { isViewToggleKey, nextViewMode, viewToggleText } from "./viewToggle";
 import { PlanningPanel } from "./planningPanel";
 import { GameSession, HUMAN } from "./session";
 import { scoreboard } from "./scoreboard";
@@ -71,6 +72,8 @@ const buttons = {
   autopilot: element<HTMLButtonElement>("autopilot"),
   toEnd: element<HTMLButtonElement>("to-end"),
 };
+// G3d: Umschalter „Eigene Arenen“ / „Gesamtansicht“ unten links auf dem Brett (beim Planen, nicht in der Wiedergabe).
+const viewToggle = element<HTMLButtonElement>("view-toggle");
 const replayControls = {
   panel: element<HTMLDivElement>("replay"),
   status: element<HTMLSpanElement>("replay-status"),
@@ -139,6 +142,29 @@ document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && !resultPanel.hidden) resultClose.click();
   else if (event.key === "Escape" && planning.shopVisible) planning.toggleShop(false);
 });
+
+function showViewToggle(): void {
+  if (!scene) {
+    viewToggle.hidden = true;
+    return;
+  }
+  const text = viewToggleText(scene.viewMode());
+  viewToggle.textContent = text.label;
+  viewToggle.title = text.title;
+  viewToggle.hidden = !replayControls.panel.hidden;
+}
+function toggleView(): void {
+  if (!scene || !replayControls.panel.hidden) return;
+  scene.setViewMode(nextViewMode(scene.viewMode()));
+  showViewToggle();
+}
+viewToggle.addEventListener("click", toggleView);
+document.addEventListener("keydown", (event) => {
+  const target = event.target instanceof HTMLElement ? event.target : null;
+  const pressed = { key: event.key, ctrlKey: event.ctrlKey, metaKey: event.metaKey, altKey: event.altKey, targetTag: target?.tagName ?? "", targetEditable: target?.isContentEditable ?? false };
+  if (!event.repeat && isViewToggleKey(pressed)) toggleView();
+});
+showViewToggle();
 
 /** G1g1: hält das Ergebnis der Runde zurück, solange ihre Kämpfe abgespielt werden. */
 const hold = new ReplayHold();
@@ -331,6 +357,7 @@ function startReplay(round: number, before: PlayerView): void {
   replayPlayer = player;
   hold.hold(before);
   replayControls.panel.hidden = false;
+  showViewToggle();
   let lastText = "";
   let lastPercent = -1;
   scene.playReplay(player, (finished) => {
@@ -338,6 +365,7 @@ function startReplay(round: number, before: PlayerView): void {
       if (replayPlayer === player) {
         replayPlayer = null;
         replayControls.panel.hidden = true;
+        showViewToggle();
         // G1g1: erst jetzt Leiste, Tafel und Meldung auf die neue Runde stellen (zeigt auch das Ergebnis am Spielende).
         if (hold.holding) render(hold.release());
         if (revealAfterReplay) revealResult();

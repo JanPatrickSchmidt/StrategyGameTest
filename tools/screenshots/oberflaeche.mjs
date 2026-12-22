@@ -87,6 +87,13 @@ for (const size of sizes) {
   await shot("01-start");
   await shot("02-ganze-seite", { full: true });
   await shot("03-brett", { scrollTo: "#board" });
+  // G3d: Gesamtansicht (Taste V) und zurück zur Ansicht „Eigene Arenen“; ältere Stände ohne Umschalter zeigen zweimal dasselbe.
+  await page.locator("#board").scrollIntoViewIfNeeded();
+  await page.keyboard.press("v");
+  await wait(1200);
+  await shot("03b-brett-gesamtansicht", { scrollTo: "#board" });
+  await page.keyboard.press("v");
+  await wait(1200);
   await shot("04-planen-ausspielen", { scrollTo: "#planning" });
   // Einheitenkarte gewählt: das Brett hebt die erlaubten Felder hervor.
   const handUnit = page.locator("#planning .row.hand button").first();
