@@ -5,7 +5,8 @@
  * Brett-Geometrie aus `boardLayout.ts`. Daraus entsteht für jeden Augenblick der Wiedergabe die Liste der
  * Figuren aller Kämpfe der Runde mit Weltposition, Lebenspunkten, Schild und Deckkraft:
  * - der laufende Kampf weich zwischen dem Bild des aktuellen und des nächsten Ticks überblendet
- *   (Bewegung gleitet, Gestorbene blenden in `DEATH_FADE_TICKS` aus),
+ *   (Bewegung gleitet, Gestorbene sinken in `DEATH_FADE_TICKS` ein und blenden aus – G4d: `dying`, Haltung aus
+ *   `deathPose` in `deathEffects.ts`; läuft mit der Uhr des Kampfs auch in der Pause nach dem Ende weiter),
  * - schon gespielte Kämpfe im Endbild (nur Überlebende), noch kommende in ihrer Startaufstellung,
  * - nach dem Ende aller Kämpfe nichts mehr (dann zeigt das Brett wieder den Zustand aus der Sicht).
  * `scene.ts` zeichnet nur, was hier herauskommt.
@@ -16,8 +17,11 @@ import { type CombatReplay, type ReplayFighter, type ReplayPosition, replayFrame
 import { playerName } from "./stateText";
 import type { FigureShape } from "./unitFigures";
 
-/** So viele Ticks (bei 1×: 20 je Sekunde) dauert das Ausblenden einer gestorbenen Figur. */
-export const DEATH_FADE_TICKS = 8;
+/**
+ * So viele Ticks (bei 1×: 20 je Sekunde) dauert das Sterben einer Figur (Einsinken, Zerfallen, Ausblenden).
+ * G4d: vorher 8 Ticks reines Ausblenden; das Einsinken braucht etwas länger, um lesbar zu sein.
+ */
+export const DEATH_FADE_TICKS = 12;
 
 /** Eine Figur der Wiedergabe im Augenblick der Abspielposition. */
 export interface AnimatedFighter {
@@ -36,6 +40,8 @@ export interface AnimatedFighter {
   opacity: number;
   /** Gehört zum gerade laufenden Kampf. */
   active: boolean;
+  /** G4d: Anteil des Sterbens (über 0 bis 1); fehlt bei Figuren, die nicht gerade sterben. */
+  dying?: number;
 }
 
 /** Tick des Todes je Einheit (aus den `death`-Schritten). */
@@ -113,11 +119,13 @@ function toAnimated(arena: string, f: ReplayFighter, position: WorldPoint, opaci
  * Figuren des laufenden Kampfs bei `tick` + `fraction`: Bild des Ticks, Positionen weich zum Bild des nächsten
  * Ticks überblendet. Werte (Leben, Schild) springen erst mit dem Tick, in dem ihr Ereignis steht.
  */
-export function activeFighters(layout: BoardLayout, replay: CombatReplay, tick: number, fraction: number): AnimatedFighter[] {
+export function activeFighters(layout: BoardLayout, replay: CombatReplay, tick: number, fraction: number, clock: number | null = null): AnimatedFighter[] {
   const now = replayFrameAt(replay, tick);
   const next = fraction > 0 && tick < replay.endTick ? new Map(replayFrameAt(replay, tick + 1).map((f) => [f.unitId, f] as const)) : null;
   const deaths = deathTickMap(replay);
-  const elapsed = tick + fraction;
+  // G4d: Das Sterben läuft mit der Uhr des Kampfs, die anders als die Abspielposition in der Pause nach dem Ende
+  // weiterläuft (sonst bliebe die zuletzt besiegte Figur halb eingesunken stehen).
+  const elapsed = Math.max(tick + fraction, clock ?? -Infinity);
   const result: AnimatedFighter[] = [];
   for (const f of now) {
     const from = arenaCellPosition(layout, replay.arena, f.cell);
@@ -129,7 +137,9 @@ export function activeFighters(layout: BoardLayout, replay: CombatReplay, tick: 
     const death = deaths.get(f.unitId);
     const opacity = death === undefined ? 1 : Math.max(0, Math.min(1, 1 - (elapsed - (death - 1)) / DEATH_FADE_TICKS));
     if (opacity <= 0) continue;
-    result.push(toAnimated(replay.arena, f, position, opacity, true, f.stunnedUntil !== null));
+    const fighter = toAnimated(replay.arena, f, position, opacity, true, f.stunnedUntil !== null);
+    if (opacity < 1) fighter.dying = 1 - opacity;
+    result.push(fighter);
   }
   return result;
 }
@@ -139,13 +149,13 @@ export function activeFighters(layout: BoardLayout, replay: CombatReplay, tick: 
  * gespielte Kämpfe im Endbild, der laufende animiert, kommende in der Startaufstellung. Nach dem letzten
  * Kampf (`index` = `null`) ist die Liste leer.
  */
-export function roundFighters(layout: BoardLayout, replays: readonly CombatReplay[], position: ReplayPosition): AnimatedFighter[] {
+export function roundFighters(layout: BoardLayout, replays: readonly CombatReplay[], position: ReplayPosition & { clock?: number | null }): AnimatedFighter[] {
   if (position.index === null) return [];
   const result: AnimatedFighter[] = [];
   for (const [i, replay] of replays.entries()) {
     if (i < position.index) result.push(...staticFighters(layout, replay, startAndEnd(replay).end));
     else if (i > position.index) result.push(...staticFighters(layout, replay, startAndEnd(replay).start));
-    else result.push(...activeFighters(layout, replay, position.tick, position.fraction));
+    else result.push(...activeFighters(layout, replay, position.tick, position.fraction, position.clock ?? null));
   }
   return result;
 }

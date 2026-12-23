@@ -47,6 +47,8 @@
  *   Instances (`combatParticleMeshes.ts`). G4b: im selben Mesh Hiebspuren, Glutgeschosse mit Schweif und Staub
  *   (`attackTrails.ts`, `effectParticles`). G4c: Strahl, Kugel und Ringe der Fähigkeiten, Beschwörungen und Schilde
  *   ersetzt durch Tintenschlieren, Schutzpunkte, Heil-Pünktchen und Tintenblüten im selben Mesh (`spellEffects.ts`).
+ * - Tod (G4d): Sterbende Figuren der Wiedergabe sinken ein, sacken zusammen und kippen (`deathPose`), dazu Asche,
+ *   Staub und Durchbruch-Glut im selben Teilchen-Mesh (`deathEffects.ts`).
  */
 import {
   ArcRotateCamera,
@@ -99,6 +101,7 @@ import { boardLighting, type Rgb, type Vec3 } from "./boardLighting";
 import type { ShadowRefreshMode } from "./shadowRefresh";
 import { attachShadowRefresh } from "./shadowRefreshMeshes";
 import { createParticleRenderer } from "./combatParticleMeshes";
+import { deathPose } from "./deathEffects";
 import {
   centerFreeColor,
   earthTexture,
@@ -861,10 +864,13 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
         entry = { mesh, badge, shapeKey, badgeHeight: badgeHeight(spec) };
         replayFigures.set(key, entry);
       }
-      entry.mesh.position.set(f.position.x, FIGURE_BASE, f.position.z);
-      entry.mesh.visibility = f.opacity;
+      // G4d: Sterbende sinken ins Feld, sacken zusammen, kippen zur Seite und blenden erst dann aus.
+      const pose = deathPose(f.dying ?? 0, key);
+      entry.mesh.position.set(f.position.x, FIGURE_BASE - pose.sink, f.position.z);
+      entry.mesh.scaling.set(pose.scaleXZ, pose.scaleY, pose.scaleXZ);
+      entry.mesh.visibility = f.dying === undefined ? f.opacity : pose.visibility;
       // Betäubte Figuren kippen leicht hin und her.
-      entry.mesh.rotation.z = f.stunned ? 0.18 * Math.sin(performance.now() / 90) : 0;
+      entry.mesh.rotation.z = f.dying !== undefined ? pose.tilt : f.stunned ? 0.18 * Math.sin(performance.now() / 90) : 0;
       entry.badge.setText(fighterBadgeText(f), "#fbf3e2", badgeBackground(f.player));
       entry.badge.mesh.position.set(f.position.x, FIGURE_BASE + entry.badgeHeight - BADGE_HALF_HEIGHT, f.position.z);
       entry.badge.mesh.visibility = f.opacity;
@@ -915,7 +921,7 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
   }
 
   // C4c2a: Wirkungen des laufenden Kampfs. Texte je Wirkung (Schlüssel aus Kampf und Ereignis), werden entsorgt,
-  // sobald die Wirkung abgelaufen ist; alles andere sind Teilchen (G4a–G4c).
+  // sobald die Wirkung abgelaufen ist; alles andere sind Teilchen (G4a–G4d).
   const TONE_COLORS: Record<EffectTone, string> = {
     damage: "#ff7a66",
     shield: "#9fd0ff",

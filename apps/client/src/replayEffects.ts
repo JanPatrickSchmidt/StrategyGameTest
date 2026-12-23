@@ -13,6 +13,9 @@
  * - Zauber (G4c): Fähigkeiten mit Ziel als Tintenschliere, Wirken, Schild und Beschwörung als Teilchen statt Kugel,
  *   Strahl und Ring; Heilung mit aufsteigenden Pünktchen und eine Tintenblüte, wo eine Schliere ankommt
  *   (`spellEffects.ts`, `CombatEffects.spells`),
+ * - Tod (G4d): wer stirbt, zerfällt zu Ascheflocken, am Boden quillt Staub (`deathEffects.ts`, `CombatEffects.remains`);
+ *   das Einsinken der Figur selbst beschreibt `deathPose`; Durchbrüche fliegen als Glut zur Säule (Linienart
+ *   `breakthrough`, gesetzt in `roundAnimation.ts`),
  * - aufsteigende Zahlen: Schaden (Lebensverlust und Schild-Anteil getrennt), Heilung, Schild, Buffs,
  *   Schlüsselwörter, Betäubung, Verwundung.
  * Jede Wirkung stammt aus genau einem Schritt und beginnt im Tick ihres Ereignisses. `scene.ts` zeichnet nur,
@@ -38,6 +41,7 @@ import {
 import { SLASH_TICKS, type SlashTrail, shotParticles, slashParticles, slashSide } from "./attackTrails";
 import type { FigureShape } from "./unitFigures";
 import { flashParticles, inkStreakParticles, type SpellFlash } from "./spellEffects";
+import { breakthroughParticles, deathRemains } from "./deathEffects";
 
 /** Dauer eines Ausfallschritts in Ticks (bei 1×: 20 Ticks je Sekunde). */
 export const LUNGE_TICKS = 4;
@@ -76,7 +80,8 @@ export interface FloatingText {
 /** Geschoss bzw. Strahl vom Wirker zum Ziel. */
 export interface EffectLine {
   key: string;
-  kind: "shot" | "ability";
+  /** G4d: `breakthrough` = großer Glutkern in hohem Bogen von der Front zur Säule. */
+  kind: "shot" | "ability" | "breakthrough";
   from: WorldPoint;
   to: WorldPoint;
   player: number;
@@ -106,12 +111,19 @@ export interface CombatEffects {
   dust: ParticleBurst[];
   /** G4c: Heilung und Tintenblüte am Ziel einer Fähigkeit. */
   spells: SpellFlash[];
+  /** G4d: Asche und Staub gestorbener Figuren, Funken beim Aufschlag eines Durchbruchs. */
+  remains: ParticleBurst[];
+}
+
+/** Leere Wirkungen (nichts zu zeichnen). */
+export function emptyCombatEffects(): CombatEffects {
+  return { offsets: new Map(), texts: [], lines: [], flashes: [], bursts: [], slashes: [], dust: [], spells: [], remains: [] };
 }
 
 /**
  * G4b: alle Teilchen eines Bildes – Funken, Staub, Hiebspuren und Glutgeschosse (statt leuchtender Kugeln).
  * G4c: dazu Tintenschlieren der Fähigkeiten, Wirken, Schild und Beschwörung (`flashes`) sowie Heilung und
- * Tintenblüten (`spells`).
+ * Tintenblüten (`spells`). G4d: Asche, Staub und Aufschlag-Funken (`remains`), Durchbruch-Glut.
  */
 export function effectParticles(effects: CombatEffects | null): Particle[] {
   if (!effects) return [];
@@ -123,6 +135,8 @@ export function effectParticles(effects: CombatEffects | null): Particle[] {
     ...effects.lines.filter((l) => l.kind === "ability").flatMap(inkStreakParticles),
     ...effects.flashes.flatMap(flashParticles),
     ...effects.spells.flatMap(flashParticles),
+    ...effects.lines.filter((l) => l.kind === "breakthrough").flatMap(breakthroughParticles),
+    ...allParticles(effects.remains),
   ];
 }
 
@@ -144,7 +158,8 @@ type Timed =
   | { tick: number; key: string; type: "burst"; burst: Omit<ParticleBurst, "age" | "key">; delay: number }
   | { tick: number; key: string; type: "dust"; burst: Omit<ParticleBurst, "age" | "key">; delay: number }
   | { tick: number; key: string; type: "slash"; slash: Omit<SlashTrail, "age" | "key"> }
-  | { tick: number; key: string; type: "spell"; spell: Omit<SpellFlash, "age" | "key">; delay: number };
+  | { tick: number; key: string; type: "spell"; spell: Omit<SpellFlash, "age" | "key">; delay: number }
+  | { tick: number; key: string; type: "remains"; burst: Omit<ParticleBurst, "age">; delay: number; ticks: number };
 
 function duration(t: Timed): number {
   switch (t.type) {
@@ -164,6 +179,8 @@ function duration(t: Timed): number {
       return SLASH_TICKS;
     case "spell":
       return t.spell.kind === "heal" ? HEAL_TICKS : BLOOM_TICKS;
+    case "remains":
+      return t.ticks;
   }
 }
 
@@ -279,6 +296,16 @@ function timedEffects(layout: BoardLayout, replay: CombatReplay): Timed[] {
           }
         }
       }
+      if (step.kind === "death") {
+        // G4d: Die Figur zerfällt zu Asche, am Boden quillt Staub (Ort aus dem Bild vor dem Tod).
+        const position = where(step.unit);
+        if (position) {
+          for (const r of deathRemains(`${key}:death`, position)) {
+            result.push({ tick: t.tick, key: r.burst.key, type: "remains", burst: r.burst, delay: r.delay, ticks: r.ticks });
+          }
+        }
+        continue;
+      }
       if (step.kind === "heal" && step.amount > 0) {
         // G4c: Heilung mit aufsteigenden Pünktchen.
         const position = where(step.target);
@@ -308,10 +335,10 @@ function timedEffects(layout: BoardLayout, replay: CombatReplay): Timed[] {
  */
 export function combatEffects(layout: BoardLayout, replay: CombatReplay, tick: number, fraction: number): CombatEffects {
   const elapsed = tick + fraction;
-  const effects: CombatEffects = { offsets: new Map(), texts: [], lines: [], flashes: [], bursts: [], slashes: [], dust: [], spells: [] };
+  const effects = emptyCombatEffects();
   for (const t of timedEffects(layout, replay)) {
     if (t.tick > elapsed) break;
-    const start = t.type === "burst" || t.type === "dust" || t.type === "spell" ? t.tick + t.delay : t.tick;
+    const start = t.type === "burst" || t.type === "dust" || t.type === "spell" || t.type === "remains" ? t.tick + t.delay : t.tick;
     if (start > elapsed) continue;
     const age = (elapsed - start) / duration(t);
     if (age >= 1) continue;
@@ -341,6 +368,9 @@ export function combatEffects(layout: BoardLayout, replay: CombatReplay, tick: n
         break;
       case "spell":
         effects.spells.push({ ...t.spell, key: t.key, age });
+        break;
+      case "remains":
+        effects.remains.push({ ...t.burst, age });
         break;
     }
   }

@@ -5,6 +5,7 @@ import { EFFECT_GROUP_MS, type ReplaySegment, RoundReplayPlayer, roundReplay, ro
 import { arenaCellPosition, fixedFighters } from "./replayAnimation";
 import { arenaHexPosition, HIT_AT, isSeatStep, seatStepTexts, type Locate, type RoundCursor, replayProgressLabel, roundFrame, roundStatusText, SEAT_TEXT_HEIGHT } from "./roundAnimation";
 import { GameSession, HUMAN } from "./session";
+import { breakthroughTarget } from "./deathEffects";
 
 const data = loadGameData();
 const layout = buildBoardLayout({ ...data.config.arenas, reserveSlots: data.config.reserveSlots, hexSize: 1 }, frontPairsFor([false, false, false, false]), 4);
@@ -132,7 +133,9 @@ describe("C4c2b: Kampf und Nachkampf-Wirkungen auf dem Brett", () => {
     const s = segments();
     const before = roundFrame(layout, s, at(5, 0.2), locate);
     expect(before.seatLife.size).toBe(0);
-    expect(before.effects.lines).toMatchObject([{ kind: "shot", player: 0, to: seatPillarPosition(layout, 1) }]);
+    // G4d: als Durchbruch-Glut, die vor dem Schaft der Säule aufschlägt (zur Front hin versetzt).
+    const front = layout.arenas.find((a) => a.id === ARENA)!.center;
+    expect(before.effects.lines).toMatchObject([{ kind: "breakthrough", player: 0, from: front, to: breakthroughTarget(front, seatPillarPosition(layout, 1)!) }]);
     // Nach dem Kampf stehen nur Überlebende im Endbild.
     expect(before.fighters.map((f) => f.unitId).sort()).toEqual([6, 7]);
     const hit = roundFrame(layout, s, at(5, 0.5), locate);

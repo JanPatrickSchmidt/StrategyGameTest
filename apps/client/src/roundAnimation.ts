@@ -25,7 +25,8 @@ import { type BoardLayout, cellOf, locationPosition, seatPillarPosition, type Wo
 import { type CombatReplay } from "./combatReplay";
 import type { EffectGroup, EffectStep, ReplaySegment } from "./effectReplay";
 import { type AnimatedFighter, arenaName, fixedFighters, roundFighters } from "./replayAnimation";
-import { buffText, combatEffects, type CombatEffects, type EffectTone, keywordText } from "./replayEffects";
+import { buffText, combatEffects, type CombatEffects, emptyCombatEffects, type EffectTone, keywordText } from "./replayEffects";
+import { breakthroughImpact, breakthroughTarget, deathRemains } from "./deathEffects";
 import { playerName } from "./stateText";
 import type { UnitPlacement } from "./roundPlacements";
 import type { FigureShape } from "./unitFigures";
@@ -89,7 +90,7 @@ export type Locate = (unit: UnitId) => WorldPoint | null;
 type UnitStep = Extract<EffectStep, { owner: PlayerIndex }>;
 
 function emptyEffects(): CombatEffects {
-  return { offsets: new Map(), texts: [], lines: [], flashes: [], bursts: [], slashes: [], dust: [], spells: [] };
+  return emptyCombatEffects();
 }
 
 function clamp01(x: number): number {
@@ -198,9 +199,11 @@ function effectFighters(
   k: number,
   fraction: number,
   placements: ReadonlyMap<UnitId, UnitPlacement>,
-): { fighters: AnimatedFighter[]; boardUnits: { unit: UnitId; opacity: number }[]; newUnits: NewBoardUnit[] } {
+): { fighters: AnimatedFighter[]; boardUnits: { unit: UnitId; opacity: number }[]; newUnits: NewBoardUnit[]; defeated: AnimatedFighter[] } {
   const groups = groupsOf(segments, when);
   const fighters: AnimatedFighter[] = [];
+  // G4d: schon ausgeblendete Besiegte, damit Asche und Staub an ihrem Feld bleiben.
+  const defeated: AnimatedFighter[] = [];
   for (const replay of combatsOf(segments)) {
     for (const base of fixedFighters(layout, replay, when === "pre" ? "start" : "end")) {
       let f = adjustValues(base, groups, k, fraction, when);
@@ -222,8 +225,12 @@ function effectFighters(
         }
       } else {
         const opacity = defeatOpacity(firstGroupWith(groups, f.unitId, "defeat")?.j, k, fraction);
-        if (opacity <= 0) continue;
-        f = { ...f, opacity };
+        if (opacity <= 0) {
+          defeated.push(f);
+          continue;
+        }
+        // G4d: Besiegte sinken ein und zerfallen wie im Kampf.
+        f = opacity < 1 ? { ...f, opacity, dying: 1 - opacity } : { ...f, opacity };
       }
       fighters.push(f);
     }
@@ -252,7 +259,7 @@ function effectFighters(
       newUnits.push({ unit: s.unit, owner: placement.owner, shape: placement.shape, sourceId: placement.sourceId, stars: placement.stars, position, ...newUnitValues(placement, groups, k, fraction), opacity });
     }
   }
-  return { fighters, boardUnits, newUnits };
+  return { fighters, boardUnits, newUnits, defeated };
 }
 
 /** Texte, die ein Schritt einer Wirkungsgruppe über seinem Ziel erzeugt. */
@@ -393,7 +400,7 @@ function groupEffects(
     stacks.set(anchor, stack + 1);
     effects.texts.push({ key: `${key}:${n}`, position, text, tone, stack, shape, age: hitAge, ...(height === undefined ? {} : { height }) });
   };
-  const addLine = (anchor: string, to: WorldPoint, kind: "shot" | "ability"): void => {
+  const addLine = (anchor: string, to: WorldPoint, kind: "shot" | "ability" | "breakthrough"): void => {
     if (!caster || player === null || lineAge === null || lineTargets.has(anchor)) return;
     lineTargets.add(anchor);
     if (Math.hypot(to.x - caster.position.x, to.z - caster.position.z) < 1e-6) return;
@@ -413,7 +420,13 @@ function groupEffects(
     if (step.kind === "breakthrough") {
       const pillar = seatPillarPosition(layout, step.loser);
       if (!pillar) continue;
-      addLine(`seat${step.loser}`, pillar, "shot");
+      // G4d: Glut in hohem Bogen von der Front zur Säule; schlägt vor dem Schaft auf, Funken sprühen zurück.
+      if (caster) {
+        const target = breakthroughTarget(caster.position, pillar);
+        addLine(`seat${step.loser}`, target, "breakthrough");
+        const impactAge = windowAge(fraction, LINE_END, 1);
+        if (impactAge !== null) effects.remains.push(breakthroughImpact(`${key}:${n}`, caster.position, target, impactAge));
+      }
       for (const [j, t] of effectStepTexts(step).entries()) addText(`seat${step.loser}`, pillar, "token", SEAT_TEXT_HEIGHT, t.text, t.tone, `${n}:${j}`);
       continue;
     }
@@ -449,7 +462,17 @@ function groupEffects(
       if (flashAge !== null) effects.flashes.push({ key: `${key}:${n}:summon`, kind: "summon", position: at, player: step.owner, age: flashAge });
       continue;
     }
-    if (step.kind === "shadowStep" || step.kind === "defeat") continue;
+    if (step.kind === "defeat") {
+      // G4d: Asche und Staub, wo die Einheit besiegt wird (ab dem Treffer, Verzögerungen als Anteil der Gruppe).
+      const at = unitAt(step.unit);
+      if (!at) continue;
+      for (const r of deathRemains(`${key}:${n}:defeat`, at.position)) {
+        const age = windowAge(fraction, HIT_AT + r.delay * 0.01, 1);
+        if (age !== null) effects.remains.push({ ...r.burst, age });
+      }
+      continue;
+    }
+    if (step.kind === "shadowStep") continue;
     const at = unitAt(step.unit);
     if (!at) continue;
     addLine(`u${step.unit}`, at.position, "ability");
@@ -499,20 +522,20 @@ export function roundFrame(
   if (segment.kind === "combat") {
     const combats = combatsOf(segments);
     const combatIndex = combats.indexOf(segment.replay);
-    const fighters = roundFighters(layout, combats, { index: combatIndex, tick: cursor.tick, fraction: cursor.fraction });
+    const fighters = roundFighters(layout, combats, { index: combatIndex, tick: cursor.tick, fraction: cursor.fraction, clock: cursor.clock });
     const clock = cursor.clock;
     const effects = clock === null ? emptyEffects() : combatEffects(layout, segment.replay, Math.floor(clock), clock - Math.floor(clock));
     return { fighters, effects, boardUnits: [], newUnits: [], seatLife, focusArena: segment.replay.arena };
   }
   const k = groupIndex(segments, cursor.index, segment.when);
-  const { fighters, boardUnits, newUnits } = effectFighters(layout, segments, segment.when, k, cursor.fraction, placements);
+  const { fighters, boardUnits, newUnits, defeated } = effectFighters(layout, segments, segment.when, k, cursor.fraction, placements);
   // P16: neue Einheiten stehen an ihrem Ort aus den Ereignissen der Runde, alle anderen am Ort vor der Runde.
   const placedLocate: Locate = (unit) => {
     const placement = placements.get(unit);
     if (placement) return locationPosition(layout, placement.owner, placement.location);
     return locate(unit);
   };
-  const effects = groupEffects(layout, segment.group, `${segment.when}${k}`, cursor.fraction, fighters, placedLocate);
+  const effects = groupEffects(layout, segment.group, `${segment.when}${k}`, cursor.fraction, [...fighters, ...defeated], placedLocate);
   return { fighters, effects, boardUnits, newUnits, seatLife, focusArena: null };
 }
 

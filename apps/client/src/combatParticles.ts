@@ -14,9 +14,9 @@ import type { WorldPoint } from "./boardLayout";
 /**
  * Teilchenarten. G4a: Funken bei Treffern (warm) und Funken am Schild (kühl). G4b: Glut (Geschoss und Schweif),
  * Hiebspur (Nahkampf) und Staub (Aufprall). G4c: Tinte (Fähigkeiten, Wirken, Beschwörung), Schutz (Schild) und
- * Heilung (`spellEffects.ts`).
+ * Heilung (`spellEffects.ts`). G4d: Asche (zerfallende Figur, `deathEffects.ts`).
  */
-export type ParticleKind = "spark" | "shieldSpark" | "ember" | "slash" | "dust" | "ink" | "ward" | "heal";
+export type ParticleKind = "spark" | "shieldSpark" | "ember" | "slash" | "dust" | "ink" | "ward" | "heal" | "ash";
 
 /** RGB-Farbe mit Werten von 0 bis 1. */
 export type Rgb = readonly [number, number, number];
@@ -59,6 +59,9 @@ export const PARTICLE_STYLES: Record<ParticleKind, ParticleStyle> = {
   ward: { hot: [0.82, 0.92, 1], cold: [0.3, 0.4, 0.55], size: 0.11, reach: [0, 0], lift: [0, 0], gravity: 0, spread: 0 },
   // G4c: Heilung – weiches Grün-Gold, verblasst zu Moosgrün.
   heal: { hot: [0.82, 0.95, 0.6], cold: [0.3, 0.5, 0.25], size: 0.1, reach: [0, 0], lift: [0, 0], gravity: 0, spread: 0 },
+  // G4d: Asche – Flocken lösen sich noch glimmend (warmes Orange-Grau) und werden zu hellem Aschgrau; steigen
+  // langsam auf und treiben auseinander (geringe Schwerkraft), nicht dunkler als der Boden.
+  ash: { hot: [0.95, 0.62, 0.38], cold: [0.5, 0.48, 0.45], size: 0.11, reach: [0.15, 0.6], lift: [0.45, 1.2], gravity: 0.5, spread: 0 },
 };
 
 /** Dauer eines Funken-Ausstoßes in Ticks (bei 1×: 20 Ticks je Sekunde). */
