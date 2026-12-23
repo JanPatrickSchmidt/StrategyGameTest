@@ -89,7 +89,7 @@ export type Locate = (unit: UnitId) => WorldPoint | null;
 type UnitStep = Extract<EffectStep, { owner: PlayerIndex }>;
 
 function emptyEffects(): CombatEffects {
-  return { offsets: new Map(), texts: [], lines: [], flashes: [], bursts: [], slashes: [], dust: [] };
+  return { offsets: new Map(), texts: [], lines: [], flashes: [], bursts: [], slashes: [], dust: [], spells: [] };
 }
 
 function clamp01(x: number): number {
@@ -399,6 +399,15 @@ function groupEffects(
     if (Math.hypot(to.x - caster.position.x, to.z - caster.position.z) < 1e-6) return;
     effects.lines.push({ key: `${key}:line:${anchor}`, kind, from: caster.position, to, player, age: lineAge });
   };
+  // G4c: Tintenblüte an jedem Ziel einer Tintenschliere, sobald die Wirkung trifft.
+  const bloomAge = windowAge(fraction, HIT_AT, FLASH_END);
+  const blooms = new Set<string>();
+  const addBloom = (anchor: string, to: WorldPoint): void => {
+    if (!caster || player === null || bloomAge === null || blooms.has(anchor)) return;
+    if (Math.hypot(to.x - caster.position.x, to.z - caster.position.z) < 1e-6) return;
+    blooms.add(anchor);
+    effects.spells.push({ key: `${key}:bloom:${anchor}`, kind: "bloom", position: to, age: bloomAge });
+  };
   for (const [i, step] of group.steps.entries()) {
     const n = String(i);
     if (step.kind === "breakthrough") {
@@ -428,6 +437,7 @@ function groupEffects(
         const at = unitAt(unit);
         if (!at) continue;
         addLine(`u${unit}`, at.position, "ability");
+        addBloom(`u${unit}`, at.position);
         addText(`u${unit}`, at.position, at.shape, undefined, "Beute", "buff", `${n}:${unit}`);
       }
       continue;
@@ -443,6 +453,7 @@ function groupEffects(
     const at = unitAt(step.unit);
     if (!at) continue;
     addLine(`u${step.unit}`, at.position, "ability");
+    addBloom(`u${step.unit}`, at.position);
     if (step.kind === "shield" && step.amount > 0 && flashAge !== null) {
       effects.flashes.push({ key: `${key}:${n}:shield`, kind: "shield", position: at.position, player: step.owner, age: flashAge });
     }

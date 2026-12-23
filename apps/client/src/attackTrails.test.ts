@@ -31,6 +31,7 @@ import {
 import { arenaCellPosition } from "./replayAnimation";
 import { combatEffects, effectParticles, hitDelay, LINE_TICKS, LUNGE_TICKS } from "./replayEffects";
 import { GameSession, HUMAN } from "./session";
+import { flashParticles, inkStreakParticles } from "./spellEffects";
 
 const data = loadGameData();
 const layout = buildBoardLayout({ ...data.config.arenas, reserveSlots: data.config.reserveSlots, hexSize: 1 }, frontPairsFor([false, false, false, false]), 4);
@@ -153,14 +154,15 @@ describe("G4b: Glutgeschoss beim Fernkampf", () => {
     expect(brightness(PARTICLE_STYLES.ember.cold)).toBeLessThan(1);
   });
 
-  it("R-19.2, G4b: im Bild erscheinen Geschosse als Glutteilchen, Fähigkeits-Strahlen nicht", () => {
+  it("R-19.2, G4b, G4c: im Bild erscheinen Geschosse als Glutteilchen, Fähigkeiten als Tinte statt Glut", () => {
     const flying = combatEffects(layout, replay, 21, 0);
     expect(flying.lines.map((l) => l.kind)).toEqual(["shot"]);
     const ps = effectParticles(flying);
     expect(ps).toEqual(shotParticles(flying.lines[0]!));
     const ability = combatEffects(layout, replay, 41, 0);
     expect(ability.lines.map((l) => l.kind)).toEqual(["ability"]);
-    expect(effectParticles(ability)).toEqual([]);
+    // G4c: Fähigkeiten sind keine Glut mehr (vorher Kugel und Strahl als Meshes), sondern Tintenschliere und Wirken.
+    expect(effectParticles(ability)).toEqual([...inkStreakParticles(ability.lines[0]!), ...ability.flashes.flatMap(flashParticles)]);
     expect(effectParticles(null)).toEqual([]);
   });
 });

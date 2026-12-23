@@ -13,9 +13,10 @@ import type { WorldPoint } from "./boardLayout";
 
 /**
  * Teilchenarten. G4a: Funken bei Treffern (warm) und Funken am Schild (kühl). G4b: Glut (Geschoss und Schweif),
- * Hiebspur (Nahkampf) und Staub (Aufprall).
+ * Hiebspur (Nahkampf) und Staub (Aufprall). G4c: Tinte (Fähigkeiten, Wirken, Beschwörung), Schutz (Schild) und
+ * Heilung (`spellEffects.ts`).
  */
-export type ParticleKind = "spark" | "shieldSpark" | "ember" | "slash" | "dust";
+export type ParticleKind = "spark" | "shieldSpark" | "ember" | "slash" | "dust" | "ink" | "ward" | "heal";
 
 /** RGB-Farbe mit Werten von 0 bis 1. */
 export type Rgb = readonly [number, number, number];
@@ -51,6 +52,13 @@ export const PARTICLE_STYLES: Record<ParticleKind, ParticleStyle> = {
   slash: { hot: [1, 0.96, 0.86], cold: [0.42, 0.4, 0.37], size: 0.12, reach: [0, 0], lift: [0, 0], gravity: 0, spread: 0 },
   // G4b: Staub beim Aufprall – erdiges Graubraun, quillt flach am Boden auf und sinkt.
   dust: { hot: [0.6, 0.54, 0.45], cold: [0.34, 0.31, 0.27], size: 0.2, reach: [0.3, 0.8], lift: [0.15, 0.55], gravity: 0.9, spread: 2.6, swell: 1.6 },
+  // G4c: Tinte – frisch ein gedecktes Lavendel-Indigo, zerlaufen dunkles Tintenblau (keine Neonfarbe; nicht
+  // schwärzer, sonst verschwindet sie auf dem dunklen Boden).
+  ink: { hot: [0.62, 0.56, 0.9], cold: [0.26, 0.22, 0.45], size: 0.18, reach: [0, 0], lift: [0, 0], gravity: 0, spread: 0 },
+  // G4c: Schutz beim Schild – kühles Hellblau-Weiß, wird zu Stahlblau.
+  ward: { hot: [0.82, 0.92, 1], cold: [0.3, 0.4, 0.55], size: 0.11, reach: [0, 0], lift: [0, 0], gravity: 0, spread: 0 },
+  // G4c: Heilung – weiches Grün-Gold, verblasst zu Moosgrün.
+  heal: { hot: [0.82, 0.95, 0.6], cold: [0.3, 0.5, 0.25], size: 0.1, reach: [0, 0], lift: [0, 0], gravity: 0, spread: 0 },
 };
 
 /** Dauer eines Funken-Ausstoßes in Ticks (bei 1×: 20 Ticks je Sekunde). */

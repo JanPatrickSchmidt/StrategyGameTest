@@ -45,7 +45,8 @@
  *   Himmelslicht; Schilder und Wirkungen werfen keine Schatten.
  * - Funken (G4a) aus `combatParticles.ts`: Treffer im Kampf sprühen Funken, gezeichnet mit einem Mesh und Thin
  *   Instances (`combatParticleMeshes.ts`). G4b: im selben Mesh Hiebspuren, Glutgeschosse mit Schweif und Staub
- *   (`attackTrails.ts`, `effectParticles`).
+ *   (`attackTrails.ts`, `effectParticles`). G4c: Strahl, Kugel und Ringe der Fähigkeiten, Beschwörungen und Schilde
+ *   ersetzt durch Tintenschlieren, Schutzpunkte, Heil-Pünktchen und Tintenblüten im selben Mesh (`spellEffects.ts`).
  */
 import {
   ArcRotateCamera,
@@ -913,8 +914,8 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
     }
   }
 
-  // C4c2a: Wirkungen des laufenden Kampfs. Meshes je Wirkung (Schlüssel aus Kampf und Ereignis), werden entsorgt,
-  // sobald die Wirkung abgelaufen ist.
+  // C4c2a: Wirkungen des laufenden Kampfs. Texte je Wirkung (Schlüssel aus Kampf und Ereignis), werden entsorgt,
+  // sobald die Wirkung abgelaufen ist; alles andere sind Teilchen (G4a–G4c).
   const TONE_COLORS: Record<EffectTone, string> = {
     damage: "#ff7a66",
     shield: "#9fd0ff",
@@ -922,38 +923,12 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
     buff: "#f2c75c",
     status: "#efe6d8",
   };
-  const effectMats = {
-    ability: glowMaterial("fxAbilityMat", ACCENT),
-    summon: glowMaterial("fxSummonMat", new Color3(0.92, 0.9, 0.85)),
-    shield: glowMaterial("fxShieldMat", Color3.FromHexString("#9fd0ff")),
-  };
   const effectTexts = new Map<string, TextBadge>();
-  const effectMeshes = new Map<string, Mesh>();
   // G4a: alle Teilchen (Funken) eines Bildes in einem Mesh mit Thin Instances.
   const particles = createParticleRenderer(scene);
-  /** Höhe der Geschosse und Strahlen über dem Brett. */
-  const LINE_HEIGHT = 0.9;
-
-  function glowMaterial(name: string, color: Color3): StandardMaterial {
-    const m = material(scene, name, color);
-    m.emissiveColor = color;
-    m.disableLighting = true;
-    return m;
-  }
-
-  function effectMesh(key: string, build: () => Mesh): Mesh {
-    let mesh = effectMeshes.get(key);
-    if (!mesh) {
-      mesh = build();
-      mesh.isPickable = false;
-      effectMeshes.set(key, mesh);
-    }
-    return mesh;
-  }
 
   function drawEffects(effects: CombatEffects | null, prefix: string): void {
     const seenTexts = new Set<string>();
-    const seenMeshes = new Set<string>();
     const view = frameView();
     for (const t of effects?.texts ?? []) {
       const distance = distanceTo(t.position.x, t.height ?? FIGURE_BASE + EFFECT_ANCHOR_HEIGHT[t.shape], t.position.z);
@@ -975,57 +950,13 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
       badge.mesh.scaling.setAll(textScale);
       badge.mesh.visibility = 1 - t.age * t.age;
     }
-    for (const l of effects?.lines ?? []) {
-      // G4b: Geschosse sind Glut mit Schweif (Teilchen, siehe `effectParticles`) statt leuchtender Kugeln.
-      if (l.kind === "shot") continue;
-      const key = `${prefix}:${l.key}`;
-      const head = effectMesh(`${key}:head`, () => {
-        const m = MeshBuilder.CreateSphere(`fxHead-${key}`, { diameter: 0.42, segments: 8 }, scene);
-        m.material = effectMats.ability;
-        return m;
-      });
-      seenMeshes.add(`${key}:head`);
-      head.position.set(l.from.x + (l.to.x - l.from.x) * l.age, LINE_HEIGHT, l.from.z + (l.to.z - l.from.z) * l.age);
-      if (l.kind === "ability") {
-        const dx = l.to.x - l.from.x;
-        const dz = l.to.z - l.from.z;
-        const beam = effectMesh(`${key}:beam`, () => {
-          const m = MeshBuilder.CreateCylinder(`fxBeam-${key}`, { diameter: 0.1, height: 1, tessellation: 6 }, scene);
-          m.material = effectMats.ability;
-          m.rotation.x = Math.PI / 2;
-          m.rotation.y = Math.atan2(dx, dz);
-          return m;
-        });
-        seenMeshes.add(`${key}:beam`);
-        // Strahl wächst mit dem Kopf vom Wirker zum Ziel.
-        const length = Math.max(0.01, Math.hypot(dx, dz) * l.age);
-        beam.scaling.y = length;
-        beam.position.set(l.from.x + (dx * l.age) / 2, LINE_HEIGHT, l.from.z + (dz * l.age) / 2);
-        beam.visibility = 0.85;
-      }
-    }
-    for (const f of effects?.flashes ?? []) {
-      const key = `${prefix}:${f.key}`;
-      seenMeshes.add(key);
-      const ring = effectMesh(key, () => {
-        const m = MeshBuilder.CreateTorus(`fxRing-${key}`, { diameter: 1.2, thickness: 0.1, tessellation: 32 }, scene);
-        m.material = effectMats[f.kind];
-        return m;
-      });
-      ring.position.set(f.position.x, FIGURE_BASE + 0.1 + (f.kind === "ability" ? 0.6 * f.age : 0), f.position.z);
-      ring.scaling.setAll(0.7 + 1.1 * f.age);
-      ring.visibility = 1 - f.age;
-    }
+    // G4b: Geschosse sind Glut mit Schweif; G4c: Fähigkeiten als Tintenschlieren, Wirken, Schild, Beschwörung und
+    // Heilung als Teilchen (`spellEffects.ts`) – alles in einem Mesh, keine Kugeln, Strahlen oder Ringe mehr.
     particles.update(effectParticles(effects));
     for (const [key, badge] of effectTexts) {
       if (seenTexts.has(key)) continue;
       badge.dispose();
       effectTexts.delete(key);
-    }
-    for (const [key, mesh] of effectMeshes) {
-      if (seenMeshes.has(key)) continue;
-      mesh.dispose(false, false);
-      effectMeshes.delete(key);
     }
   }
 
