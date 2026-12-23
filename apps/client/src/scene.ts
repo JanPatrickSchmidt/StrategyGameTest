@@ -44,7 +44,8 @@
  *   weichen Schatten (PCF) von Figuren und Säulen auf Felder und Boden, kühles Gegenlicht von gegenüber, schwaches
  *   Himmelslicht; Schilder und Wirkungen werfen keine Schatten.
  * - Funken (G4a) aus `combatParticles.ts`: Treffer im Kampf sprühen Funken, gezeichnet mit einem Mesh und Thin
- *   Instances (`combatParticleMeshes.ts`).
+ *   Instances (`combatParticleMeshes.ts`). G4b: im selben Mesh Hiebspuren, Glutgeschosse mit Schweif und Staub
+ *   (`attackTrails.ts`, `effectParticles`).
  */
 import {
   ArcRotateCamera,
@@ -70,7 +71,7 @@ import type { AbstractMesh } from "@babylonjs/core";
 import type { GameData, PlayerIndex, PlayerView, UnitId, UnitLocation } from "@game/engine";
 import type { RoundReplayPlayer } from "./effectReplay";
 import { fighterBadgeText } from "./replayAnimation";
-import { type CombatEffects, type EffectTone } from "./replayEffects";
+import { type CombatEffects, effectParticles, type EffectTone } from "./replayEffects";
 import { roundFrame } from "./roundAnimation";
 import {
   type BoardLayout,
@@ -96,7 +97,6 @@ import { playerColorHex } from "./playerColors";
 import { boardLighting, type Rgb, type Vec3 } from "./boardLighting";
 import type { ShadowRefreshMode } from "./shadowRefresh";
 import { attachShadowRefresh } from "./shadowRefreshMeshes";
-import { allParticles } from "./combatParticles";
 import { createParticleRenderer } from "./combatParticleMeshes";
 import {
   centerFreeColor,
@@ -927,7 +927,6 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
     summon: glowMaterial("fxSummonMat", new Color3(0.92, 0.9, 0.85)),
     shield: glowMaterial("fxShieldMat", Color3.FromHexString("#9fd0ff")),
   };
-  const shotMats = Array.from({ length: options.players }, (_, p) => glowMaterial(`fxShot${p}Mat`, Color3.Lerp(playerColor(p), Color3.White(), 0.45)));
   const effectTexts = new Map<string, TextBadge>();
   const effectMeshes = new Map<string, Mesh>();
   // G4a: alle Teilchen (Funken) eines Bildes in einem Mesh mit Thin Instances.
@@ -977,10 +976,12 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
       badge.mesh.visibility = 1 - t.age * t.age;
     }
     for (const l of effects?.lines ?? []) {
+      // G4b: Geschosse sind Glut mit Schweif (Teilchen, siehe `effectParticles`) statt leuchtender Kugeln.
+      if (l.kind === "shot") continue;
       const key = `${prefix}:${l.key}`;
       const head = effectMesh(`${key}:head`, () => {
-        const m = MeshBuilder.CreateSphere(`fxHead-${key}`, { diameter: l.kind === "shot" ? 0.32 : 0.42, segments: 8 }, scene);
-        m.material = l.kind === "shot" ? (shotMats[l.player] ?? effectMats.summon) : effectMats.ability;
+        const m = MeshBuilder.CreateSphere(`fxHead-${key}`, { diameter: 0.42, segments: 8 }, scene);
+        m.material = effectMats.ability;
         return m;
       });
       seenMeshes.add(`${key}:head`);
@@ -1015,7 +1016,7 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
       ring.scaling.setAll(0.7 + 1.1 * f.age);
       ring.visibility = 1 - f.age;
     }
-    particles.update(allParticles(effects?.bursts ?? []));
+    particles.update(effectParticles(effects));
     for (const [key, badge] of effectTexts) {
       if (seenTexts.has(key)) continue;
       badge.dispose();

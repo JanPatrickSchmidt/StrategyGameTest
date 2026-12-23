@@ -7,6 +7,9 @@
  * - Linien: Geschosse von Fernkämpfern und Fähigkeiten mit Ziel fliegen vom Wirker zum Ziel,
  * - Blitze: Ring um den Wirker einer Fähigkeit, um eine beschworene Figur und um eine Figur, die Schild erhält,
  * - Funken (G4a): jeder Treffer sprüht Funken vom Angreifer weg (`combatParticles.ts`),
+ * - Hiebspuren (G4b): ein kurzer Bogen vor jedem Nahkämpfer, der zuschlägt (`attackTrails.ts`),
+ * - Staub (G4b): ein Angriffstreffer wirbelt am Ziel Staub vom Boden auf; Geschosse zeichnet `effectParticles` als
+ *   Glut mit Schweif (`attackTrails.ts`),
  * - aufsteigende Zahlen: Schaden (Lebensverlust und Schild-Anteil getrennt), Heilung, Schild, Buffs,
  *   Schlüsselwörter, Betäubung, Verwundung.
  * Jede Wirkung stammt aus genau einem Schritt und beginnt im Tick ihres Ereignisses. `scene.ts` zeichnet nur,
@@ -17,7 +20,19 @@ import { KEYWORD_NAMES, STAT_NAMES } from "./cardRules";
 import type { BoardLayout, WorldPoint } from "./boardLayout";
 import { type CombatReplay, type ReplayStep, replayFrameAt } from "./combatReplay";
 import { arenaCellPosition } from "./replayAnimation";
-import { directionBetween, HIT_HEIGHT, type ParticleBurst, SPARK_TICKS, sparkCount } from "./combatParticles";
+import {
+  allParticles,
+  directionBetween,
+  DUST_TICKS,
+  dustCount,
+  HIT_HEIGHT,
+  type Particle,
+  PARTICLE_FLOOR,
+  type ParticleBurst,
+  SPARK_TICKS,
+  sparkCount,
+} from "./combatParticles";
+import { SLASH_TICKS, type SlashTrail, shotParticles, slashParticles, slashSide } from "./attackTrails";
 import type { FigureShape } from "./unitFigures";
 
 /** Dauer eines Ausfallschritts in Ticks (bei 1×: 20 Ticks je Sekunde). */
@@ -77,6 +92,21 @@ export interface CombatEffects {
   flashes: EffectFlash[];
   /** G4a: Teilchen-Ausstöße (Funken bei Treffern). */
   bursts: ParticleBurst[];
+  /** G4b: Hiebspuren der Nahkämpfer. */
+  slashes: SlashTrail[];
+  /** G4b: Staub am Boden beim Aufprall eines Angriffs. */
+  dust: ParticleBurst[];
+}
+
+/** G4b: alle Teilchen eines Bildes – Funken, Staub, Hiebspuren und Glutgeschosse (statt leuchtender Kugeln). */
+export function effectParticles(effects: CombatEffects | null): Particle[] {
+  if (!effects) return [];
+  return [
+    ...allParticles(effects.bursts),
+    ...allParticles(effects.dust),
+    ...effects.slashes.flatMap(slashParticles),
+    ...effects.lines.filter((l) => l.kind === "shot").flatMap(shotParticles),
+  ];
 }
 
 /** Text eines Buffs, z. B. „+2 Angriff“. */
@@ -94,7 +124,9 @@ type Timed =
   | { tick: number; key: string; type: "line"; line: Omit<EffectLine, "age" | "key"> }
   | { tick: number; key: string; type: "flash"; flash: Omit<EffectFlash, "age" | "key"> }
   | { tick: number; key: string; type: "text"; text: Omit<FloatingText, "age" | "key"> }
-  | { tick: number; key: string; type: "burst"; burst: Omit<ParticleBurst, "age" | "key">; delay: number };
+  | { tick: number; key: string; type: "burst"; burst: Omit<ParticleBurst, "age" | "key">; delay: number }
+  | { tick: number; key: string; type: "dust"; burst: Omit<ParticleBurst, "age" | "key">; delay: number }
+  | { tick: number; key: string; type: "slash"; slash: Omit<SlashTrail, "age" | "key"> };
 
 function duration(t: Timed): number {
   switch (t.type) {
@@ -108,6 +140,10 @@ function duration(t: Timed): number {
       return FLOAT_TICKS;
     case "burst":
       return SPARK_TICKS;
+    case "dust":
+      return DUST_TICKS;
+    case "slash":
+      return SLASH_TICKS;
   }
 }
 
@@ -185,6 +221,9 @@ function timedEffects(layout: BoardLayout, replay: CombatReplay): Timed[] {
             unit: step.unit,
             offset: { x: (to.x - from.x) * LUNGE_SHARE, z: (to.z - from.z) * LUNGE_SHARE },
           });
+          // G4b: Hiebspur vor dem Angreifer, quer zur Angriffsrichtung.
+          const direction = { x: (to.x - from.x) / distance, z: (to.z - from.z) / distance };
+          result.push({ tick: t.tick, key: `${key}:slash`, type: "slash", slash: { origin: from, direction, reach: distance, side: slashSide(key) } });
         }
         continue;
       }
@@ -208,7 +247,12 @@ function timedEffects(layout: BoardLayout, replay: CombatReplay): Timed[] {
           const kind = step.hpLoss > 0 ? "spark" : "shieldSpark";
           const from = where(step.source);
           const direction = directionBetween(from, to);
-          result.push({ tick: t.tick, key: `${key}:sparks`, type: "burst", burst: { kind, position: to, height: HIT_HEIGHT, direction, count: sparkCount(step.amount) }, delay: hitDelay(step.damageKind, from, to) });
+          const delay = hitDelay(step.damageKind, from, to);
+          result.push({ tick: t.tick, key: `${key}:sparks`, type: "burst", burst: { kind, position: to, height: HIT_HEIGHT, direction, count: sparkCount(step.amount) }, delay });
+          // G4b: Staub am Boden, wenn ein Angriff (nicht eine Fähigkeit) aufschlägt.
+          if (step.damageKind === "attack") {
+            result.push({ tick: t.tick, key: `${key}:dust`, type: "dust", burst: { kind: "dust", position: to, height: PARTICLE_FLOOR + 0.04, direction, count: dustCount(step.amount) }, delay });
+          }
         }
       }
       if (step.kind === "shield" && step.amount > 0) {
@@ -235,10 +279,10 @@ function timedEffects(layout: BoardLayout, replay: CombatReplay): Timed[] {
  */
 export function combatEffects(layout: BoardLayout, replay: CombatReplay, tick: number, fraction: number): CombatEffects {
   const elapsed = tick + fraction;
-  const effects: CombatEffects = { offsets: new Map(), texts: [], lines: [], flashes: [], bursts: [] };
+  const effects: CombatEffects = { offsets: new Map(), texts: [], lines: [], flashes: [], bursts: [], slashes: [], dust: [] };
   for (const t of timedEffects(layout, replay)) {
     if (t.tick > elapsed) break;
-    const start = t.type === "burst" ? t.tick + t.delay : t.tick;
+    const start = t.type === "burst" || t.type === "dust" ? t.tick + t.delay : t.tick;
     if (start > elapsed) continue;
     const age = (elapsed - start) / duration(t);
     if (age >= 1) continue;
@@ -259,6 +303,12 @@ export function combatEffects(layout: BoardLayout, replay: CombatReplay, tick: n
         break;
       case "burst":
         effects.bursts.push({ ...t.burst, key: t.key, age });
+        break;
+      case "dust":
+        effects.dust.push({ ...t.burst, key: t.key, age });
+        break;
+      case "slash":
+        effects.slashes.push({ ...t.slash, key: t.key, age });
         break;
     }
   }

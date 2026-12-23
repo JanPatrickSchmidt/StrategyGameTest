@@ -11,8 +11,11 @@
  */
 import type { WorldPoint } from "./boardLayout";
 
-/** Teilchenarten. G4a: Funken bei Treffern (warm) und Funken am Schild (kühl). */
-export type ParticleKind = "spark" | "shieldSpark";
+/**
+ * Teilchenarten. G4a: Funken bei Treffern (warm) und Funken am Schild (kühl). G4b: Glut (Geschoss und Schweif),
+ * Hiebspur (Nahkampf) und Staub (Aufprall).
+ */
+export type ParticleKind = "spark" | "shieldSpark" | "ember" | "slash" | "dust";
 
 /** RGB-Farbe mit Werten von 0 bis 1. */
 export type Rgb = readonly [number, number, number];
@@ -33,6 +36,8 @@ export interface ParticleStyle {
   gravity: number;
   /** Streuung um die Flugrichtung in Bogenmaß (volle Runde, wenn der Ausstoß keine Richtung hat). */
   spread: number;
+  /** G4b: Aufquellen – Größe wächst zunächst um den Faktor (1 + swell·t), bevor sie schrumpft (Staub). Standard 0. */
+  swell?: number;
 }
 
 export const PARTICLE_STYLES: Record<ParticleKind, ParticleStyle> = {
@@ -40,14 +45,25 @@ export const PARTICLE_STYLES: Record<ParticleKind, ParticleStyle> = {
   spark: { hot: [1, 0.86, 0.55], cold: [0.42, 0.1, 0.04], size: 0.2, reach: [0.45, 1.3], lift: [0.6, 1.8], gravity: 3.2, spread: 1.7 },
   // Funken vom Schild: kalt-weiß bis stahlgrau, etwas kleiner und kürzer.
   shieldSpark: { hot: [0.9, 0.95, 1], cold: [0.25, 0.3, 0.38], size: 0.16, reach: [0.35, 0.95], lift: [0.5, 1.4], gravity: 3, spread: 2.2 },
+  // G4b: Glut eines Geschosses – heißer Kern, Schweif kühlt zu dunklem Rotbraun ab (`attackTrails.ts`).
+  ember: { hot: [1, 0.78, 0.4], cold: [0.35, 0.09, 0.03], size: 0.17, reach: [0, 0], lift: [0, 0], gravity: 0, spread: 0 },
+  // G4b: Hiebspur – helles, leicht warmes Stahlweiß, verblasst zu Grau (`attackTrails.ts`).
+  slash: { hot: [1, 0.96, 0.86], cold: [0.42, 0.4, 0.37], size: 0.12, reach: [0, 0], lift: [0, 0], gravity: 0, spread: 0 },
+  // G4b: Staub beim Aufprall – erdiges Graubraun, quillt flach am Boden auf und sinkt.
+  dust: { hot: [0.6, 0.54, 0.45], cold: [0.34, 0.31, 0.27], size: 0.2, reach: [0.3, 0.8], lift: [0.15, 0.55], gravity: 0.9, spread: 2.6, swell: 1.6 },
 };
 
 /** Dauer eines Funken-Ausstoßes in Ticks (bei 1×: 20 Ticks je Sekunde). */
 export const SPARK_TICKS = 10;
+/** G4b: Dauer einer Staubwolke beim Aufprall in Ticks. */
+export const DUST_TICKS = 14;
 /** Höhe der Trefferstelle über dem Brett (etwa Brusthöhe einer Figur). */
 export const HIT_HEIGHT = 0.75;
-/** Höhe, auf der Teilchen liegen bleiben. */
-export const PARTICLE_FLOOR = 0.06;
+/**
+ * Höhe, auf der Teilchen liegen bleiben: knapp über der Oberseite der Felder (Feldhöhe 0,12, Figuren stehen auf
+ * 0,14). G4b: vorher 0,06 – dort versanken Funken im Feld.
+ */
+export const PARTICLE_FLOOR = 0.16;
 /** Höchstzahl der Teilchen eines Ausstoßes. */
 export const MAX_BURST_PARTICLES = 14;
 
@@ -132,11 +148,24 @@ export function burstParticles(burst: ParticleBurst): Particle[] {
       x: burst.position.x + Math.cos(angle) * reach,
       y,
       z: burst.position.z + Math.sin(angle) * reach,
-      size: style.size * (0.6 + 0.8 * r(4)) * (1 - t * t),
+      size: style.size * (0.6 + 0.8 * r(4)) * (1 - t * t) * (1 + (style.swell ?? 0) * t),
       color: [lerp(style.hot[0], style.cold[0], cool), lerp(style.hot[1], style.cold[1], cool), lerp(style.hot[2], style.cold[2], cool)],
     });
   }
   return out;
+}
+
+/** G4b: Zahl der Staubteilchen eines Aufpralls: mindestens 3, höchstens 10. */
+export function dustCount(amount: number): number {
+  if (!(amount > 0)) return 0;
+  return Math.min(10, 2 + Math.ceil(amount));
+}
+
+/** Farbe zwischen heiß (0) und kalt (1) einer Teilchenart. */
+export function coolColor(kind: ParticleKind, cool: number): Rgb {
+  const { hot, cold } = PARTICLE_STYLES[kind];
+  const c = Math.min(1, Math.max(0, cool));
+  return [lerp(hot[0], cold[0], c), lerp(hot[1], cold[1], c), lerp(hot[2], cold[2], c)];
 }
 
 /** Alle Teilchen mehrerer Ausstöße hintereinander. */
