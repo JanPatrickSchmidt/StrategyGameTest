@@ -31,6 +31,7 @@ import { runRoundStartEffects } from "./aftermath";
 import { applyRoundStartMarks } from "./marks";
 import { applyRoundResonance, bonusInterestFor, countRoundResonance, payBonusInterest } from "./resonanceRound";
 import { mergeUnits } from "./merge";
+import { autoChooseEvolutions, chooseEvolution, evolutionEnabled, markEvolutionsReady } from "./evolution";
 import { discardSetSpells, resolvePostCombatSpells, resolvePreCombatSpells, setSpell } from "./spells";
 import { clearRoundEffects } from "./preCombat";
 import {
@@ -300,8 +301,11 @@ function runReveal(state: GameState, data: GameData): void {
         // R-7.8: Verschmelzen nach jeder Aktion, also schon beim Ausspielen.
         mergeUnits(state, p);
       });
-      // R-7.7: ohne Wahl der erste Ast, direkt nach dem Ausspielen.
-      if (section === "play") autoChooseBranch(state, data, p);
+      // R-7.7: ohne Wahl der erste Ast, direkt nach dem Ausspielen; E-4: ebenso Ast A für bereite Evolutionen.
+      if (section === "play") {
+        autoChooseBranch(state, data, p);
+        autoChooseEvolutions(state, data, p);
+      }
     }
   }
   finishPurchases(purchases, state);
@@ -354,7 +358,10 @@ export class PlanningDraft {
     const target = PLANNING_SECTIONS.indexOf(section);
     if (target < this.sectionIndex) throw new RangeError(`Abschnitt ${section} ist schon abgeschlossen`);
     while (this.sectionIndex < target) {
-      if (this.section === "play") autoChooseBranch(this.state, this.data, this.player);
+      if (this.section === "play") {
+        autoChooseBranch(this.state, this.data, this.player);
+        autoChooseEvolutions(this.state, this.data, this.player);
+      }
       this.sectionIndex += 1;
     }
   }
@@ -380,6 +387,8 @@ function executePlanningAction(
 ): RejectionReason | null {
   if (typeof action !== "object" || action === null) return "malformed";
   if (!isPlanningActionType((action as { type?: unknown }).type)) return "unknownActionType";
+  // M5: ohne Schalter gibt es die Aktion nicht (Verhalten exakt wie vor V1b).
+  if (action.type === "chooseEvolution" && !evolutionEnabled(data.config)) return "unknownActionType";
   if (!SECTION_ACTIONS[section].includes(action.type)) return "wrongSection";
   switch (action.type) {
     case "buy":
@@ -398,13 +407,15 @@ function executePlanningAction(
       return setLeaderAbility(state, data, player, action.target);
     case "chooseBranch":
       return chooseBranch(state, data, player, action.branchId);
+    case "chooseEvolution":
+      return chooseEvolution(state, data, player, action.unitId, action.branch);
   }
 }
 
 /**
  * R-12 Rundenende: R-12.1 (Hand und ausgespielte Ressourcen), R-12.2 (Tokens), R-12.3 (Anführer-XP),
  * R-12.4 (Schilde, Kampf-Buffs und Schlüsselwörter aus Vorkampf-Zaubern), R-12.5 (Gold in die Schatzkammer),
- * R-12.6 (Nachziehen); danach kehren Einheiten nach einem Schattenschritt zurück (R-16.6).
+ * R-12.6 (Nachziehen), E-4 (bereite Evolutionen, nach den Anführer-XP); danach kehren Einheiten nach einem Schattenschritt zurück (R-16.6).
  * Noch liegende Zauber gehen auf den Ablagestapel (R-8.6), die gewählte Anführer-Fähigkeit verfällt (R-16.4).
  */
 function runCleanup(state: GameState, data: GameData): void {
@@ -427,6 +438,8 @@ function runCleanup(state: GameState, data: GameData): void {
     emit(state, { type: "token_removed", player: unit.owner, unitId: unit.id });
   }
   grantRoundXp(state, data.config);
+  // E-4 (V1b): neue Evolutionsstufen nach Kampfauswertung und Nachkampf-Zaubern werden bereit.
+  markEvolutionsReady(state, data);
   depositRoundGold(state);
   drawEndOfRound(state, data.config);
   // R-16.6 (E11c4): nach dem Aufräumen zurück auf das Ausgangsfeld.

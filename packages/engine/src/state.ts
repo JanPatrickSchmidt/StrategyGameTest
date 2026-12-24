@@ -7,7 +7,7 @@ import type { ActionTarget, ArenaHex, Planning, PlanningSection, RejectionReason
 import type { OffsetCoord } from "./hex";
 import type { RngState } from "./rng";
 import type { CombatEvent } from "./combat";
-import type { Effect, GoldDestination, Keyword, LeaderCategory, Stat, Trigger, UnitTarget } from "./dataTypes";
+import type { Effect, EvolutionBranch, GoldDestination, Keyword, LeaderCategory, Stat, Trigger, UnitTarget } from "./dataTypes";
 
 /** R-1.1: genau 4 Spieler, Index 0–3. */
 export type PlayerIndex = 0 | 1 | 2 | 3;
@@ -91,6 +91,20 @@ export interface Unit {
    * Feld wird gelöscht. Fehlt = steht auf `location`.
    */
   shadowStep?: { hex: ArenaHex };
+  /**
+   * E-4 (V1b, `features.evolution`): Evolutionszustand. Wird erst gesetzt, wenn die Einheit am Rundenende eine
+   * neue Stufe erreicht; fehlt = Stufe 1 ohne Ast und ohne bereite Evolution. Bei ausgeschaltetem Schalter nie gesetzt.
+   */
+  evolution?: UnitEvolution;
+}
+
+/** E-2, E-4: Stufe, gewählter Ast und bereite Evolution einer Einheit. */
+export interface UnitEvolution {
+  stage: 1 | 2 | 3;
+  /** E-4: Ast, gewählt beim Übergang von Stufe 1 zu 2; `null` = noch keiner. */
+  branch: EvolutionBranch | null;
+  /** E-4: am Rundenende erreichte Stufe, die in der nächsten Planung wirksam wird; `null` = keine bereit. */
+  ready: 2 | 3 | null;
 }
 
 export interface UnitRoundEffects {
@@ -422,6 +436,13 @@ export type GameEventPayload =
   | { type: "leader_ability_cleared"; player: PlayerIndex }
   /** R-7.7: Ast gewählt; `auto` = ohne Wahl der erste Ast. */
   | { type: "branch_chosen"; player: PlayerIndex; branchId: string; auto: boolean }
+  /** E-4 (V1b): Einheit hat am Rundenende eine neue Evolutionsstufe erreicht; die Astwahl folgt in der nächsten Planung. */
+  | { type: "evolution_ready"; player: PlayerIndex; unitId: UnitId; stage: 2 | 3 }
+  /**
+   * E-4 (V1b): Einheit entwickelt sich auf `stage` im Ast `branch` (für die Animation, E-8). `auto` = ohne Wahl beim
+   * Aufdecken Ast A bzw. Stufe 3 im schon gewählten Ast. Ein Ereignis je Stufe.
+   */
+  | { type: "unit_evolved"; player: PlayerIndex; unitId: UnitId; stage: 2 | 3; branch: EvolutionBranch; name: string; auto: boolean }
   /**
    * R-15.1: drei gleiche Einheiten verschmolzen. `unitId` ist die verbleibende Einheit (die mit den meisten XP,
    * F25), `mergedUnitIds` alle drei beteiligten Einheiten einschließlich `unitId`.

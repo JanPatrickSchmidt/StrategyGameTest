@@ -31,7 +31,7 @@ Pflichtfelder: `id`, `name`, `type` (`resource` | `unit` | `spell` | `curse`), `
 
 ### Evolution (`evolution`, Spec E-3, V1a)
 
-Optional an Einheitenkarten, nie an Tokens (E-1, die Validierung lehnt das ab). Wirkt nur, wenn `config.features.evolution` `true` ist (Standard `false`). Schwellen in `config.evolution`: `stage2Xp` (Stufe 2, [TUNING], Start 3), `stage3Xp` (Stufe 3, [TUNING], Start 7), `stage3MinStars` (Stufe 3 erst ab diesem Stern, Regel, 2). Abfragen in `src/evolution.ts` (`canEvolve`, `reachedEvolutionStage`, `evolutionStageData`).
+Optional an Einheitenkarten, nie an Tokens (E-1, die Validierung lehnt das ab). Wirkt nur, wenn `config.features.evolution` `true` ist (Standard `false`). Schwellen in `config.evolution`: `stage2Xp` (Stufe 2, [TUNING], Start 3), `stage3Xp` (Stufe 3, [TUNING], Start 7), `stage3MinStars` (Stufe 3 erst ab diesem Stern, Regel, 2). Abfragen in `src/evolution.ts` (`canEvolve`, `reachedEvolutionStage`, `evolutionStageData`). Ablauf (E-4, V1b): Am Rundenende wird eine neu erreichte Stufe „bereit“ (`Unit.evolution.ready`, Ereignis `evolution_ready`); in der nächsten Planung wählt der Spieler im Abschnitt `play` den Ast mit `chooseEvolution(unitId, branch)` (`"A"` oder `"B"`), ohne Wahl gilt Ast A; jede erreichte Stufe erzeugt `unit_evolved` mit dem Namen der Stufe. Stufe 3 im schon gewählten Ast wird am Rundenende sofort wirksam (F83).
 
 ```json
 "evolution": {

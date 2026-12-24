@@ -57,6 +57,8 @@ export type PlanningAction =
   | { type: "withdraw"; amount: number }
   /** R-7.7 */
   | { type: "chooseBranch"; branchId: string }
+  /** E-4 (V1b, nur mit `features.evolution`): Ast einer bereiten Evolution wählen (Stufe 1 → 2). */
+  | { type: "chooseEvolution"; unitId: UnitId; branch: string }
   /** R-11.2 */
   | { type: "buy"; cardId: string };
 
@@ -70,6 +72,7 @@ export const PLANNING_ACTION_TYPES: readonly PlanningActionType[] = [
   "heal",
   "withdraw",
   "chooseBranch",
+  "chooseEvolution",
   "buy",
 ];
 
@@ -82,7 +85,7 @@ export type PlanningSection = (typeof PLANNING_SECTIONS)[number];
  * R-7b (Aufstellen, inklusive Anführer-Fähigkeit R-7.4). Entnahme ist in jedem Abschnitt erlaubt (R-7.6).
  */
 export const SECTION_ACTIONS: Record<PlanningSection, readonly PlanningActionType[]> = {
-  play: ["playUnit", "setSpell", "heal", "chooseBranch", "withdraw"],
+  play: ["playUnit", "setSpell", "heal", "chooseBranch", "chooseEvolution", "withdraw"],
   buy: ["buy", "withdraw"],
   position: ["moveUnit", "setLeaderAbility", "withdraw"],
 };
@@ -169,8 +172,10 @@ export const REJECTION_REASONS = [
   "leaderUnavailable",
   /** R-7.7: Anführer hat Stufe 2 noch nicht erreicht oder schon einen Ast. */
   "branchNotAvailable",
-  /** R-7.7: Ast gehört nicht zu diesem Anführer. */
+  /** R-7.7: Ast gehört nicht zu diesem Anführer. E-4: Ast ist weder A noch B. */
   "unknownBranch",
+  /** E-4: Einheit hat keine bereite Evolution mit offener Astwahl. */
+  "evolutionNotReady",
 ] as const;
 export type RejectionReason = (typeof REJECTION_REASONS)[number];
 

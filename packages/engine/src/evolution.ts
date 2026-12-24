@@ -3,11 +3,13 @@
  *
  * Alles hier ist hinter dem Schalter `config.features.evolution` (Standard aus). Dieser Teil enthält nur reine
  * Abfragen: ob der Schalter an ist, welche Einheiten sich entwickeln können und welche Stufe eine Einheit nach ihren
- * XP und Sternen erreicht hat. Bereitschaft am Rundenende, Astwahl, Werte und Verschmelzen folgen in V1b bis V1d.
+ * XP und Sternen erreicht hat (V1a). Bereitschaft am Rundenende und Astwahl (E-4) kamen mit V1b; Werte und
+ * Verschmelzen folgen in V1c und V1d.
  */
+import type { RejectionReason } from "./actions";
 import type { ConfigData, GameData } from "./data";
-import type { EvolutionBranch, EvolutionData, EvolutionStageData } from "./dataTypes";
-import type { Unit } from "./state";
+import { EVOLUTION_BRANCHES, type EvolutionBranch, type EvolutionData, type EvolutionStageData } from "./dataTypes";
+import { emit, type GameState, type PlayerIndex, type Unit, type UnitEvolution } from "./state";
 
 export type EvolutionStage = 1 | 2 | 3;
 
@@ -54,4 +56,96 @@ export function reachedEvolutionStage(
 /** E-3: Daten der Stufe `stage` (2 oder 3) im Ast `branch`; Stufe 1 ist die Grundform und hat keine. */
 export function evolutionStageData(evolution: EvolutionData, branch: EvolutionBranch, stage: 2 | 3): EvolutionStageData {
   return evolution.branches[branch].stages[stage === 2 ? "2" : "3"];
+}
+
+/** E-2, E-4: aktuelle Evolutionsstufe einer Einheit (ohne Evolutionszustand Stufe 1). */
+export function unitEvolutionStage(unit: Pick<Unit, "evolution">): EvolutionStage {
+  return unit.evolution?.stage ?? 1;
+}
+
+/** E-4: Steht für die Einheit eine Astwahl an? Bereite Evolution und noch kein Ast (nur beim Übergang 1 → 2). */
+export function evolutionChoiceOpen(unit: Pick<Unit, "evolution">): boolean {
+  return unit.evolution !== undefined && unit.evolution.ready !== null && unit.evolution.branch === null;
+}
+
+function unitsById(state: GameState): Unit[] {
+  return Object.values(state.units).sort((a, b) => a.id - b.id);
+}
+
+/** Entwickelt die Einheit Stufe für Stufe bis `target` im Ast `branch`, ein Ereignis je Stufe (E-4). */
+function evolveTo(state: GameState, evolution: EvolutionData, unit: Unit, evo: UnitEvolution, branch: EvolutionBranch, target: 2 | 3, auto: boolean): void {
+  evo.branch = branch;
+  while (evo.stage < target) {
+    const stage = (evo.stage + 1) as 2 | 3;
+    evo.stage = stage;
+    if (evo.ready !== null && stage >= evo.ready) evo.ready = null;
+    emit(state, {
+      type: "unit_evolved",
+      player: unit.owner,
+      unitId: unit.id,
+      stage,
+      branch,
+      name: evolutionStageData(evolution, branch, stage).name,
+      auto,
+    });
+  }
+}
+
+/**
+ * E-4: Rundenende (R-12, nach der Kampfauswertung). Jede Einheit, die nach ihren XP und Sternen eine neue Stufe
+ * erreicht (E-2), bekommt eine bereite Evolution (Ereignis `evolution_ready`); den Ast wählt der Spieler in der
+ * nächsten Planung. Hat die Einheit schon einen Ast (Stufe 2 → 3), gibt es nichts zu wählen: Stufe 3 folgt dem Ast
+ * und wird sofort wirksam (R-1.9, so früh wie möglich; F83). Nur bei eingeschaltetem Schalter, nach Einheiten-ID.
+ */
+export function markEvolutionsReady(state: GameState, data: GameData): void {
+  if (!evolutionEnabled(data.config)) return;
+  for (const unit of unitsById(state)) {
+    const evolution = evolutionData(data, unit);
+    if (!evolution) continue;
+    const current = unitEvolutionStage(unit);
+    const reached = reachedEvolutionStage(data.config, unit.xp, unit.stars, current);
+    const evo: UnitEvolution = unit.evolution ?? { stage: 1, branch: null, ready: null };
+    if (reached <= current || reached <= (evo.ready ?? current)) continue;
+    const target = reached as 2 | 3;
+    unit.evolution = evo;
+    if (evo.branch !== null) {
+      evolveTo(state, evolution, unit, evo, evo.branch, target, true);
+      continue;
+    }
+    evo.ready = target;
+    emit(state, { type: "evolution_ready", player: unit.owner, unitId: unit.id, stage: target });
+  }
+}
+
+/**
+ * E-4: Aktion `chooseEvolution(unitId, branch)` in der Planung: wählt den Ast einer bereiten Evolution (nur beim
+ * Übergang von Stufe 1 zu 2) und entwickelt die Einheit sofort, bei bereiter Stufe 3 gleich weiter im selben Ast.
+ */
+export function chooseEvolution(state: GameState, data: GameData, player: PlayerIndex, unitId: unknown, branch: unknown): RejectionReason | null {
+  if (typeof unitId !== "number") return "malformed";
+  const unit = state.units[unitId];
+  if (!unit) return "unknownUnit";
+  if (unit.owner !== player) return "notOwnUnit";
+  const evolution = evolutionData(data, unit);
+  const evo = unit.evolution;
+  if (!evolution || !evo || evo.ready === null || evo.branch !== null) return "evolutionNotReady";
+  if (typeof branch !== "string") return "malformed";
+  if (!(EVOLUTION_BRANCHES as readonly string[]).includes(branch)) return "unknownBranch";
+  evolveTo(state, evolution, unit, evo, branch as EvolutionBranch, evo.ready, false);
+  return null;
+}
+
+/**
+ * E-4: Ohne Wahl wird beim Aufdecken Ast A genommen – so früh wie möglich (R-1.9), direkt nach dem Abschnitt
+ * `play`, wie die automatische Astwahl des Anführers (R-7.7). Nur Einheiten des Spielers, nach Einheiten-ID.
+ */
+export function autoChooseEvolutions(state: GameState, data: GameData, player: PlayerIndex): void {
+  if (!evolutionEnabled(data.config)) return;
+  for (const unit of unitsById(state)) {
+    if (unit.owner !== player || !evolutionChoiceOpen(unit)) continue;
+    const evolution = evolutionData(data, unit);
+    const evo = unit.evolution;
+    if (!evolution || !evo || evo.ready === null) continue;
+    evolveTo(state, evolution, unit, evo, "A", evo.ready, true);
+  }
 }

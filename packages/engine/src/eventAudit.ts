@@ -3,14 +3,15 @@
  *
  * Ein Schnappschuss hält die prüfbaren Teile des Zustands fest (P9): je Spieler Leben, Machtpunkte, Schatzkammer,
  * Rundenvorrat, Hand, Deck, ausgespielte Karten, Ablagestapel, gelegte Zauber, Klassen-Pool, Serien sowie XP, Stufe
- * und Ast des Anführers; dazu die Vorratsstapel und je Einheit Ort, Verwundung, Sterne und XP. `auditPhase` spielt die Ereignisse einer Phase auf dem
+ * und Ast des Anführers; dazu die Vorratsstapel und je Einheit Ort, Verwundung, Sterne, XP und Evolution (Stufe, Ast,
+ * bereite Stufe; E-4). `auditPhase` spielt die Ereignisse einer Phase auf dem
  * Schnappschuss vom Anfang der Phase nach und vergleicht das Ergebnis mit dem Schnappschuss vom Ende. Jede
  * Abweichung ist eine Zustandsänderung ohne (passendes) Ereignis. Werte, die ein Ereignis absolut meldet
  * (z. B. `treasury`, `life`), werden beim Nachspielen zusätzlich gegen den nachgerechneten Stand geprüft.
  *
  * Das Modul ist rein und für Tests und Werkzeuge gedacht; die Engine selbst benutzt es nicht.
  */
-import type { CardInstanceId, GameEvent, GameState, Phase, PlayerIndex, UnitId, UnitLocation } from "./state";
+import type { CardInstanceId, GameEvent, GameState, Phase, PlayerIndex, Unit, UnitId, UnitLocation } from "./state";
 
 export interface PlayerSnapshot {
   life: number;
@@ -45,6 +46,8 @@ export interface UnitSnapshot {
   wounded: boolean;
   stars: number;
   xp: number;
+  /** E-4 (V1b): Evolution als `Stufe/Ast/bereite Stufe`, z. B. `1/-/2`; ohne Evolutionszustand `1/-/-`. */
+  evolution: string;
 }
 
 export interface AuditSnapshot {
@@ -65,6 +68,19 @@ export function locationKey(location: UnitLocation): string {
     case "reserve":
       return `reserve:${location.slot}`;
   }
+}
+
+/** E-4: kanonische Textform des Evolutionszustands. */
+export function evolutionKey(evolution: Unit["evolution"]): string {
+  if (!evolution) return NO_EVOLUTION;
+  return `${evolution.stage}/${evolution.branch ?? "-"}/${evolution.ready ?? "-"}`;
+}
+
+const NO_EVOLUTION = "1/-/-";
+
+function parseEvolution(key: string): { stage: string; branch: string; ready: string } {
+  const [stage = "1", branch = "-", ready = "-"] = key.split("/");
+  return { stage, branch, ready };
 }
 
 export function takeSnapshot(state: Readonly<GameState>): AuditSnapshot {
@@ -89,7 +105,10 @@ export function takeSnapshot(state: Readonly<GameState>): AuditSnapshot {
     })),
     supply: { ...state.supply },
     units: new Map(
-      Object.values(state.units).map((u) => [u.id, { location: locationKey(u.location), wounded: u.wounded, stars: u.stars, xp: u.xp }]),
+      Object.values(state.units).map((u) => [
+        u.id,
+        { location: locationKey(u.location), wounded: u.wounded, stars: u.stars, xp: u.xp, evolution: evolutionKey(u.evolution) },
+      ]),
     ),
   };
 }
@@ -127,7 +146,7 @@ function pileText(piles: Readonly<Record<string, number>>): string {
 
 /** Neue Einheit: gesund, ein Stern, keine XP. */
 function freshUnit(location: UnitLocation): UnitSnapshot {
-  return { location: locationKey(location), wounded: false, stars: 1, xp: 0 };
+  return { location: locationKey(location), wounded: false, stars: 1, xp: 0, evolution: NO_EVOLUTION };
 }
 
 /**
@@ -362,8 +381,28 @@ export function auditPhase(before: AuditSnapshot, after: AuditSnapshot, events: 
         const merged = event.mergedUnitIds.map((id) => model.units.get(id));
         const xpSum = merged.reduce((sum, u) => sum + (u?.xp ?? 0), 0);
         if (xpSum !== event.xp) findings.push(`${phase}: units_merged meldet xp ${event.xp} für Einheit ${event.unitId}, nachgerechnet ${xpSum}`);
+        // Die verbleibende Einheit behält ihren Evolutionszustand (Regeln für das Verschmelzen folgen mit V1d, E-5).
+        const keptEvolution = model.units.get(event.unitId)?.evolution ?? NO_EVOLUTION;
         for (const id of event.mergedUnitIds) if (id !== event.unitId) model.units.delete(id);
-        model.units.set(event.unitId, { location: locationKey(event.location), wounded: event.wounded, stars: event.stars, xp: event.xp });
+        model.units.set(event.unitId, { location: locationKey(event.location), wounded: event.wounded, stars: event.stars, xp: event.xp, evolution: keptEvolution });
+        break;
+      }
+      case "evolution_ready": {
+        const u = unit(event, event.unitId);
+        if (!u) break;
+        const e = parseEvolution(u.evolution);
+        u.evolution = `${e.stage}/${e.branch}/${event.stage}`;
+        break;
+      }
+      case "unit_evolved": {
+        const u = unit(event, event.unitId);
+        if (!u) break;
+        const e = parseEvolution(u.evolution);
+        if (Number(e.stage) !== event.stage - 1) {
+          findings.push(`${phase}: unit_evolved meldet Stufe ${event.stage} für Einheit ${event.unitId}, nachgerechnet vorher Stufe ${e.stage}`);
+        }
+        const ready = e.ready !== "-" && event.stage >= Number(e.ready) ? "-" : e.ready;
+        u.evolution = `${event.stage}/${event.branch}/${ready}`;
         break;
       }
       case "unit_sacrificed":
@@ -414,6 +453,7 @@ export function auditPhase(before: AuditSnapshot, after: AuditSnapshot, events: 
     if (expected.wounded !== actual.wounded) findings.push(`${phase}: Einheit ${id} ist ${actual.wounded ? "" : "nicht "}verwundet, aus Ereignissen ${expected.wounded ? "" : "nicht "}verwundet`);
     if (expected.stars !== actual.stars) findings.push(`${phase}: Einheit ${id} hat ${actual.stars} Sterne, aus Ereignissen ${expected.stars}`);
     if (expected.xp !== actual.xp) findings.push(`${phase}: Einheit ${id} hat ${actual.xp} XP, aus Ereignissen ${expected.xp}`);
+    if (expected.evolution !== actual.evolution) findings.push(`${phase}: Einheit ${id} hat Evolution ${actual.evolution}, aus Ereignissen ${expected.evolution}`);
   }
   return findings;
 }

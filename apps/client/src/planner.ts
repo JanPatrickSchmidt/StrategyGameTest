@@ -483,6 +483,8 @@ export function describeAction(data: GameData, before: PlayerView, action: Plann
       return `${action.amount} Gold aus der Schatzkammer entnehmen`;
     case "chooseBranch":
       return `Ast wählen: ${ownLeaderData(data, before)?.active.branches.find((b) => b.id === action.branchId)?.name ?? action.branchId}`;
+    case "chooseEvolution":
+      return `Evolution: ${unitName(action.unitId)} → Ast ${action.branch}`;
     case "buy":
       return `${data.cards.get(action.cardId)?.name ?? action.cardId} kaufen`;
   }
