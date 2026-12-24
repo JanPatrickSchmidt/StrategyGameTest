@@ -106,9 +106,11 @@ try {
   });
   // G3e: Zähler für `npm run bildrate` (tools/screenshots/bildrate.mjs).
   const probeScene = scene;
-  (window as unknown as { __boardProbe?: { shadowRenders(): number; frames(): number } }).__boardProbe = {
+  // G4e: dazu, was die Wiedergabe gerade zeichnet (tools/screenshots/ueberspringen.mjs).
+  (window as unknown as { __boardProbe?: { shadowRenders(): number; frames(): number; effects(): ReturnType<BoardScene["effectStats"]> } }).__boardProbe = {
     shadowRenders: () => probeScene.renderStats().shadowRenders,
     frames: () => probeScene.renderStats().frames,
+    effects: () => probeScene.effectStats(),
   };
 } catch (error) {
   element<HTMLCanvasElement>("board").hidden = true;

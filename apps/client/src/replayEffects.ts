@@ -24,7 +24,7 @@
 import type { Stat, UnitId } from "@game/engine";
 import { KEYWORD_NAMES, STAT_NAMES } from "./cardRules";
 import type { BoardLayout, WorldPoint } from "./boardLayout";
-import { type CombatReplay, type ReplayStep, replayFrameAt } from "./combatReplay";
+import { BASE_TICKS_PER_SECOND, type CombatReplay, END_PAUSE_MS, type ReplayStep, replayFrameAt } from "./combatReplay";
 import { arenaCellPosition } from "./replayAnimation";
 import {
   allParticles,
@@ -330,17 +330,30 @@ function timedEffects(layout: BoardLayout, replay: CombatReplay): Timed[] {
 }
 
 /**
+ * G4e: Uhr (in Ticks), bei der der Abschnitt eines Kampfs samt Pause nach `endTick` endet (`END_PAUSE_MS`). Bis
+ * dahin ist jede Wirkung des Kampfs abgelaufen.
+ */
+export function combatEffectHorizon(replay: CombatReplay): number {
+  return replay.endTick + (END_PAUSE_MS * BASE_TICKS_PER_SECOND) / 1000;
+}
+
+/**
  * Wirkungen des laufenden Kampfs bei `tick` + `fraction` (wie `ReplayPlayer.position()`). Eine Wirkung aus
  * Tick `e` ist sichtbar, solange 0 ≤ (tick + fraction − e) < ihre Dauer; `age` ist dieser Anteil (0 bis unter 1).
  */
 export function combatEffects(layout: BoardLayout, replay: CombatReplay, tick: number, fraction: number): CombatEffects {
   const elapsed = tick + fraction;
   const effects = emptyCombatEffects();
+  const horizon = combatEffectHorizon(replay);
   for (const t of timedEffects(layout, replay)) {
     if (t.tick > elapsed) break;
     const start = t.type === "burst" || t.type === "dust" || t.type === "spell" || t.type === "remains" ? t.tick + t.delay : t.tick;
     if (start > elapsed) continue;
-    const age = (elapsed - start) / duration(t);
+    // G4e: Was über das Ende der Pause nach dem Kampf hinaus liefe (z. B. Asche des zuletzt Gefallenen), läuft
+    // schneller ab, damit beim Wechsel zum nächsten Abschnitt nichts abrupt verschwindet.
+    const span = Math.min(duration(t), horizon - start);
+    if (span <= 0) continue;
+    const age = (elapsed - start) / span;
     if (age >= 1) continue;
     switch (t.type) {
       case "lunge": {

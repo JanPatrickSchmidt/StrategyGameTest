@@ -21,7 +21,8 @@
     "check:spec": "node tools/sim/run.mjs --entry specCoverageCli",
     "accept:m2": "node tools/sim/run.mjs --games 1000 --seed 1 --bots greedy --check --out sim-output/abnahme-m2.csv",
     "screenshots:figuren": "node tools/screenshots/figuren.mjs",
-    "bildrate": "node tools/screenshots/bildrate.mjs"
+    "bildrate": "node tools/screenshots/bildrate.mjs",
+    "ueberspringen": "node tools/screenshots/ueberspringen.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

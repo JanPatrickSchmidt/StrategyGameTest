@@ -165,6 +165,11 @@ export interface BoardScene {
   stopReplay(): void;
   /** G3e: Zähler für die Bildraten-Messung (gezeichnete Bilder, davon mit neu gezeichneter Schattenkarte). */
   renderStats(): { frames: number; shadowRenders: number };
+  /**
+   * G4e: was die Wiedergabe gerade zeichnet (Teilchen, schwebende Texte, Figuren der Wiedergabe) – für die Prüfung
+   * „keine Reste nach dem Überspringen“ (`tools/screenshots/ueberspringen.mjs`).
+   */
+  effectStats(): { particles: number; texts: number; replayFigures: number; replaying: boolean };
   dispose(): void;
 }
 
@@ -1202,6 +1207,9 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
     },
     renderStats(): { frames: number; shadowRenders: number } {
       return shadowRefresh.stats();
+    },
+    effectStats(): { particles: number; texts: number; replayFigures: number; replaying: boolean } {
+      return { particles: particles.count(), texts: effectTexts.size, replayFigures: replayFigures.size, replaying: replay !== null };
     },
     dispose(): void {
       window.removeEventListener("resize", onResize);

@@ -70,6 +70,7 @@ Lieber eine Aufgabe sauber abschließen als drei anfangen.
 | `npm run screenshots -- ordner [seed]` | Bildschirmfotos der Partie-Seite (G1a, `tools/screenshots/oberflaeche.mjs`): alle Phasen einer Partie bei 1280 × 720 und 1920 × 1080 als JPG; braucht Playwright mit Chromium (in der Agenten-Umgebung vorinstalliert, nicht Teil von `npm ci`) und eine gebaute Seite (`npm run build:play`) |
 | `npm run screenshots:figuren -- ordner [breite]` | Bildschirmfotos der Figuren-Übersicht (G2b, `tools/screenshots/figuren.mjs`): eine ganze Seite je Zusammenstellung (Übersicht, Spielerfarben, Sternstufen, verwundet, Blickwinkel) als JPG; braucht Playwright und eine gebaute Seite (`npm run build:play`, baut `docs/play/figuren.html` mit) |
 | `npm run bildrate -- [--groesse 1280x720] [--schatten bedarf\|immer] [--csv datei]` | Bildrate der Partie-Seite (G3e, `tools/screenshots/bildrate.mjs`): Bilder je Sekunde und Schatten-Neuzeichnungen beim Planen und in der Wiedergabe (Runde 1 und 5); braucht Playwright und eine gebaute Seite; in der Agenten-Umgebung Software-Darstellung (nur für Vergleiche vorher/nachher) |
+| `npm run ueberspringen -- [--seed 1] [--runden 6] [--bild ordner]` | Tempo und Überspringen der Kampfwiedergabe prüfen (G4e, `tools/screenshots/ueberspringen.mjs`): spielt Runden mit allen Tempi, klickt „Kampf überspringen“/„Alle überspringen“ und meldet Reste (Teilchen, Texte, Wiedergabe-Figuren) oder Seitenfehler; Exit-Code 1 bei Fehlschlag; braucht Playwright und eine gebaute Seite |
 
 ## Commits
 
