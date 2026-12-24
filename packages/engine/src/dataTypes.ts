@@ -192,6 +192,40 @@ export interface UnitCard extends CardBase {
   abilities?: Ability[];
   altCost?: AltCost;
   starterFor?: string;
+  /** E-3 (V1a): zwei Evolutions-Äste A und B; nur bei Karten-Einheiten, nie bei Tokens (E-1). Fehlt = keine Evolution. */
+  evolution?: EvolutionData;
+}
+
+/** E-3: die beiden Äste jeder Einheitenkarte. */
+export const EVOLUTION_BRANCHES = ["A", "B"] as const;
+export type EvolutionBranch = (typeof EVOLUTION_BRANCHES)[number];
+
+/** E-2: Stufen, die ein Ast beschreibt (Stufe 1 ist die Grundform der Karte). */
+export const EVOLUTION_STAGES = ["2", "3"] as const;
+
+/**
+ * E-3: eine Evolutionsstufe eines Astes. Jede Stufe beschreibt ihre **gesamte** Änderung gegenüber der Grundform
+ * der Karte (Stufe 3 ersetzt Stufe 2, sie addiert sich nicht dazu):
+ * - `stats`: ganzzahlige Zuschläge auf die ★1-Werte der Karte (auch negativ); `attack`, `hp` und `breakthrough`
+ *   skalieren danach mit dem Sternfaktor wie die Grundwerte (E-6: zusätzlich zum Sternfaktor).
+ * - `keywords`, `abilities`: zusätzlich zu denen der Karte.
+ */
+export interface EvolutionStageData {
+  name: string;
+  stats?: Partial<Record<Stat, number>>;
+  keywords?: Keyword[];
+  abilities?: Ability[];
+}
+
+export interface EvolutionBranchData {
+  name: string;
+  stages: Record<(typeof EVOLUTION_STAGES)[number], EvolutionStageData>;
+}
+
+export interface EvolutionData {
+  /** E-7: von Agenten entworfen, Jan überarbeitet sie noch. */
+  draft?: boolean;
+  branches: Record<EvolutionBranch, EvolutionBranchData>;
 }
 
 export interface SpellCard extends CardBase {

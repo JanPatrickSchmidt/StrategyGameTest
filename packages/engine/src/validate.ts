@@ -16,6 +16,8 @@ import {
   COST_MODIFIER_SCOPES,
   DURATIONS,
   type EffectOp,
+  EVOLUTION_BRANCHES,
+  EVOLUTION_STAGES,
   GOLD_DESTINATIONS,
   KEYWORDS,
   LEADER_CATEGORIES,
@@ -327,6 +329,31 @@ const unitStats: Check = obj({
 });
 
 // ---------------------------------------------------------------------------
+// Evolution (E-3, V1a)
+
+/** Ganze Zahl ohne Untergrenze (Zuschläge dürfen negativ sein). */
+const anyInt: Check = (v, path, ctx) => {
+  if (typeof v !== "number" || !Number.isInteger(v)) ctx.report(path, `erwartet ganze Zahl, gefunden ${describe(v)}`);
+};
+
+const evolutionStage: Check = obj({
+  name: req(str),
+  stats: opt(obj(Object.fromEntries(STATS.map((stat) => [stat, opt(anyInt)])))),
+  keywords: opt(arrayOf(oneOf(KEYWORDS, "keyword"))),
+  abilities: opt(arrayOf(ability)),
+});
+
+const evolutionBranch: Check = obj({
+  name: req(str),
+  stages: req(obj(Object.fromEntries(EVOLUTION_STAGES.map((stage) => [stage, req(evolutionStage)])))),
+});
+
+const evolution: Check = obj({
+  draft: opt(bool),
+  branches: req(obj(Object.fromEntries(EVOLUTION_BRANCHES.map((branch) => [branch, req(evolutionBranch)])))),
+});
+
+// ---------------------------------------------------------------------------
 // Files
 
 const pool: Check = (v, path, ctx) => {
@@ -359,6 +386,7 @@ const CARD_FIELDS_BY_TYPE: Record<(typeof CARD_TYPES)[number], Fields> = {
     abilities: opt(arrayOf(ability)),
     altCost: opt(obj({ bloodToll: opt(int(1)), gold: opt(int(0)), sacrifice: opt(int(1)) })),
     starterFor: opt(ref("class")),
+    evolution: opt(evolution),
   },
   spell: {
     slot: req(oneOf(["pre", "post"], "slot")),
@@ -386,6 +414,10 @@ function card(v: unknown, path: string, ctx: Context): void {
     return;
   }
   checkFields(v, { ...CARD_BASE, ...extra }, path, ctx);
+  // E-1: Tokens entwickeln sich nicht.
+  if (type === "unit" && v.pool === "token" && "evolution" in v) {
+    ctx.report(`${path}.evolution`, "Tokens haben keine Evolution (E-1)");
+  }
 }
 
 const race: Check = obj({
@@ -523,6 +555,8 @@ const config: Check = obj({
   ),
   pileSizeByCost: req(arrayOf(pileRule, 1)),
   classPoolPileSize: req(int(1)),
+  features: req(obj({ evolution: req(bool) })),
+  evolution: req(obj({ stage2Xp: req(int(1)), stage3Xp: req(int(1)), stage3MinStars: req(int(1)) })),
 });
 
 // ---------------------------------------------------------------------------

@@ -29,6 +29,28 @@ Pflichtfelder: `id`, `name`, `type` (`resource` | `unit` | `spell` | `curse`), `
 - `altCost` (R-14.6): Ersatz für `cost`, gewählt mit `useAltCost` beim Ausspielen. Felder (alle optional, Teile werden zusammen bezahlt): `gold` (Gold statt `cost`, Standard 0), `bloodToll` (Leben; danach muss mindestens 1 Leben bleiben), `sacrifice` (Zahl eigener Karten-Einheiten, die der Spieler in der Aktion unter `sacrifice` angibt; Brett oder Reserve, nicht Anführer, nicht Tokens; ihre Karten gehen auf den Ablagestapel).
 - Zauber: `slot` (`pre` | `post`), `tempo`, `target`, `effects`, optional `condition`.
 
+### Evolution (`evolution`, Spec E-3, V1a)
+
+Optional an Einheitenkarten, nie an Tokens (E-1, die Validierung lehnt das ab). Wirkt nur, wenn `config.features.evolution` `true` ist (Standard `false`). Schwellen in `config.evolution`: `stage2Xp` (Stufe 2, [TUNING], Start 3), `stage3Xp` (Stufe 3, [TUNING], Start 7), `stage3MinStars` (Stufe 3 erst ab diesem Stern, Regel, 2). Abfragen in `src/evolution.ts` (`canEvolve`, `reachedEvolutionStage`, `evolutionStageData`).
+
+```json
+"evolution": {
+  "draft": true,
+  "branches": {
+    "A": { "name": "Raufbold", "stages": {
+      "2": { "name": "Raufbold", "stats": { "attack": 1, "hp": 2 }, "keywords": ["firstStrike"] },
+      "3": { "name": "Kriegshäuptling", "stats": { "attack": 2, "hp": 4, "breakthrough": 1 }, "keywords": ["firstStrike"] } } },
+    "B": { "name": "Plünderer", "stages": { "2": { … }, "3": { … } } }
+  }
+}
+```
+
+- `draft`: optional, `true` = von Agenten entworfen (E-7), Jan überarbeitet noch.
+- `branches.A`, `branches.B`: Pflicht, je `name` und `stages` mit Stufe `"2"` und `"3"` (Stufe 1 ist die Grundform der Karte).
+- Jede Stufe: `name` (Pflicht), optional `stats`, `keywords`, `abilities` (Format wie bei der Karte). Jede Stufe beschreibt ihre **gesamte** Änderung gegenüber der Grundform; Stufe 3 ersetzt Stufe 2 (F82 a).
+- `stats`: ganzzahlige Zuschläge auf die ★1-Werte der Karte (alle Werte aus `stats`, auch negativ, z. B. `attackInterval: -2` = schneller). `attack`, `hp` und `breakthrough` skalieren danach mit dem Sternfaktor wie die Grundwerte (E-6, F82 b). Wirksam im Kampf ab V1c.
+- `keywords`, `abilities`: kommen zu denen der Karte hinzu.
+
 ## Fähigkeiten
 
 ```json

@@ -56,5 +56,7 @@
     { "maxCost": 4, "copies": 10 },
     { "maxCost": 99, "copies": 8 }
   ],
-  "classPoolPileSize": 8
+  "classPoolPileSize": 8,
+  "features": { "evolution": false },
+  "evolution": { "stage2Xp": 3, "stage3Xp": 7, "stage3MinStars": 2 }
 }

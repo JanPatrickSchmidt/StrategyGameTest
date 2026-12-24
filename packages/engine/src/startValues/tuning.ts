@@ -93,5 +93,27 @@ export const CARD_TEXT_OVERRIDES: readonly StructureOverride[] = [];
 /** Wie `CARD_TEXT_OVERRIDES`, für Anführer (Pfad z. B. `vex.active.branches.double.name`). Zurzeit keine. */
 export const LEADER_TEXT_OVERRIDES: readonly StructureOverride[] = [];
 
-/** Wie `CARD_TEXT_OVERRIDES`, für `config.json` (Nicht-Zahlen-Werte und die Menge der Pfade). Zurzeit keine. */
-export const CONFIG_TEXT_OVERRIDES: readonly StructureOverride[] = [];
+/**
+ * Wie `CARD_TEXT_OVERRIDES`, für `config.json` (Nicht-Zahlen-Werte und die Menge der Pfade).
+ *
+ * Erweiterungen (M5): Jan verlangt im Backlog (M5) und in `docs/spec/erweiterungen.md` für jedes System einen Schalter
+ * `features.<name>` in `config.json` (Standard `false`) und legt dort die Startwerte fest. Diese Felder gibt es in der
+ * eingefrorenen Fassung nicht; sie werden hier mit den Startwerten der Spec eingetragen. Die [TUNING]-Werte darunter
+ * (E-2) prüft `EXTENSION_TUNING_START` (±50 %).
+ */
+export const CONFIG_TEXT_OVERRIDES: readonly StructureOverride[] = [
+  { path: "features.evolution", start: false, reason: "Jan, Backlog M5 und Spec erweiterungen.md (E): erweiterungen.md): Schalter Evolution, Standard aus (V1a)" },
+  { path: "evolution.stage2Xp", start: 3, reason: "Jan, Spec erweiterungen.md E-2: Stufe 2 ab 3 XP [TUNING] (V1a)" },
+  { path: "evolution.stage3Xp", start: 7, reason: "Jan, Spec erweiterungen.md E-2: Stufe 3 ab 7 XP [TUNING] (V1a)" },
+  { path: "evolution.stage3MinStars", start: 2, reason: "Jan, Spec erweiterungen.md E-2: Stufe 3 erst ab ★2, Regelwert (V1a)" },
+];
+
+/**
+ * Startwerte der [TUNING]-Zahlen aus den Erweiterungen (nicht in der eingefrorenen Fassung): Agenten dürfen sie wie die
+ * übrigen [TUNING]-Werte höchstens ±50 % ändern. Alle anderen Zahlen der Erweiterungen in `CONFIG_TEXT_OVERRIDES`
+ * sind Regelwerte und bleiben gleich.
+ */
+export const EXTENSION_TUNING_START: readonly { path: string; start: number; rule: string }[] = [
+  { path: "evolution.stage2Xp", start: 3, rule: "E-2" },
+  { path: "evolution.stage3Xp", start: 7, rule: "E-2" },
+];

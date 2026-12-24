@@ -23,6 +23,7 @@ import {
   CONFIG_RANGE_RELEASES,
   CONFIG_START_OVERRIDES,
   CONFIG_TEXT_OVERRIDES,
+  EXTENSION_TUNING_START,
   isTuningConfigPath,
   LEADER_START_OVERRIDES,
   LEADER_TEXT_OVERRIDES,
@@ -60,7 +61,25 @@ function guard(now: DataSet): GuardViolation[] {
     ...checkTextAndStructure(startCards.cards, now.cards, { overrides: CARD_TEXT_OVERRIDES, label: "Karte", onlyStartIds: true }),
     ...checkTextAndStructure(startLeaders, now.leaders, { overrides: LEADER_TEXT_OVERRIDES, label: "Anführer", onlyStartIds: true }),
     ...checkTextAndStructure(startConfig, now.config, { overrides: CONFIG_TEXT_OVERRIDES, label: "Konfiguration" }),
+    // V1a: Zahlen der Erweiterungen (M5) gegen die Startwerte der Spec; [TUNING] ±50 %, Regelwerte fest.
+    ...checkStartValues(extensionStartConfig, now.config, {
+      label: "Erweiterung",
+      tunable: (path) => EXTENSION_TUNING_START.some((t) => t.path === path),
+    }),
   ];
+}
+
+/** Startfassung der Erweiterungs-Zahlen in `config.json`, gebaut aus `CONFIG_TEXT_OVERRIDES` (V1a). */
+const extensionStartConfig: Record<string, unknown> = {};
+for (const o of CONFIG_TEXT_OVERRIDES) {
+  if (typeof o.start !== "number") continue;
+  const keys = o.path.split(".");
+  let node = extensionStartConfig;
+  for (const key of keys.slice(0, -1)) {
+    node[key] ??= {};
+    node = node[key] as Record<string, unknown>;
+  }
+  node[keys[keys.length - 1] as string] = o.start;
 }
 
 const current: DataSet = { cards: currentCards.cards, config: currentConfig, leaders: currentLeaders };
@@ -278,6 +297,34 @@ describe("B-3: nur freigegebene Zahlen dürfen sich ändern (P24)", () => {
     expect(guard(withChange("cards", "archmage.stats.attack", (v) => v + 1))).toEqual([]);
     expect(guard(withChange("leaders", "vex.stats.hp", () => 6))).toEqual([]);
     expect(guard(withChange("leaders", "vex.stats.hp", () => 10)).map((v) => v.path)).toEqual(["vex.stats.hp"]);
+  });
+});
+
+describe("B-3: Zahlen der Erweiterungen (M5, V1a)", () => {
+  it("E-2, B-3: Evolutions-Schwellen sind [TUNING] mit Startwert 3 bzw. 7 und stehen im Wächter", () => {
+    expect(EXTENSION_TUNING_START.map((t) => [t.path, t.start])).toEqual([
+      ["evolution.stage2Xp", 3],
+      ["evolution.stage3Xp", 7],
+    ]);
+    expect(guard(current)).toEqual([]);
+  });
+
+  it("E-2, B-3: Probe – Stufe-2-Schwelle 4 ist erlaubt, 5 (über +50 %) fällt auf", () => {
+    const ok = withEdit("config", "evolution", (e) => {
+      e.stage2Xp = 4;
+    });
+    expect(guard(ok)).toEqual([]);
+    const tooHigh = withEdit("config", "evolution", (e) => {
+      e.stage2Xp = 5;
+    });
+    expect(guard(tooHigh).map((v) => v.path)).toEqual(["evolution.stage2Xp"]);
+  });
+
+  it("E-2, B-3: Probe – Stufe 3 ab ★3 statt ★2 ist eine Regeländerung und fällt auf", () => {
+    const changed = withEdit("config", "evolution", (e) => {
+      e.stage3MinStars = 3;
+    });
+    expect(guard(changed).map((v) => v.message).join("\n")).toContain("nicht freigegeben");
   });
 });
 
