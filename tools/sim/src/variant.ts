@@ -134,3 +134,12 @@ export function variantTag(variant: DataVariant): string {
   for (const [k, v] of Object.entries(variant.cards ?? {})) parts.push(`-${k.replace(/\.stats\./, "_").replace(/\./g, "_")}${v}`);
   return parts.join("");
 }
+
+/**
+ * V1e (M5): Spieldaten mit eingeschaltetem bzw. ausgeschaltetem Schalter `features.evolution`, nur im Speicher.
+ * Wirkt nur auf Karten mit Ästen (`evolution` in den Kartendaten, E-1). Rein: die übergebenen Daten bleiben unverändert.
+ */
+export function withEvolution(data: GameData, enabled: boolean): GameData {
+  if (data.config.features.evolution === enabled) return data;
+  return { ...data, config: { ...data.config, features: { ...data.config.features, evolution: enabled } } };
+}

@@ -103,6 +103,8 @@ export interface SimGame {
   phase: string;
   /** Anzahl `action_rejected`-Ereignisse; Bots planen mit `PlanningDraft`, erwartet 0. */
   rejectedActions: number;
+  /** V1e: Anzahl `unit_evolved`-Ereignisse (nur mit `features.evolution` > 0); fehlt in älteren Aufrufen. */
+  evolutions?: number;
 }
 
 export interface SimResult {
@@ -235,6 +237,7 @@ export function runSimulation(data: GameData, options: SimOptions, onGame?: (don
         victory: state.result?.reason ?? "none",
         phase: state.phase,
         rejectedActions: state.log.filter((e) => e.type === "action_rejected").length,
+        evolutions: state.log.filter((e) => e.type === "unit_evolved").length,
       });
     } catch (error) {
       failures.push({ game, seed, message: error instanceof Error ? error.message : String(error) });
@@ -298,20 +301,24 @@ export function summarize(result: SimResult): string {
       }
     }
   }
+  const evolutions = result.games.reduce((sum, g) => sum + (g.evolutions ?? 0), 0);
+  if (evolutions > 0) lines.push(`Evolutionen (unit_evolved): ${evolutions}, Schnitt ${(evolutions / result.games.length).toFixed(1)} je Partie`);
   for (const f of result.failures) lines.push(`FEHLER Partie ${f.game} (Seed ${f.seed}): ${f.message}`);
   return lines.join("\n");
 }
 
-/** Befehlszeile: `--games N --seed S --bots greedy[,random,…] --leaders random|rotate|permutations|id,id,id,id --no-rotate-bots --check --out DATEI`. */
+/** Befehlszeile: `--games N --seed S --bots greedy[,random,…] --leaders random|rotate|permutations|id,id,id,id --no-rotate-bots --check --evolution --out DATEI`. */
 export interface CliOptions extends SimOptions {
   /** Zieldatei; `-` = Standardausgabe; `null` = Vorgabe des CLI. */
   out: string | null;
   /** Abnahmeprüfung (E16a) ausführen; Exit-Code 1 bei Befund. */
   check: boolean;
+  /** V1e: Schalter `features.evolution` für diesen Lauf einschalten (nur im Speicher, `withEvolution`). */
+  evolution: boolean;
 }
 
 export function parseArgs(args: readonly string[]): CliOptions {
-  const options: CliOptions = { ...DEFAULT_SIM_OPTIONS, bots: [...DEFAULT_SIM_OPTIONS.bots], out: null, check: false };
+  const options: CliOptions = { ...DEFAULT_SIM_OPTIONS, bots: [...DEFAULT_SIM_OPTIONS.bots], out: null, check: false, evolution: false };
   const value = (i: number, flag: string): string => {
     const v = args[i + 1];
     if (v === undefined || v.startsWith("--")) throw new Error(`${flag} braucht einen Wert`);
@@ -350,6 +357,9 @@ export function parseArgs(args: readonly string[]): CliOptions {
         break;
       case "--check":
         options.check = true;
+        break;
+      case "--evolution":
+        options.evolution = true;
         break;
       case "--out":
         options.out = value(i, flag);

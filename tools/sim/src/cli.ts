@@ -7,6 +7,7 @@ import { dirname, resolve } from "node:path";
 import { loadGameData } from "@game/engine";
 import { checkAcceptance, formatAcceptance } from "./acceptance";
 import { parseArgs, runSimulation, summarize, toCsv } from "./sim";
+import { withEvolution } from "./variant";
 
 function main(argv: readonly string[]): number {
   let options;
@@ -14,10 +15,10 @@ function main(argv: readonly string[]): number {
     options = parseArgs(argv);
   } catch (error) {
     process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
-    process.stderr.write("Aufruf: npm run sim -- --games 100 [--seed 1] [--bots greedy|random|greedy,random,random,random] [--leaders random|rotate|permutations|brann,ilyra,vex,morgra] [--no-rotate-bots] [--check] [--out datei.csv|-]\n");
+    process.stderr.write("Aufruf: npm run sim -- --games 100 [--seed 1] [--bots greedy|random|greedy,random,random,random] [--leaders random|rotate|permutations|brann,ilyra,vex,morgra] [--no-rotate-bots] [--check] [--evolution] [--out datei.csv|-]\n");
     return 2;
   }
-  const data = loadGameData();
+  const data = withEvolution(loadGameData(), options.evolution);
   const started = performance.now();
   const result = runSimulation(data, options);
   const seconds = (performance.now() - started) / 1000;

@@ -5,7 +5,8 @@
  * - `play`: verwundete Einheiten genesen, Einheiten der Hand (stärkste zuerst) auf das Brett – in die Front mit
  *   dem größten Rückstand, in die Mitte, wenn das Brett stark genug ist –, danach Zauber: Schaden und
  *   Verwunden auf das Feld mit den meisten Gegnern, Schutz auf die stärkste eigene Einheit; danach die Astwahl
- *   nach Wert für die aktuelle Lage (B2a4, Gleichstand über den Bot-Seed).
+ *   nach Wert für die aktuelle Lage (B2a4, Gleichstand über den Bot-Seed); zuletzt der Ast jeder bereiten
+ *   Evolution nach `evolutionBranchScore` (V1e, E-4, Gleichstand Ast A, ohne Bot-Seed).
  * - `buy`: die teuerste bezahlbare Karte (bei gleichen Kosten Einheit vor Ressource vor Zauber, solange das Deck
  *   genug Zauber hat, sonst Zauber zuerst; bleibt Gleichstand, entscheidet der Bot-Seed, B2a1), danach nur noch
  *   Karten ab `minExtraBuyCost`.
@@ -17,7 +18,8 @@
  */
 import { PLANNING_SECTIONS, type ActionTarget, type ArenaHex, type ArenaRef, type Planning, type PlanningAction } from "../actions";
 import type { CardData, GameData } from "../data";
-import type { Effect, LeaderData, SpellCard, UnitCard, UnitStats } from "../dataTypes";
+import { EVOLUTION_BRANCHES, type Effect, type EvolutionBranch, type EvolutionData, type LeaderData, type SpellCard, type UnitCard, type UnitStats } from "../dataTypes";
+import { evolutionChoiceOpen, evolutionData, evolutionEnabled, evolutionStageData } from "../evolution";
 import { unitBaseStats } from "../fronts";
 import { neighbors } from "../hex";
 import { branchChoiceOpen, leaderAbilityParams, type LeaderAbilityParams } from "../leader";
@@ -103,6 +105,7 @@ export class GreedyBot implements Bot {
     );
     for (const { id, card } of spells) this.setSpell(draft, data, id, card);
     this.chooseBranch(draft, data);
+    chooseEvolutions(draft, data);
   }
 
   /**
@@ -519,6 +522,39 @@ function unitHp(state: GameState, data: GameData, unit: Unit): number {
 /** Werte außerhalb des Kampfes laut Engine; öffentliche Information (R-18.1). */
 function ownStats(state: GameState, data: GameData, unit: Unit): UnitStats {
   return unitBaseStats(data, unit, getPlayer(state, unit.owner).leader.level);
+}
+
+// ------------------------------------------------------------------ Evolution
+
+/**
+ * V1e (E-4): wählt für jede eigene Einheit mit bereiter Evolution den Ast mit dem höheren `evolutionBranchScore`,
+ * bei Gleichstand Ast A. Nur mit eingeschaltetem Schalter; nutzt den Bot-Seed nicht, damit Partien mit
+ * ausgeschaltetem Schalter exakt gleich bleiben.
+ */
+function chooseEvolutions(draft: PlanningDraft, data: GameData): void {
+  if (!evolutionEnabled(data.config)) return;
+  for (const u of initialOwnUnits(draft)) {
+    if (!evolutionChoiceOpen(u)) continue;
+    const evolution = evolutionData(data, u);
+    if (!evolution) continue;
+    const ranked = [...EVOLUTION_BRANCHES].sort((a, b) => evolutionBranchScore(evolution, b) - evolutionBranchScore(evolution, a));
+    ranked.some((branch) => draft.attempt({ type: "chooseEvolution", unitId: u.id, branch }) === null);
+  }
+}
+
+/**
+ * V1e: grober Wert eines Evolutionsasts für den GreedyBot: Stufe 2 und 3 zusammen (die Wahl bleibt, E-4), je Stufe
+ * die Wertzuschläge gewichtet wie `statStrength` plus 2 je zusätzlichem Schlüsselwort oder zusätzlicher Fähigkeit.
+ */
+export function evolutionBranchScore(evolution: EvolutionData, branch: EvolutionBranch): number {
+  let total = 0;
+  for (const stage of [2, 3] as const) {
+    const d = evolutionStageData(evolution, branch, stage);
+    const st = d.stats ?? {};
+    total += statStrength(st.attack ?? 0, st.hp ?? 0, st.armor ?? 0);
+    total += 2 * ((d.keywords?.length ?? 0) + (d.abilities?.length ?? 0));
+  }
+  return total;
 }
 
 // ------------------------------------------------------------------ Bewertung

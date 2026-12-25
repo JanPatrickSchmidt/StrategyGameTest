@@ -5,8 +5,9 @@
  */
 import type { ActionTarget, ArenaHex, ArenaRef, PlanningAction } from "../actions";
 import type { ConfigData, GameData } from "../data";
-import type { OwnCardZone, TargetSpec } from "../dataTypes";
 import { inBounds } from "../hex";
+import { EVOLUTION_BRANCHES, type OwnCardZone, type TargetSpec } from "../dataTypes";
+import { evolutionChoiceOpen, evolutionEnabled } from "../evolution";
 import { branchChoiceOpen, leaderAbilityParams } from "../leader";
 import { nextInt, type RngState, shuffleInPlace } from "../rng";
 import type { PlanningDraft } from "../round";
@@ -135,6 +136,13 @@ function playCandidates(draft: PlanningDraft, data: GameData, rng: RngState): Pl
   if (leader && branchChoiceOpen(p.leader)) {
     for (const b of leader.active.branches) result.push({ type: "chooseBranch", branchId: b.id });
   }
+  // E-4 (V1e): Astwahl bereiter Evolutionen, beide Äste; nur mit eingeschaltetem Schalter (sonst keine Kandidaten).
+  if (evolutionEnabled(data.config)) {
+    for (const u of ownUnitList(draft)) {
+      if (!evolutionChoiceOpen(u)) continue;
+      for (const branch of EVOLUTION_BRANCHES) result.push({ type: "chooseEvolution", unitId: u.id, branch });
+    }
+  }
   return result;
 }
 
@@ -162,7 +170,7 @@ function positionCandidates(draft: PlanningDraft, data: GameData, rng: RngState)
 }
 
 /**
- * Kandidaten des aktuellen Abschnitts eines Entwurfs (R-5): `play` (Einheiten, Zauber, Genesen, Astwahl), `buy` (Königreich,
+ * Kandidaten des aktuellen Abschnitts eines Entwurfs (R-5): `play` (Einheiten, Zauber, Genesen, Astwahl des Anführers und der Evolution), `buy` (Königreich,
  * Basis, Klassen-Pool), `position` (Bewegen, Anführer-Fähigkeit). Entnahme (R-7.6) ist nie nötig, weil
  * Zahlungen die Schatzkammer automatisch nutzen; ein Bot kann sie trotzdem selbst ergänzen.
  */
