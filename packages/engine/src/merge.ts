@@ -3,6 +3,7 @@
  */
 import type { ConfigData, GameData } from "./data";
 import type { UnitStats } from "./dataTypes";
+import { activeEvolutionStage, type EvolutionForm, evolvedBaseStats } from "./evolution";
 import { emit, type GameState, type PlayerIndex, type Unit, type UnitId, type UnitLocation } from "./state";
 
 /** Für Gleitkomma-Reste wie 5 × 3,2 = 15,999…: erst runden auf diese Genauigkeit, dann abrunden. */
@@ -20,12 +21,16 @@ export function scaleByStars(config: ConfigData, base: number, stars: 1 | 2 | 3)
 /**
  * R-9.2 / R-15.2: Kampfwerte einer Karten-Einheit oder eines Tokens aus den Kartendaten plus Sternfaktor.
  * Nur `attack`, `hp` und `breakthrough` skalieren; die übrigen Werte bleiben wie in den Daten.
+ * E-6 (V1c): Mit wirksamer Evolutionsstufe kommen deren Zuschläge vor dem Sternfaktor auf die ★1-Werte (F82 b).
  */
-export function unitStats(data: GameData, unit: Pick<Unit, "kind" | "sourceId" | "stars">): UnitStats {
+export function unitStats(
+  data: GameData,
+  unit: Pick<Unit, "kind" | "sourceId" | "stars"> & { evolution?: EvolutionForm | undefined },
+): UnitStats {
   if (unit.kind === "leader") throw new RangeError("Anführer haben keine Sterne (R-15.3); ihre Werte kommen aus leaders.json");
   const card = data.cards.get(unit.sourceId);
   if (!card || card.type !== "unit") throw new RangeError(`Keine Einheitenkarte: ${unit.sourceId}`);
-  const base = card.stats;
+  const base = evolvedBaseStats(data.config, card.stats, activeEvolutionStage(data, unit));
   return {
     ...base,
     attack: scaleByStars(data.config, base.attack, unit.stars),

@@ -3,12 +3,13 @@
  *
  * Alles hier ist hinter dem Schalter `config.features.evolution` (Standard aus). Dieser Teil enthält nur reine
  * Abfragen: ob der Schalter an ist, welche Einheiten sich entwickeln können und welche Stufe eine Einheit nach ihren
- * XP und Sternen erreicht hat (V1a). Bereitschaft am Rundenende und Astwahl (E-4) kamen mit V1b; Werte und
- * Verschmelzen folgen in V1c und V1d.
+ * XP und Sternen erreicht hat (V1a). Bereitschaft am Rundenende und Astwahl (E-4) kamen mit V1b, die Werte der
+ * erreichten Stufe im Kampf und in allen Anzeigen (E-3, E-6) mit V1c; Verschmelzen folgt in V1d.
  */
 import type { RejectionReason } from "./actions";
 import type { ConfigData, GameData } from "./data";
-import { EVOLUTION_BRANCHES, type EvolutionBranch, type EvolutionData, type EvolutionStageData } from "./dataTypes";
+import { type Ability, EVOLUTION_BRANCHES, type EvolutionBranch, type EvolutionData, type EvolutionStageData, type Keyword, type UnitStats } from "./dataTypes";
+import { addStatBonuses } from "./resonance";
 import { emit, type GameState, type PlayerIndex, type Unit, type UnitEvolution } from "./state";
 
 export type EvolutionStage = 1 | 2 | 3;
@@ -66,6 +67,47 @@ export function unitEvolutionStage(unit: Pick<Unit, "evolution">): EvolutionStag
 /** E-4: Steht für die Einheit eine Astwahl an? Bereite Evolution und noch kein Ast (nur beim Übergang 1 → 2). */
 export function evolutionChoiceOpen(unit: Pick<Unit, "evolution">): boolean {
   return unit.evolution !== undefined && unit.evolution.ready !== null && unit.evolution.branch === null;
+}
+
+/** E-3, E-4: der für die Werte nötige Teil des Evolutionszustands (Stufe und Ast). */
+export type EvolutionForm = Pick<UnitEvolution, "stage" | "branch">;
+
+/**
+ * E-3, E-6 (V1c): Daten der wirksamen Evolutionsstufe einer Einheit oder `null`. Wirksam ist eine Stufe erst, wenn
+ * sie erreicht **und** ein Ast gewählt ist (eine nur „bereite“ Evolution wirkt noch nicht, E-4). Stufe 3 ersetzt
+ * Stufe 2 (F82 a). Nur bei eingeschaltetem Schalter und nur für Karten-Einheiten mit Ästen (E-1).
+ */
+export function activeEvolutionStage(
+  data: GameData,
+  unit: Pick<Unit, "kind" | "sourceId"> & { evolution?: EvolutionForm | undefined },
+): EvolutionStageData | null {
+  const evo = unit.evolution;
+  if (!evo || evo.stage < 2 || evo.branch === null || !evolutionEnabled(data.config)) return null;
+  const evolution = evolutionData(data, unit);
+  if (!evolution) return null;
+  return evolutionStageData(evolution, evo.branch, evo.stage as 2 | 3);
+}
+
+/**
+ * E-6 (V1c, F82 b): ★1-Werte der Karte plus Wertzuschläge der Stufe (ganzzahlig, auch negativ, mit denselben
+ * Untergrenzen wie andere Zuschläge: Leben, Reichweite und Intervalle mindestens 1, sonst mindestens 0). Angriff,
+ * Leben und Durchbruch skaliert danach der Sternfaktor (`unitStats`), die Evolution wirkt also zusätzlich zu ihm.
+ */
+export function evolvedBaseStats(config: ConfigData, base: UnitStats, stage: EvolutionStageData | null): UnitStats {
+  if (!stage?.stats) return base;
+  return addStatBonuses(config, base, stage.stats);
+}
+
+/** E-3 (V1c): Schlüsselwörter der Karte plus die der Stufe, ohne Doppelte, in der Reihenfolge des ersten Auftretens. */
+export function evolvedKeywords(base: readonly Keyword[], stage: EvolutionStageData | null): readonly Keyword[] {
+  if (!stage?.keywords?.length) return base;
+  return [...new Set([...base, ...stage.keywords])];
+}
+
+/** E-3 (V1c): Fähigkeiten der Karte plus die der Stufe (danach, in Datenreihenfolge). */
+export function evolvedAbilities(base: readonly Ability[], stage: EvolutionStageData | null): readonly Ability[] {
+  if (!stage?.abilities?.length) return base;
+  return [...base, ...stage.abilities];
 }
 
 function unitsById(state: GameState): Unit[] {

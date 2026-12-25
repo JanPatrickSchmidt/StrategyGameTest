@@ -14,6 +14,7 @@ import type { GameData } from "./data";
 import type { Ability, Amount, Condition, Effect, PlayerTarget, Trigger } from "./dataTypes";
 import type { DeferredEffect } from "./effects";
 import { gainGoldAfterPlanning, gainGoldDestination, gainGoldDuringPlanning, triggerDuringPlanning } from "./economy";
+import { activeEvolutionStage, evolvedAbilities } from "./evolution";
 import { addRoundMark, priorityForRound } from "./marks";
 import {
   emit,
@@ -45,7 +46,8 @@ const priority = priorityForRound;
 function abilitiesOf(data: GameData, unit: Unit): readonly Ability[] {
   if (unit.kind === "leader") return data.leaders.get(unit.sourceId)?.abilities ?? [];
   const card = data.cards.get(unit.sourceId);
-  return card && card.type === "unit" ? (card.abilities ?? []) : [];
+  // E-3 (V1c): Fähigkeiten einer wirksamen Evolutionsstufe gelten auch außerhalb des Kampfes.
+  return card && card.type === "unit" ? evolvedAbilities(card.abilities ?? [], activeEvolutionStage(data, unit)) : [];
 }
 
 /** Außerhalb des Kampfes zählen nur feste Zahlen; berechnete Werte beziehen sich auf eine Arena (0 hier). */

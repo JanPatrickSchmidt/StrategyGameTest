@@ -21,6 +21,7 @@ import {
   nextStepToward,
   type OffsetCoord,
 } from "./hex";
+import { activeEvolutionStage, type EvolutionForm, evolvedAbilities, evolvedKeywords } from "./evolution";
 import { unitStats } from "./merge";
 import type { UnitId, UnitKind } from "./state";
 
@@ -197,6 +198,8 @@ export interface FighterSource {
   pos: OffsetCoord;
   startMana?: number;
   shield?: number;
+  /** E-3, E-6 (V1c): Stufe und Ast der Evolution (nur Karten-Einheiten, nur mit Schalter wirksam). */
+  evolution?: EvolutionForm | undefined;
 }
 
 /**
@@ -219,10 +222,12 @@ export function fighterFromData(data: GameData, src: FighterSource): FighterInit
   } else {
     const card = data.cards.get(src.sourceId);
     if (!card || card.type !== "unit") throw new RangeError(`Keine Einheitenkarte: ${src.sourceId}`);
+    // E-3, E-6 (V1c): wirksame Evolutionsstufe – Werte (in `unitStats`), Schlüsselwörter und Fähigkeiten.
+    const stage = activeEvolutionStage(data, src);
     stats = unitStats(data, src);
     classId = card.class;
-    keywords = card.keywords ?? [];
-    abilities = card.abilities ?? [];
+    keywords = evolvedKeywords(card.keywords ?? [], stage);
+    abilities = evolvedAbilities(card.abilities ?? [], stage);
     race = card.race;
   }
   const cls = data.classes.get(classId);

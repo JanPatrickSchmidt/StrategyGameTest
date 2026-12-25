@@ -48,8 +48,9 @@ Optional an Einheitenkarten, nie an Tokens (E-1, die Validierung lehnt das ab). 
 - `draft`: optional, `true` = von Agenten entworfen (E-7), Jan überarbeitet noch.
 - `branches.A`, `branches.B`: Pflicht, je `name` und `stages` mit Stufe `"2"` und `"3"` (Stufe 1 ist die Grundform der Karte).
 - Jede Stufe: `name` (Pflicht), optional `stats`, `keywords`, `abilities` (Format wie bei der Karte). Jede Stufe beschreibt ihre **gesamte** Änderung gegenüber der Grundform; Stufe 3 ersetzt Stufe 2 (F82 a).
-- `stats`: ganzzahlige Zuschläge auf die ★1-Werte der Karte (alle Werte aus `stats`, auch negativ, z. B. `attackInterval: -2` = schneller). `attack`, `hp` und `breakthrough` skalieren danach mit dem Sternfaktor wie die Grundwerte (E-6, F82 b). Wirksam im Kampf ab V1c.
-- `keywords`, `abilities`: kommen zu denen der Karte hinzu.
+- `stats`: ganzzahlige Zuschläge auf die ★1-Werte der Karte (alle Werte aus `stats`, auch negativ, z. B. `attackInterval: -2` = schneller). `attack`, `hp` und `breakthrough` skalieren danach mit dem Sternfaktor wie die Grundwerte (E-6, F82 b). Untergrenzen wie bei anderen Zuschlägen (`hp`, `range`, Intervalle und `manaMax` mindestens 1, sonst mindestens 0).
+- `keywords`, `abilities`: kommen zu denen der Karte hinzu (Schlüsselwörter ohne Doppelte, Fähigkeiten hinter denen der Karte).
+- Wirkung (V1c, `activeEvolutionStage` in `src/evolution.ts`): Eine Stufe wirkt erst, wenn sie erreicht **und** ein Ast gewählt ist (eine nur bereite Evolution wirkt nicht). Dann gelten Werte, Schlüsselwörter und Fähigkeiten im Kampf (`fighterFromData`/`fighterForUnit`), in allen Wertanzeigen (`unitStats`, `unitBaseStats`) und bei Auslösern außerhalb des Kampfes (`onRoundStart`, `onFrontWin`, `src/aftermath.ts`). Mit ausgeschaltetem Schalter wirkt nichts.
 
 ## Fähigkeiten
 

@@ -72,7 +72,7 @@ export function frontParticipants(state: GameState, pairing: FrontPairing): { fi
  * P11 (R-16.3, R-15.2): Werte einer Einheit außerhalb des Kampfes, wie sie jede Anzeige zeigen soll: Grundwerte
  * aus den Daten (Sternfaktor bzw. Anführer-Werte), Ersatzwerte beschworener Tokens (`statOverride`, E11c3), ab
  * Anführer-Stufe 3 der Zuschlag auf `attack` und `hp` (`config.leader.level3StatBonus`, abgerundet), danach
- * dauerhafte Buffs (`permanentBuffs`, F31). Vorkampf-Zauber und Resonanz zählen nicht, sie greifen erst in der
+ * dauerhafte Buffs (`permanentBuffs`, F31). Eine wirksame Evolutionsstufe (E-3, E-6, V1c) steckt schon in den Grundwerten. Vorkampf-Zauber und Resonanz zählen nicht, sie greifen erst in der
  * Kampfphase. `leaderLevel` ist die Stufe des Anführers des Besitzers (aus Zustand oder Sicht).
  * `fighterForUnit` baut darauf auf, damit Anzeige und Kampf nicht auseinanderlaufen.
  */
@@ -83,6 +83,7 @@ export function unitBaseStats(data: GameData, unit: Unit, leaderLevel: number): 
     kind: unit.kind,
     sourceId: unit.sourceId,
     stars: unit.stars,
+    evolution: unit.evolution,
     pos: { col: 0, row: 0 },
   });
   return applyPersistentStats(data, init.stats, unit, leaderLevel);
@@ -114,6 +115,7 @@ export function fighterForUnit(state: GameState, data: GameData, unit: Unit, pos
     kind: unit.kind,
     sourceId: unit.sourceId,
     stars: unit.stars,
+    evolution: unit.evolution,
     pos,
   });
   init.stats = applyPersistentStats(data, init.stats, unit, getPlayer(state, unit.owner).leader.level);
