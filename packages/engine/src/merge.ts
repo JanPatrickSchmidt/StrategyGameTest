@@ -3,7 +3,7 @@
  */
 import type { ConfigData, GameData } from "./data";
 import type { UnitStats } from "./dataTypes";
-import { activeEvolutionStage, type EvolutionForm, evolvedBaseStats } from "./evolution";
+import { activeEvolutionStage, checkEvolutionAfterMerge, type EvolutionForm, evolvedBaseStats, mergedEvolution } from "./evolution";
 import { emit, type GameState, type PlayerIndex, type Unit, type UnitId, type UnitLocation } from "./state";
 
 /** Für Gleitkomma-Reste wie 5 × 3,2 = 15,999…: erst runden auf diese Genauigkeit, dann abrunden. */
@@ -79,13 +79,18 @@ function findTriple(state: GameState, player: PlayerIndex): Unit[] | null {
  * (Gleichstand: kleinste ID); die beiden anderen verschwinden. So bleiben spätere Aktionen derselben
  * Planung, die sich auf diese Einheit beziehen, gültig.
  *
+ * E-5 (V1d): Mit `data` und eingeschaltetem Schalter `features.evolution` übernimmt das Ergebnis Stufe und Ast der
+ * beteiligten Einheit mit der höchsten Stufe (dann meiste XP, dann kleinste ID; steht im Ereignis als `evolution`),
+ * danach wird sofort geprüft, ob eine weitere Stufe erreicht ist. Ohne `data` oder mit Schalter aus wie bisher.
+ *
  * Gibt die IDs der entstandenen Einheiten in Reihenfolge zurück.
  */
-export function mergeUnits(state: GameState, player: PlayerIndex): UnitId[] {
+export function mergeUnits(state: GameState, player: PlayerIndex, data?: GameData): UnitId[] {
   const result: UnitId[] = [];
   for (let triple = findTriple(state, player); triple; triple = findTriple(state, player)) {
     const [keeper, ...others] = triple as [Unit, Unit, Unit];
     const all = [keeper, ...others];
+    const evolution = data ? mergedEvolution(data, all) : undefined;
     const fromStars = keeper.stars as 1 | 2;
     keeper.stars = (fromStars + 1) as 2 | 3;
     keeper.xp = all.reduce((sum, u) => sum + u.xp, 0);
@@ -99,6 +104,8 @@ export function mergeUnits(state: GameState, player: PlayerIndex): UnitId[] {
       }
     }
     if (Object.keys(buffs).length > 0) keeper.permanentBuffs = buffs;
+    if (evolution) keeper.evolution = evolution;
+    else if (data) delete keeper.evolution;
     for (const other of others) delete state.units[other.id];
     emit(state, {
       type: "units_merged",
@@ -110,7 +117,9 @@ export function mergeUnits(state: GameState, player: PlayerIndex): UnitId[] {
       xp: keeper.xp,
       wounded: keeper.wounded,
       location: copyLocation(keeper.location),
+      ...(evolution ? { evolution: { ...evolution } } : {}),
     });
+    if (data) checkEvolutionAfterMerge(state, data, keeper);
     result.push(keeper.id);
   }
   return result;

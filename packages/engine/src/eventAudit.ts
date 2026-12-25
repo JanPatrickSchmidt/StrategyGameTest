@@ -381,8 +381,8 @@ export function auditPhase(before: AuditSnapshot, after: AuditSnapshot, events: 
         const merged = event.mergedUnitIds.map((id) => model.units.get(id));
         const xpSum = merged.reduce((sum, u) => sum + (u?.xp ?? 0), 0);
         if (xpSum !== event.xp) findings.push(`${phase}: units_merged meldet xp ${event.xp} für Einheit ${event.unitId}, nachgerechnet ${xpSum}`);
-        // Die verbleibende Einheit behält ihren Evolutionszustand (Regeln für das Verschmelzen folgen mit V1d, E-5).
-        const keptEvolution = model.units.get(event.unitId)?.evolution ?? NO_EVOLUTION;
+        // E-5 (V1d): Der Evolutionszustand des Ergebnisses steht im Ereignis (fehlt = keiner).
+        const keptEvolution = evolutionKey(event.evolution);
         for (const id of event.mergedUnitIds) if (id !== event.unitId) model.units.delete(id);
         model.units.set(event.unitId, { location: locationKey(event.location), wounded: event.wounded, stars: event.stars, xp: event.xp, evolution: keptEvolution });
         break;

@@ -4,7 +4,7 @@
  * Alles hier ist hinter dem Schalter `config.features.evolution` (Standard aus). Dieser Teil enthält nur reine
  * Abfragen: ob der Schalter an ist, welche Einheiten sich entwickeln können und welche Stufe eine Einheit nach ihren
  * XP und Sternen erreicht hat (V1a). Bereitschaft am Rundenende und Astwahl (E-4) kamen mit V1b, die Werte der
- * erreichten Stufe im Kampf und in allen Anzeigen (E-3, E-6) mit V1c; Verschmelzen folgt in V1d.
+ * erreichten Stufe im Kampf und in allen Anzeigen (E-3, E-6) mit V1c, Verschmelzen (E-5) mit V1d.
  */
 import type { RejectionReason } from "./actions";
 import type { ConfigData, GameData } from "./data";
@@ -141,22 +141,58 @@ function evolveTo(state: GameState, evolution: EvolutionData, unit: Unit, evo: U
  */
 export function markEvolutionsReady(state: GameState, data: GameData): void {
   if (!evolutionEnabled(data.config)) return;
-  for (const unit of unitsById(state)) {
-    const evolution = evolutionData(data, unit);
-    if (!evolution) continue;
-    const current = unitEvolutionStage(unit);
-    const reached = reachedEvolutionStage(data.config, unit.xp, unit.stars, current);
-    const evo: UnitEvolution = unit.evolution ?? { stage: 1, branch: null, ready: null };
-    if (reached <= current || reached <= (evo.ready ?? current)) continue;
-    const target = reached as 2 | 3;
-    unit.evolution = evo;
-    if (evo.branch !== null) {
-      evolveTo(state, evolution, unit, evo, evo.branch, target, true);
-      continue;
-    }
-    evo.ready = target;
-    emit(state, { type: "evolution_ready", player: unit.owner, unitId: unit.id, stage: target });
+  for (const unit of unitsById(state)) checkEvolution(state, data, unit);
+}
+
+/**
+ * E-2, E-4, E-5: prüft, ob die Einheit nach ihren XP und Sternen eine neue Stufe erreicht hat. Ohne Ast wird die
+ * Evolution „bereit“ (Ereignis `evolution_ready`, Astwahl folgt), mit Ast geht sie sofort weiter (`unit_evolved`
+ * mit `auto: true`, F83 a). Gemeinsam für das Rundenende (E-4) und direkt nach dem Verschmelzen (E-5).
+ */
+function checkEvolution(state: GameState, data: GameData, unit: Unit): void {
+  const evolution = evolutionData(data, unit);
+  if (!evolution) return;
+  const current = unitEvolutionStage(unit);
+  const reached = reachedEvolutionStage(data.config, unit.xp, unit.stars, current);
+  const evo: UnitEvolution = unit.evolution ?? { stage: 1, branch: null, ready: null };
+  if (reached <= current || reached <= (evo.ready ?? current)) return;
+  const target = reached as 2 | 3;
+  unit.evolution = evo;
+  if (evo.branch !== null) {
+    evolveTo(state, evolution, unit, evo, evo.branch, target, true);
+    return;
   }
+  evo.ready = target;
+  emit(state, { type: "evolution_ready", player: unit.owner, unitId: unit.id, stage: target });
+}
+
+/** E-5: höchste Stufe zuerst, dann meiste XP, dann kleinste ID. */
+function byStageThenXpThenId(a: Unit, b: Unit): number {
+  return unitEvolutionStage(b) - unitEvolutionStage(a) || b.xp - a.xp || a.id - b.id;
+}
+
+/**
+ * E-5 (V1d): Evolutionszustand des Ergebnisses beim Verschmelzen von `merged` (Werte vor dem Verschmelzen). Das
+ * Ergebnis übernimmt Stufe, Ast und eine bereite Evolution der beteiligten Einheit mit der höchsten Stufe, bei
+ * Gleichstand der mit den meisten XP, dann der kleinsten ID (F84). `undefined` = kein Evolutionszustand (Stufe 1,
+ * nichts bereit) sowie immer bei ausgeschaltetem Schalter oder ohne Äste.
+ */
+export function mergedEvolution(data: GameData, merged: readonly Unit[]): UnitEvolution | undefined {
+  if (!evolutionEnabled(data.config)) return undefined;
+  const first = merged[0];
+  if (!first || !evolutionData(data, first)) return undefined;
+  const winner = [...merged].sort(byStageThenXpThenId)[0];
+  if (!winner?.evolution) return undefined;
+  return { ...winner.evolution };
+}
+
+/**
+ * E-5 (V1d): direkt nach dem Verschmelzen (Ereignis `units_merged` schon gesendet) prüfen, ob die verschmolzene
+ * Einheit mit den addierten XP und dem neuen Stern eine weitere Stufe erreicht (R-1.9, so früh wie möglich).
+ */
+export function checkEvolutionAfterMerge(state: GameState, data: GameData, unit: Unit): void {
+  if (!evolutionEnabled(data.config)) return;
+  checkEvolution(state, data, unit);
 }
 
 /**

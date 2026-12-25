@@ -457,6 +457,8 @@ export type GameEventPayload =
       xp: number;
       wounded: boolean;
       location: UnitLocation;
+      /** E-5 (V1d): übernommener Evolutionszustand; fehlt ohne Evolutionszustand (immer bei Schalter aus). */
+      evolution?: UnitEvolution;
     }
   /**
    * R-9.1: simulierter Kampf beginnt; `cell` = Startfeld in Arena-Koordinaten (R-3.2). `hp`, `maxHp` und

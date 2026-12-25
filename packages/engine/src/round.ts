@@ -299,7 +299,7 @@ function runReveal(state: GameState, data: GameData): void {
           emit(state, { type: "action_rejected", player: p, section, index, action: name, reason }, [p]);
         }
         // R-7.8: Verschmelzen nach jeder Aktion, also schon beim Ausspielen.
-        mergeUnits(state, p);
+        mergeUnits(state, p, data);
       });
       // R-7.7: ohne Wahl der erste Ast, direkt nach dem Ausspielen; E-4: ebenso Ast A für bereite Evolutionen.
       if (section === "play") {
@@ -370,7 +370,7 @@ export class PlanningDraft {
   attempt(action: PlanningAction): RejectionReason | null {
     const reason = executePlanningAction(this.state, this.data, this.purchases, this.player, this.section, action);
     if (reason) return reason;
-    mergeUnits(this.state, this.player);
+    mergeUnits(this.state, this.player, this.data);
     this.planning[this.section].push(structuredCopy(action));
     return null;
   }
