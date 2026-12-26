@@ -1,6 +1,6 @@
 # Evolutionen: Übersicht der Äste (Entwurf)
 
-Stand: 2026-12-26 (V2a, V2b). Alle Äste sind **Entwürfe der Agenten** (Spec E-7, in den Daten `"draft": true`) und warten auf Jans Überarbeitung. Die Evolution ist weiter **ausgeschaltet** (`features.evolution: false`); ausprobieren lässt sie sich in der Simulation mit `npm run sim -- --games 100 --evolution --check`.
+Stand: 2026-12-26 (V2a, V2b, V2c). Alle Äste sind **Entwürfe der Agenten** (Spec E-7, in den Daten `"draft": true`) und warten auf Jans Überarbeitung. Die Evolution ist weiter **ausgeschaltet** (`features.evolution: false`); ausprobieren lässt sie sich in der Simulation mit `npm run sim -- --games 100 --evolution --check`.
 
 So liest sich die Tabelle:
 
@@ -35,9 +35,22 @@ Leitlinien beim Entwurf (E-7): Die beiden Äste führen in verschiedene Richtung
 
 Hinweise: „Sieg über einen Gegner“ = die Einheit besiegt eine gegnerische Einheit im Kampf (`onKill`); Gold daraus kommt nach allen Kämpfen in die Schatzkammer. Goblin-Äste setzen auf Beschwörung, Tempo und Beute, Menschen-Äste auf Schutz, Flüche und Kopfgeld. Mit Evolution in der Simulation (100 Partien, `--evolution --check`): 11,4 Evolutionen je Partie (vorher 8,8 nur mit den Startkarten), Abnahme bestanden.
 
+## Zwerge und Elfen (Königreich, V2c)
+
+| Karte (Grundform) | Ast A | Ast B |
+| --- | --- | --- |
+| **Schildwall-Veteran** (Zwerg, Krieger, 3 Gold, 1/6, R1) | **Bollwerk** (Standhalten): St. 2 *Bollwerk* +1 A, +2 L, Unverwundbar (+43 %). St. 3 *Unbeugsamer* +2 A, +4 L, +1 R, Unverwundbar, Kampfbeginn: Schild 3 auf sich (+86 %). | **Vergelter** (Rache): St. 2 *Vergelter* +2 A, +1 L, Verbündeter stirbt: +1 Angriff für den Kampf (+43 %). St. 3 *Ahnenrächer* +3 A, +3 L, Verbündeter stirbt: +2 Angriff für den Kampf und Schild 2 auf sich (+86 %). |
+| **Runenschmied** (Zwerg, Schamane, 4 Gold, 3/4; Kampfbeginn: Nachbarn +1 Rüstung) | **Runenmeister** (Rüstung breiter): St. 2 *Runenmeister* +1 A, +2 L, Kampfbeginn: +1 Rüstung für alle Verbündeten im Abstand 2, auch sich (+43 %). St. 3 *Runenfürst* +2 A, +4 L, Kampfbeginn: +1 Rüstung für alle Verbündeten in der Arena und Schild 2 auf die Nachbarn (+86 %). | **Kriegsschmied** (Angriff): St. 2 *Kriegsschmied* +2 A, +1 L, Kampfbeginn: Nachbarn +1 Angriff (+43 %). St. 3 *Hammerfürst* +3 A, +3 L, Kampfbeginn: Nachbarn +2 Angriff (+86 %). |
+| **Donnerbüchse** (Zwerg, Zauberer, 4 Gold, 3/3, Reichweite 3; Mana voll: 2 Schaden an Ziel und Nachbarn) | **Kanonier** (mehr Schaden): St. 2 *Kanonier* +1 A, +1 L, Mana voll: zusätzlich 1 Schaden an den zwei nächsten Gegnern (+33 %). St. 3 *Großkanonier* +2 A, +3 L, Mana voll: zusätzlich 2 Schaden an den drei nächsten Gegnern (+83 %). | **Erschütterer** (Kontrolle): St. 2 *Erschütterer* +1 A, +1 L, Mana voll: betäubt das Ziel 10 Ticks (+33 %). St. 3 *Bergdonner* +2 A, +3 L, Mana voll: betäubt Ziel und dessen Nachbarn 15 Ticks (+83 %). |
+| **Waldläuferin** (Elf, Zauberer, 3 Gold, 2/3, Reichweite 4; Mana voll: 1 Schaden an den drei nächsten Gegnern) | **Pfeilhagel** (Fläche): St. 2 *Pfeilhagel* +1 A, +1 L, Mana voll: zusätzlich 1 Schaden an den zwei nächsten Gegnern (+40 %). St. 3 *Sturmschützin* +2 A, +2 L, Mana voll: zusätzlich 2 Schaden an den drei nächsten Gegnern (+80 %). | **Jägerin** (Einzelziel): St. 2 *Jägerin* +1 A, +1 L, Mana voll: zusätzlich 2 Schaden am nächsten Gegner, wer daran stirbt, ist verwundet (+40 %). St. 3 *Meisterschützin* +2 A, +2 L, Mana voll: 4 verwundender Schaden am nächsten Gegner (+80 %). |
+| **Klingentänzerin** (Elf, Schurke, 4 Gold, 3/3, D2, Erstschlag) | **Schleiertänzerin** (Überleben): St. 2 *Schleiertänzerin* +1 A, +1 L, Kampfbeginn: Schild 3 auf sich (+33 %). St. 3 *Nebelklinge* +2 A, +2 L, +1 D, Kampfbeginn: Schild 3 auf sich, Sieg über einen Gegner: Schild 2 auf sich (+67 %). | **Schattenklinge** (Einzelziel): St. 2 *Schattenklinge* +2 A, Verwunden beim Sieg (+33 %). St. 3 *Todestänzerin* +3 A, +2 L, Verwunden beim Sieg, Sieg: +2 Angriff für den Kampf (+83 %). |
+| **Mondpriesterin** (Elf, Schamane, 5 Gold, 2/7, Reichweite 2; Mana voll: Schild 3 auf den schwächsten Verbündeten) | **Mondhüterin** (Schutz breiter): St. 2 *Mondhüterin* +1 A, +3 L, Mana voll: zusätzlich Schild 2 auf alle Verbündeten im Abstand 2 (+44 %). St. 3 *Hohepriesterin* +2 A, +5 L, Mana voll: zusätzlich Schild 3 auf alle Verbündeten in der Arena (+78 %). | **Sternenruferin** (Angriff): St. 2 *Sternenruferin* +2 A, +2 L, Mana voll: zusätzlich 2 Schaden an den zwei nächsten Gegnern (+44 %). St. 3 *Sternenzorn* +3 A, +4 L, Mana voll: zusätzlich 3 Schaden an den drei nächsten Gegnern (+78 %). |
+
+Hinweise: Zwergen-Äste setzen auf Rüstung, Standhalten und schwere Geschütze, Elfen-Äste auf Reichweite, Präzision und Schutz durch Magie. Neue Fähigkeiten einer Stufe wirken **nach** denen der Karte. Damit eine zusätzliche Salve nicht verpufft, wenn schon die Grundfähigkeit das Ziel besiegt, zielen Kanonier und Jägerin auf den **nächsten Gegner** statt auf das aktuelle Ziel (F87). Mit Evolution in der Simulation (100 Partien, `--evolution --check`): 13,2 Evolutionen je Partie (vorher 11,4), Abnahme bestanden.
+
 ## Noch offen
 
-- V2c–V2d: Äste für die Königreich-Karten der Zwerge und Elfen und die Klassen-Pool-Karten.
+- V2d: Äste für die Klassen-Pool-Karten.
 - V2e: Kalibrierung mit dem B0-Werkzeug (Stufe 2 und 3 je Ast im Zielbereich) und Abnahme von V2.
 
-Fragen dazu: `docs/FRAGEN_AN_JAN.md` (F85, F86).
+Fragen dazu: `docs/FRAGEN_AN_JAN.md` (F85, F86, F87).

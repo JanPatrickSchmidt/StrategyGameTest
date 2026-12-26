@@ -253,3 +253,109 @@ describe("V2b Evolution: Äste der Goblins und Menschen (E-7, E-6)", () => {
     expect(run("curse_weaver", { stage: 1, branch: null, ready: 2 })).toEqual({ stolen: 0, curses: 1 });
   });
 });
+
+/** V2c: Königreich-Karten der Zwerge und Elfen. */
+const V2C_CARDS = ["shieldwall_veteran", "runesmith", "thunder_gun", "ranger", "blade_dancer", "moon_priestess"];
+
+describe("V2c Evolution: Äste der Zwerge und Elfen (E-7, E-6)", () => {
+  it("E-7/V2c: Schildwall-Veteran, Runenschmied, Donnerbüchse, Waldläuferin, Klingentänzerin und Mondpriesterin haben Äste A und B, als Entwurf markiert", () => {
+    for (const id of V2C_CARDS) {
+      const card = data.cards.get(id);
+      if (!card || card.type !== "unit") throw new Error(`${id} fehlt`);
+      expect(card.evolution?.draft, id).toBe(true);
+      expect(evolutionContentIssues(card), id).toEqual([]);
+      const { A, B } = card.evolution?.branches ?? {};
+      expect(A?.name, id).not.toBe(B?.name);
+    }
+  });
+
+  it("E-6: Werte der V2c-Äste – Stufe 2 und 3 im Spielraum um +40 % bzw. +80 % auf Angriff + Leben", () => {
+    for (const id of V2C_CARDS) {
+      const card = data.cards.get(id) as UnitCard;
+      for (const branch of EVOLUTION_BRANCHES) {
+        const stages = card.evolution?.branches[branch].stages;
+        if (!stages) throw new Error(id);
+        const r2 = stageCombatGain(stages["2"]) / baseCombatValue(card);
+        const r3 = stageCombatGain(stages["3"]) / baseCombatValue(card);
+        expect(r2, `${id} ${branch}2`).toBeGreaterThanOrEqual(EVOLUTION_VALUE_BOUNDS["2"].min);
+        expect(r2, `${id} ${branch}2`).toBeLessThanOrEqual(EVOLUTION_VALUE_BOUNDS["2"].max);
+        expect(r3, `${id} ${branch}3`).toBeGreaterThanOrEqual(EVOLUTION_VALUE_BOUNDS["3"].min);
+        expect(r3, `${id} ${branch}3`).toBeLessThanOrEqual(EVOLUTION_VALUE_BOUNDS["3"].max);
+      }
+    }
+  });
+
+  it("M5: Schalter aus – die V2c-Äste wirken nicht", () => {
+    const evolution: UnitEvolution = { stage: 3, branch: "A", ready: null };
+    for (const id of V2C_CARDS) expect(activeEvolutionStage(data, { kind: "card", sourceId: id, evolution })).toBeNull();
+  });
+
+  it("E-3/E-6: jede Stufe jedes Astes der V2c-Karten läuft im Kampf durch und verändert den Kampf", () => {
+    const enemy = "arena_champion";
+    for (const id of V2C_CARDS) {
+      const plain1 = fight(id, 1, undefined, enemy);
+      const plain2 = fight(id, 2, undefined, enemy);
+      for (const branch of EVOLUTION_BRANCHES as readonly EvolutionBranch[]) {
+        expect(fight(id, 1, { stage: 2, branch, ready: null }, enemy), `${id} ${branch}2`).not.toBe(plain1);
+        expect(fight(id, 2, { stage: 3, branch, ready: null }, enemy), `${id} ${branch}3`).not.toBe(plain2);
+      }
+    }
+  });
+
+  it("E-3: neue Kampf-Fähigkeiten der V2c-Äste lösen aus (Unverwundbar, Rache, Runen, Kanone, Betäubung, Pfeile, Schleier, Mondschild, Sternenfeuer)", () => {
+    type Ev = { type: string; source?: number | null; summoner?: number | null; kind?: string; stat?: string; target?: number; unit?: number };
+    const parse = (events: string) => JSON.parse(events) as Ev[];
+    const byUnit1 = (events: string, type: string, extra: (e: Ev) => boolean = () => true) =>
+      parse(events).some((e) => e.type === type && (e.source ?? e.summoner) === 1 && extra(e));
+    const count = (events: string, type: string, extra: (e: Ev) => boolean = () => true) =>
+      parse(events).filter((e) => e.type === type && (e.source ?? e.summoner) === 1 && extra(e)).length;
+    const ability = (e: Ev) => e.kind === "ability";
+    // Schildwall-Veteran A Stufe 3: Schild zu Kampfbeginn; B: Verbündeter (Rekrut) stirbt → Angriff.
+    expect(byUnit1(fight("shieldwall_veteran", 2, { stage: 3, branch: "A", ready: null }), "combat_shielded")).toBe(true);
+    expect(byUnit1(fight("shieldwall_veteran", 1, { stage: 2, branch: "B", ready: null }, "arena_champion"), "combat_buffed")).toBe(true);
+    expect(byUnit1(fight("shieldwall_veteran", 1, undefined, "arena_champion"), "combat_buffed")).toBe(false);
+    // Runenschmied A: Panzer für mehr Verbündete (auch sich selbst) als die Grundform; B: Angriff für Nachbarn.
+    const armorBuffs = (events: string) => count(events, "combat_buffed");
+    expect(armorBuffs(fight("runesmith", 1, { stage: 2, branch: "A", ready: null }))).toBeGreaterThan(armorBuffs(fight("runesmith", 1, undefined)));
+    expect(byUnit1(fight("runesmith", 2, { stage: 3, branch: "A", ready: null }), "combat_shielded")).toBe(true);
+    expect(armorBuffs(fight("runesmith", 1, { stage: 2, branch: "B", ready: null }))).toBeGreaterThan(armorBuffs(fight("runesmith", 1, undefined)));
+    // Donnerbüchse A: mehr Fähigkeitsschaden; B: Betäubung.
+    const abilityHits = (events: string) => count(events, "combat_damage", ability);
+    // Kanonier: Bei einer Auslösung trifft die zusätzliche Salve dasselbe Ziel ein zweites Mal im selben Tick.
+    const casts = (events: string) => parse(events).filter((e) => e.type === "combat_ability" && e.unit === 1).length;
+    const doubleHit = (events: string) => {
+      const seen = new Set<string>();
+      for (const e of parse(events) as (Ev & { tick: number })[]) {
+        if (e.type !== "combat_damage" || e.source !== 1 || e.kind !== "ability") continue;
+        const key = `${e.tick}:${e.target}`;
+        if (seen.has(key)) return true;
+        seen.add(key);
+      }
+      return false;
+    };
+    expect(casts(fight("thunder_gun", 1, undefined, "shieldwall_veteran"))).toBeGreaterThan(0);
+    expect(doubleHit(fight("thunder_gun", 1, undefined, "shieldwall_veteran"))).toBe(false);
+    expect(doubleHit(fight("thunder_gun", 1, { stage: 2, branch: "A", ready: null }, "shieldwall_veteran"))).toBe(true);
+    // Nur die Donnerbüchse kann betäuben; das Ereignis nennt die betäubte Einheit (ein Gegner, ID 3–5).
+    const stunned = (events: string) => parse(events).filter((e) => e.type === "combat_unit_stunned").map((e) => e.unit ?? 0);
+    expect(stunned(fight("thunder_gun", 1, undefined, "shieldwall_veteran"))).toEqual([]);
+    expect(stunned(fight("thunder_gun", 1, { stage: 2, branch: "B", ready: null }, "shieldwall_veteran")).length).toBeGreaterThan(0);
+    for (const u of stunned(fight("thunder_gun", 1, { stage: 2, branch: "B", ready: null }, "shieldwall_veteran"))) expect(u).toBeGreaterThanOrEqual(3);
+    // Waldläuferin A: mehr Pfeile; B: gezielter Schuss.
+    // Beide Äste treffen bei einer Auslösung ein Ziel zusätzlich zum Pfeilregen der Grundform (zweiter Treffer im selben Tick).
+    expect(doubleHit(fight("ranger", 1, undefined, "shieldwall_veteran"))).toBe(false);
+    expect(doubleHit(fight("ranger", 1, { stage: 2, branch: "A", ready: null }, "shieldwall_veteran"))).toBe(true);
+    expect(doubleHit(fight("ranger", 1, { stage: 2, branch: "B", ready: null }, "shieldwall_veteran"))).toBe(true);
+    // Klingentänzerin A: Schild zu Kampfbeginn (Stufe 3 auch nach einem Sieg); B: Verwunden beim Sieg.
+    expect(byUnit1(fight("blade_dancer", 1, undefined), "combat_shielded")).toBe(false);
+    expect(byUnit1(fight("blade_dancer", 1, { stage: 2, branch: "A", ready: null }), "combat_shielded")).toBe(true);
+    expect(count(fight("blade_dancer", 2, { stage: 3, branch: "A", ready: null }), "combat_shielded")).toBeGreaterThanOrEqual(2);
+    expect(byUnit1(fight("blade_dancer", 1, { stage: 2, branch: "B", ready: null }), "combat_unit_wounded")).toBe(true);
+    expect(byUnit1(fight("blade_dancer", 2, { stage: 3, branch: "B", ready: null }), "combat_buffed")).toBe(true);
+    // Mondpriesterin A: mehr Schilde; B: Sternenfeuer (Fähigkeitsschaden).
+    const shields = (events: string) => count(events, "combat_shielded");
+    expect(shields(fight("moon_priestess", 1, { stage: 2, branch: "A", ready: null }, "shieldwall_veteran"))).toBeGreaterThan(shields(fight("moon_priestess", 1, undefined, "shieldwall_veteran")));
+    expect(byUnit1(fight("moon_priestess", 1, { stage: 2, branch: "B", ready: null }, "shieldwall_veteran"), "combat_damage", ability)).toBe(true);
+    expect(byUnit1(fight("moon_priestess", 1, undefined, "shieldwall_veteran"), "combat_damage", ability)).toBe(false);
+  });
+});
