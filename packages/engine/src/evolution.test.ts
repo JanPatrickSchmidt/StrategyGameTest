@@ -76,9 +76,10 @@ describe("V1a Evolution: Schalter und Startwerte (M5, E-2)", () => {
     expect(evolutionData(off, { kind: "card", sourceId: "goblin_skirmisher" })).not.toBeNull();
   });
 
-  it("V1a: die heutigen Kartendaten haben noch keine Äste (Inhalte folgen mit V2)", () => {
+  it("E-7: Äste in den heutigen Kartendaten sind von Agenten entworfen und als Entwurf markiert (Inhalte seit V2a)", () => {
     const withEvolution = [...data.cards.values()].filter((c) => c.type === "unit" && c.evolution !== undefined);
-    expect(withEvolution).toEqual([]);
+    expect(withEvolution.length).toBeGreaterThan(0);
+    for (const c of withEvolution) expect(c.type === "unit" && c.evolution?.draft, c.id).toBe(true);
   });
 });
 

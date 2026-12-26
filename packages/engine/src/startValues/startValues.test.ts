@@ -18,6 +18,7 @@ import {
   withinFiftyPercent,
 } from "./startValueGuard";
 import {
+  CARD_AGENT_CONTENT_FIELDS,
   CARD_START_OVERRIDES,
   CARD_TEXT_OVERRIDES,
   CONFIG_RANGE_RELEASES,
@@ -29,6 +30,8 @@ import {
   LEADER_TEXT_OVERRIDES,
   TUNING_CONFIG_PATHS,
 } from "./tuning";
+
+const cardContentFields = CARD_AGENT_CONTENT_FIELDS.map((f) => f.field);
 
 type DataSet = { cards: unknown; config: unknown; leaders: unknown };
 
@@ -58,7 +61,7 @@ function guard(now: DataSet): GuardViolation[] {
       ranges: CONFIG_RANGE_RELEASES,
     }),
     // P26: Kartentext ohne Zahlen und die Menge der Pfade bleiben gleich (neue Karten/Anführer mit neuer id ausgenommen).
-    ...checkTextAndStructure(startCards.cards, now.cards, { overrides: CARD_TEXT_OVERRIDES, label: "Karte", onlyStartIds: true }),
+    ...checkTextAndStructure(startCards.cards, now.cards, { overrides: CARD_TEXT_OVERRIDES, label: "Karte", onlyStartIds: true, agentContentFields: cardContentFields }),
     ...checkTextAndStructure(startLeaders, now.leaders, { overrides: LEADER_TEXT_OVERRIDES, label: "Anführer", onlyStartIds: true }),
     ...checkTextAndStructure(startConfig, now.config, { overrides: CONFIG_TEXT_OVERRIDES, label: "Konfiguration" }),
     // V1a: Zahlen der Erweiterungen (M5) gegen die Startwerte der Spec; [TUNING] ±50 %, Regelwerte fest.
@@ -362,7 +365,7 @@ describe("B-3: Kartentext ohne Zahlen und Struktur bleiben unverändert (P26)", 
   const textRule = "nicht freigegeben (B-3: Kartentext, Änderung nur mit Jans Freigabe)";
 
   it("B-3: der heutige Datenstand besteht den Text- und Struktur-Wächter (Karten, Anführer, config.json)", () => {
-    expect(checkTextAndStructure(startCards.cards, currentCards.cards, { overrides: CARD_TEXT_OVERRIDES, onlyStartIds: true })).toEqual([]);
+    expect(checkTextAndStructure(startCards.cards, currentCards.cards, { overrides: CARD_TEXT_OVERRIDES, onlyStartIds: true, agentContentFields: cardContentFields })).toEqual([]);
     expect(checkTextAndStructure(startLeaders, currentLeaders, { overrides: LEADER_TEXT_OVERRIDES, onlyStartIds: true })).toEqual([]);
     expect(checkTextAndStructure(startConfig, currentConfig, { overrides: CONFIG_TEXT_OVERRIDES })).toEqual([]);
     expect(guard(current)).toEqual([]);
@@ -388,8 +391,31 @@ describe("B-3: Kartentext ohne Zahlen und Struktur bleiben unverändert (P26)", 
       card.keywords = ["firstStrike"];
     });
     const released = [{ path: "shieldwall_veteran.keywords", start: ["firstStrike"], reason: "Probe (Jan)" }];
-    expect(checkTextAndStructure(startCards.cards, changed.cards, { overrides: released, onlyStartIds: true })).toEqual([]);
-    expect(checkTextAndStructure(startCards.cards, changed.cards, { overrides: [], onlyStartIds: true })).toHaveLength(1);
+    expect(checkTextAndStructure(startCards.cards, changed.cards, { overrides: released, onlyStartIds: true, agentContentFields: cardContentFields })).toEqual([]);
+    expect(checkTextAndStructure(startCards.cards, changed.cards, { overrides: [], onlyStartIds: true, agentContentFields: cardContentFields })).toHaveLength(1);
+  });
+
+  it("E-7/V2a, B-3: Evolutions-Äste an bestehenden Karten prüft der Text-Wächter nicht (Agenten entwerfen sie), alles andere schon", () => {
+    for (const f of CARD_AGENT_CONTENT_FIELDS) expect(f.reason).toMatch(/Jan.*E-7/);
+    expect(cardContentFields).toEqual(["evolution"]);
+    const evolution = { draft: true, branches: { A: { name: "X", stages: { "2": { name: "X" }, "3": { name: "Y" } } } } };
+    const withBranches = withEdit("cards", "mercenary", (card) => {
+      card.evolution = structuredClone(evolution);
+    });
+    expect(guard(withBranches)).toEqual([]);
+    // Ohne die Ausnahme fiele das neue Feld auf (die Prüfung selbst bleibt scharf).
+    expect(checkTextAndStructure(startCards.cards, withBranches.cards, { overrides: CARD_TEXT_OVERRIDES, onlyStartIds: true }).length).toBeGreaterThan(0);
+    // Eine gleichzeitige Änderung des Kartentexts fällt weiter auf.
+    const both = withEdit("cards", "mercenary", (card) => {
+      card.evolution = structuredClone(evolution);
+      card.race = "dwarf";
+    });
+    expect(guard(both).map((v) => v.path)).toEqual(["mercenary.race"]);
+    // Ein Feld, das es in der Startfassung schon gibt, bleibt geprüft, auch wenn es als Inhaltsfeld genannt ist.
+    const keywordsAsContent = withEdit("cards", "blade_dancer", (card) => {
+      card.keywords = [];
+    });
+    expect(checkTextAndStructure(startCards.cards, keywordsAsContent.cards, { onlyStartIds: true, agentContentFields: [...cardContentFields, "keywords"] })).toHaveLength(1);
   });
 
   it("B-3: Probe – Schlüsselwort ergänzt (Schildwall-Veteran firstStrike) fällt auf", () => {

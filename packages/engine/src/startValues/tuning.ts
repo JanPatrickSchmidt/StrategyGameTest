@@ -91,6 +91,16 @@ export const CONFIG_RANGE_RELEASES: readonly RangeRelease[] = [
 export const CARD_TEXT_OVERRIDES: readonly StructureOverride[] = [];
 
 /** Wie `CARD_TEXT_OVERRIDES`, für Anführer (Pfad z. B. `vex.active.branches.double.name`). Zurzeit keine. */
+/**
+ * Felder an bestehenden Karten, die laut Spec die Agenten selbst entwerfen (V2a): Die Evolutions-Äste (`evolution`) entwerfen
+ * die Agenten nach `docs/spec/erweiterungen.md` E-7 selbst und markieren sie mit `"draft": true`; Jan überarbeitet sie später.
+ * Der Text- und Struktur-Wächter (P26) prüft diese Felder deshalb nicht, solange die eingefrorene Fassung sie nicht enthält.
+ * Alle übrigen Felder der Karte bleiben geprüft; die Äste prüft `evolutionContentIssues` (`src/evolutionContent.ts`).
+ */
+export const CARD_AGENT_CONTENT_FIELDS: readonly { field: string; reason: string }[] = [
+  { field: "evolution", reason: "Jan, Spec erweiterungen.md E-7: Agenten entwerfen die Äste selbst (draft: true)" },
+];
+
 export const LEADER_TEXT_OVERRIDES: readonly StructureOverride[] = [];
 
 /**

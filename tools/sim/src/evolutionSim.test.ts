@@ -55,4 +55,13 @@ describe("V1e: Simulation mit Evolution", () => {
     expect(off.games.every((g) => g.evolutions === 0)).toBe(true);
     expect(summarize(off)).not.toContain("Evolutionen");
   }, 60000);
+
+  it("E-7/V2a: Simulation mit den echten Ästen (Schalter an) läuft durch, besteht die Abnahmeprüfung und enthält Evolutionen", () => {
+    const data = withEvolution(loadGameData(), true);
+    const result = runSimulation(data, OPTIONS);
+    expect(result.failures).toEqual([]);
+    expect(result.games.every((g) => g.phase === "gameOver" && g.rejectedActions === 0)).toBe(true);
+    expect(result.games.reduce((s, g) => s + (g.evolutions ?? 0), 0)).toBeGreaterThan(0);
+    expect(checkAcceptance(data, result, OPTIONS.games).passed).toBe(true);
+  }, 60000);
 });

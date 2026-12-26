@@ -222,17 +222,32 @@ function topLevelIds(value: unknown): Set<string> {
  * - Zahlenwerte selbst und fehlende Zahlen meldet `checkStartValues`.
  * Mit `onlyStartIds` (Karten, Anführer) gelten neue Einträge mit neuer `id` nicht als Änderung: neue Inhalte kommen über
  * eigene Backlog-Aufgaben. Ausnahmen nur über `overrides` mit Jans Freigabe.
+ * Mit `agentContentFields` (V2a) zählen diese Felder eines bestehenden Eintrags nicht, solange es sie in der eingefrorenen
+ * Fassung dieses Eintrags nicht gibt: Inhalte, die laut Spec die Agenten selbst entwerfen (Evolutions-Äste, E-7). Ein Feld,
+ * das es schon in der Startfassung gibt, bleibt geprüft.
  */
 export function checkTextAndStructure(
   start: unknown,
   now: unknown,
-  options: { overrides?: readonly StructureOverride[]; label?: string; onlyStartIds?: boolean } = {},
+  options: { overrides?: readonly StructureOverride[]; label?: string; onlyStartIds?: boolean; agentContentFields?: readonly string[] } = {},
 ): GuardViolation[] {
   const label = options.label ? `${options.label}: ` : "";
   let current = now;
   if (options.onlyStartIds && Array.isArray(now)) {
     const ids = topLevelIds(start);
     current = now.filter((e: unknown) => !(isRecord(e) && typeof e.id === "string" && !ids.has(e.id)));
+  }
+  const contentFields = options.agentContentFields ?? [];
+  if (contentFields.length > 0 && Array.isArray(current) && Array.isArray(start)) {
+    const startById = new Map<string, Record<string, unknown>>();
+    for (const e of start) if (isRecord(e) && typeof e.id === "string") startById.set(e.id, e);
+    current = current.map((e: unknown) => {
+      if (!isRecord(e) || typeof e.id !== "string") return e;
+      const frozen = startById.get(e.id);
+      const copy: Record<string, unknown> = { ...e };
+      for (const field of contentFields) if (!(frozen && field in frozen)) delete copy[field];
+      return copy;
+    });
   }
   const startLeaves = new Map<string, LeafValue | undefined>(collectLeaves(start).map((l) => [l.path, l.value]));
   const nowLeaves = new Map(collectLeaves(current).map((l) => [l.path, l.value]));

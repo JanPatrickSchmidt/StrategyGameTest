@@ -15,6 +15,7 @@ export * from "./targets";
 export * from "./spells";
 export * from "./merge";
 export * from "./evolution";
+export * from "./evolutionContent";
 export * from "./combat";
 export * from "./fronts";
 export * from "./center";
