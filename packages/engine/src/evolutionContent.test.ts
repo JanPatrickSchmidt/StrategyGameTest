@@ -2,11 +2,14 @@ import { describe, expect, it } from "vitest";
 import { createCombat, type FighterInit, fighterFromData, stepCombat } from "./combat";
 import { type GameData, loadGameData, parseGameData, rawGameData } from "./data";
 import { EVOLUTION_BRANCHES, type EvolutionBranch, type UnitCard } from "./dataTypes";
-import { effectHooks } from "./effects";
+import { type DeferredEffect, effectHooks } from "./effects";
 import { activeEvolutionStage } from "./evolution";
 import { baseCombatValue, EVOLUTION_VALUE_BOUNDS, evolutionContentIssues, stageCombatGain } from "./evolutionContent";
 import { frontArenaSize, frontToArena } from "./hex";
-import type { UnitEvolution } from "./state";
+import { runFrontCombats } from "./fronts";
+import { advance } from "./round";
+import { createGame, defaultLeaders } from "./setup";
+import { type GameState, getPlayer, PLAYER_INDICES, type Unit, type UnitEvolution, type UnitId, type UnitLocation } from "./state";
 
 const data = loadGameData();
 
@@ -20,6 +23,27 @@ const ON = dataWithEvolution();
 
 function unitCards(d: GameData): UnitCard[] {
   return [...d.cards.values()].filter((c): c is UnitCard => c.type === "unit" && c.pool !== "token");
+}
+
+/** Ein Frontkampf: die Einheit (mit Evolutionszustand) und ein Rekrut gegen drei gleiche Gegner (Standard Rekruten); liefert die Kampfereignisse. */
+function fightFull(cardId: string, stars: 1 | 2, evolution: UnitEvolution | undefined, enemy = "recruit"): { events: string; deferred: DeferredEffect[] } {
+  const zone = ON.config.arenas.frontZone;
+  const inits: FighterInit[] = [
+    fighterFromData(ON, { id: 1, team: 0, kind: "card", sourceId: cardId, stars, evolution, pos: frontToArena("first", { col: 1, row: 1 }, zone) }),
+    fighterFromData(ON, { id: 2, team: 0, kind: "card", sourceId: "recruit", stars: 1, pos: frontToArena("first", { col: 2, row: 1 }, zone) }),
+    ...[0, 1, 2].map((col, i) => fighterFromData(ON, { id: 3 + i, team: 1, kind: "card", sourceId: enemy, stars: 1, pos: frontToArena("second", { col, row: 1 }, zone) })),
+  ];
+  const { hooks, deferred } = effectHooks(ON);
+  const sim = createCombat(ON.config, frontArenaSize(zone), inits, hooks);
+  let steps = 0;
+  while (stepCombat(sim)) steps++;
+  expect(sim.ended).toBe(true);
+  expect(steps).toBeLessThanOrEqual(ON.config.combat.maxTicks + 1);
+  return { events: JSON.stringify(sim.events), deferred };
+}
+
+function fight(cardId: string, stars: 1 | 2, evolution: UnitEvolution | undefined, enemy = "recruit"): string {
+  return fightFull(cardId, stars, evolution, enemy).events;
 }
 
 /** Karten, deren Äste schon entworfen sind (V2a: die fünf Startkarten; die übrigen folgen in V2b–V2d). */
@@ -87,22 +111,6 @@ describe("V2a Evolution: Äste der Startkarten (E-7) und Leitplanken (E-6)", () 
     for (const id of V2A_CARDS) expect(activeEvolutionStage(data, { kind: "card", sourceId: id, evolution })).toBeNull();
   });
 
-  /** Ein Frontkampf: die Einheit (mit Evolutionszustand) und ein Rekrut gegen drei gleiche Gegner (Standard Rekruten); liefert die Kampfereignisse. */
-  function fight(cardId: string, stars: 1 | 2, evolution: UnitEvolution | undefined, enemy = "recruit"): string {
-    const zone = ON.config.arenas.frontZone;
-    const inits: FighterInit[] = [
-      fighterFromData(ON, { id: 1, team: 0, kind: "card", sourceId: cardId, stars, evolution, pos: frontToArena("first", { col: 1, row: 1 }, zone) }),
-      fighterFromData(ON, { id: 2, team: 0, kind: "card", sourceId: "recruit", stars: 1, pos: frontToArena("first", { col: 2, row: 1 }, zone) }),
-      ...[0, 1, 2].map((col, i) => fighterFromData(ON, { id: 3 + i, team: 1, kind: "card", sourceId: enemy, stars: 1, pos: frontToArena("second", { col, row: 1 }, zone) })),
-    ];
-    const sim = createCombat(ON.config, frontArenaSize(zone), inits, effectHooks(ON).hooks);
-    let steps = 0;
-    while (stepCombat(sim)) steps++;
-    expect(sim.ended).toBe(true);
-    expect(steps).toBeLessThanOrEqual(ON.config.combat.maxTicks + 1);
-    return JSON.stringify(sim.events);
-  }
-
   it("E-3/E-6: jede Stufe jedes Astes der Startkarten läuft im Kampf durch und verändert den Kampf", () => {
     for (const id of V2A_CARDS) {
       const plain1 = fight(id, 1, undefined);
@@ -123,5 +131,125 @@ describe("V2a Evolution: Äste der Startkarten (E-7) und Leitplanken (E-6)", () 
     expect(has(fight("gravedigger", 1, { stage: 2, branch: "B", ready: null }), "combat_shielded")).toBe(true);
     // Der Heilschüler heilt erst, wenn sein Mana voll ist und jemand verletzt ist.
     expect(has(fight("apprentice", 1, { stage: 2, branch: "B", ready: null }, "squire"), "combat_healed")).toBe(true);
+  });
+});
+
+/** V2b: Königreich-Karten der Goblins und Menschen. */
+const V2B_CARDS = ["spark_rider", "goblin_skirmisher", "tinker", "mercenary", "curse_weaver", "bounty_hunter"];
+
+/** Partie in der Planung der ersten Runde mit eingeschalteter Evolution, alle Anführer in der Reserve (leere Fronten). */
+function emptyBoardOn(seed = 5): GameState {
+  const state = createGame(ON, defaultLeaders(ON), seed);
+  advance(state, ON);
+  for (const p of PLAYER_INDICES) (state.units[getPlayer(state, p).leader.unitId] as Unit).location = { zone: "reserve", slot: 0 };
+  return state;
+}
+
+/** Legt eine Karten-Einheit mit Evolutionszustand auf die rechte Frontzone von Spieler 0 (Gegner: Spieler 1, leere Front). */
+function placeEvolved(state: GameState, sourceId: string, evolution: UnitEvolution): UnitId {
+  const id = state.nextUnitId++;
+  const instance = state.nextCardInstanceId++;
+  state.cards[instance] = { id: instance, cardId: sourceId, owner: 0 };
+  const location: UnitLocation = { zone: "right", cell: { col: 2, row: 0 } };
+  state.units[id] = { id, owner: 0, kind: "card", sourceId, cardInstanceIds: [instance], stars: 1, xp: 0, wounded: false, restedInReserve: false, location, evolution };
+  return id;
+}
+
+describe("V2b Evolution: Äste der Goblins und Menschen (E-7, E-6)", () => {
+  it("E-7/V2b: Funkenreiter, Goblin-Plänkler, Kesselflicker, Söldner, Fluchweber und Kopfgeldjäger haben Äste A und B, als Entwurf markiert", () => {
+    for (const id of V2B_CARDS) {
+      const card = data.cards.get(id);
+      if (!card || card.type !== "unit") throw new Error(`${id} fehlt`);
+      expect(card.evolution?.draft, id).toBe(true);
+      expect(evolutionContentIssues(card), id).toEqual([]);
+      const { A, B } = card.evolution?.branches ?? {};
+      expect(A?.name, id).not.toBe(B?.name);
+    }
+  });
+
+  it("E-6: Werte der V2b-Äste – Stufe 2 und 3 im Spielraum um +40 % bzw. +80 % auf Angriff + Leben", () => {
+    for (const id of V2B_CARDS) {
+      const card = data.cards.get(id) as UnitCard;
+      for (const branch of EVOLUTION_BRANCHES) {
+        const stages = card.evolution?.branches[branch].stages;
+        if (!stages) throw new Error(id);
+        const r2 = stageCombatGain(stages["2"]) / baseCombatValue(card);
+        const r3 = stageCombatGain(stages["3"]) / baseCombatValue(card);
+        expect(r2, `${id} ${branch}2`).toBeGreaterThanOrEqual(EVOLUTION_VALUE_BOUNDS["2"].min);
+        expect(r2, `${id} ${branch}2`).toBeLessThanOrEqual(EVOLUTION_VALUE_BOUNDS["2"].max);
+        expect(r3, `${id} ${branch}3`).toBeGreaterThanOrEqual(EVOLUTION_VALUE_BOUNDS["3"].min);
+        expect(r3, `${id} ${branch}3`).toBeLessThanOrEqual(EVOLUTION_VALUE_BOUNDS["3"].max);
+      }
+    }
+  });
+
+  it("M5: Schalter aus – die V2b-Äste wirken nicht", () => {
+    const evolution: UnitEvolution = { stage: 3, branch: "B", ready: null };
+    for (const id of V2B_CARDS) expect(activeEvolutionStage(data, { kind: "card", sourceId: id, evolution })).toBeNull();
+  });
+
+  it("E-3/E-6: jede Stufe jedes Astes der V2b-Karten läuft im Kampf durch und verändert den Kampf", () => {
+    // Gegner: drei Champions der Arena, damit auch hintere Einheiten (Fluchweber) getroffen werden.
+    const enemy = "arena_champion";
+    for (const id of V2B_CARDS) {
+      const plain1 = fight(id, 1, undefined, enemy);
+      const plain2 = fight(id, 2, undefined, enemy);
+      for (const branch of EVOLUTION_BRANCHES as readonly EvolutionBranch[]) {
+        expect(fight(id, 1, { stage: 2, branch, ready: null }, enemy), `${id} ${branch}2`).not.toBe(plain1);
+        expect(fight(id, 2, { stage: 3, branch, ready: null }, enemy), `${id} ${branch}3`).not.toBe(plain2);
+      }
+    }
+  });
+
+  it("E-3: neue Kampf-Fähigkeiten der V2b-Äste lösen aus (Funkenflug, Goblins, Schild, Blutrausch, Fluchblitz)", () => {
+    type Ev = { type: string; source?: number | null; summoner?: number | null; kind?: string };
+    const byUnit1 = (events: string, type: string, extra: (e: Ev) => boolean = () => true) =>
+      (JSON.parse(events) as Ev[]).some((e) => e.type === type && (e.source ?? e.summoner) === 1 && extra(e));
+    const ability = (e: Ev) => e.kind === "ability";
+    // Funkenreiter A: Sieg → 1 Schaden am nächsten Gegner.
+    expect(byUnit1(fight("spark_rider", 1, { stage: 2, branch: "A", ready: null }), "combat_damage", ability)).toBe(true);
+    expect(byUnit1(fight("spark_rider", 1, undefined), "combat_damage", ability)).toBe(false);
+    // Goblin-Plänkler A: beim Tod ein Goblin (gegen starke Gegner, damit er stirbt).
+    expect(byUnit1(fight("goblin_skirmisher", 1, { stage: 2, branch: "A", ready: null }, "arena_champion"), "combat_unit_summoned")).toBe(true);
+    // Goblin-Plänkler B Stufe 3: Schild zu Kampfbeginn.
+    expect(byUnit1(fight("goblin_skirmisher", 2, { stage: 3, branch: "B", ready: null }), "combat_shielded")).toBe(true);
+    // Kesselflicker A: zwei Goblins statt einem.
+    const summons = (events: string) => (JSON.parse(events) as Ev[]).filter((e) => e.type === "combat_unit_summoned" && e.summoner === 1).length;
+    expect(summons(fight("tinker", 1, undefined))).toBe(1);
+    expect(summons(fight("tinker", 1, { stage: 2, branch: "A", ready: null }))).toBe(2);
+    expect(summons(fight("tinker", 2, { stage: 3, branch: "A", ready: null }))).toBe(3);
+    // Kesselflicker B: Mana voll → Schild.
+    expect(byUnit1(fight("tinker", 1, { stage: 2, branch: "B", ready: null }, "squire"), "combat_shielded")).toBe(true);
+    // Söldner A: Sieg → Angriff +1; B: Schild für den benachbarten Rekruten.
+    expect(byUnit1(fight("mercenary", 1, { stage: 2, branch: "A", ready: null }), "combat_buffed")).toBe(true);
+    expect(byUnit1(fight("mercenary", 1, { stage: 2, branch: "B", ready: null }), "combat_shielded")).toBe(true);
+    // Fluchweber A: Mana voll (Mana-Maximum −10) → Fluchblitz (Fähigkeitsschaden).
+    expect(byUnit1(fight("curse_weaver", 1, { stage: 2, branch: "A", ready: null }, "squire"), "combat_damage", ability)).toBe(true);
+    expect(byUnit1(fight("curse_weaver", 2, { stage: 3, branch: "A", ready: null }, "squire"), "combat_damage", ability)).toBe(true);
+    // Kopfgeldjäger A: Sieg → Gold (nach dem Kampf vorgemerkt).
+    const { deferred } = fightFull("bounty_hunter", 1, { stage: 2, branch: "A", ready: null });
+    expect(deferred.some((d) => d.unit === 1 && d.trigger === "onKill" && d.effect.op === "gainGold")).toBe(true);
+    // Kopfgeldjäger B: Verwunden beim Sieg.
+    expect(byUnit1(fight("bounty_hunter", 1, { stage: 2, branch: "B", ready: null }), "combat_unit_wounded")).toBe(true);
+  });
+
+  it("E-3/R-10.3: Frontsieg-Äste stehlen Gold und verteilen Flüche (Raubreiter, Fluchzöllner, Seelenpfänder)", () => {
+    const run = (sourceId: string, evolution: UnitEvolution) => {
+      const state = emptyBoardOn();
+      getPlayer(state, 1).treasury = 5;
+      placeEvolved(state, sourceId, evolution);
+      const start = state.log.length;
+      runFrontCombats(state, ON);
+      return {
+        stolen: state.log.slice(start).filter((e) => e.type === "gold_stolen").reduce((s, e) => s + (e.type === "gold_stolen" ? e.amount : 0), 0),
+        curses: state.log.slice(start).filter((e) => e.type === "curse_given").length,
+      };
+    };
+    expect(run("spark_rider", { stage: 2, branch: "B", ready: null })).toEqual({ stolen: 1, curses: 0 });
+    expect(run("spark_rider", { stage: 3, branch: "B", ready: null })).toEqual({ stolen: 2, curses: 0 });
+    expect(run("curse_weaver", { stage: 2, branch: "B", ready: null })).toEqual({ stolen: 1, curses: 1 });
+    expect(run("curse_weaver", { stage: 3, branch: "B", ready: null })).toEqual({ stolen: 1, curses: 2 });
+    // Ohne gewählten Ast (nur bereit) wirkt nichts zusätzlich (E-3).
+    expect(run("curse_weaver", { stage: 1, branch: null, ready: 2 })).toEqual({ stolen: 0, curses: 1 });
   });
 });

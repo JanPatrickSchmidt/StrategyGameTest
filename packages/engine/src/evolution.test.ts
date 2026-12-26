@@ -91,7 +91,14 @@ describe("V1a Evolution: wer sich entwickelt (E-1)", () => {
   });
 
   it("E-1: Karten-Einheit ohne Äste in den Daten entwickelt sich nicht", () => {
-    expect(canEvolve(on, { kind: "card", sourceId: "mercenary" })).toBe(false);
+    // Seit V2b hat auch der Söldner Äste; die Testkopie entfernt sie wieder.
+    const noBranches = parseGameData(
+      rawWith((cards, config) => {
+        delete card(cards, "mercenary").evolution;
+        (config.features as Record<string, unknown>).evolution = true;
+      }),
+    );
+    expect(canEvolve(noBranches, { kind: "card", sourceId: "mercenary" })).toBe(false);
   });
 
   it("E-1: Anführer entwickeln sich nicht über dieses System (eigene Stufen, R-16)", () => {
