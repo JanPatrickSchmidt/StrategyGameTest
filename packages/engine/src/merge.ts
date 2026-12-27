@@ -83,9 +83,12 @@ function findTriple(state: GameState, player: PlayerIndex): Unit[] | null {
  * beteiligten Einheit mit der höchsten Stufe (dann meiste XP, dann kleinste ID; steht im Ereignis als `evolution`),
  * danach wird sofort geprüft, ob eine weitere Stufe erreicht ist. Ohne `data` oder mit Schalter aus wie bisher.
  *
+ * P29 (E-4, E-5, R-1.9): Mit `mergedInto` wird je weggeschmolzener Einheit vermerkt, in welche sie aufgegangen ist
+ * (siehe `resolveMergedUnit`). Das Aufdecken und der Planungsentwurf führen diese Liste je Spieler und Planung.
+ *
  * Gibt die IDs der entstandenen Einheiten in Reihenfolge zurück.
  */
-export function mergeUnits(state: GameState, player: PlayerIndex, data?: GameData): UnitId[] {
+export function mergeUnits(state: GameState, player: PlayerIndex, data?: GameData, mergedInto?: Map<UnitId, UnitId>): UnitId[] {
   const result: UnitId[] = [];
   for (let triple = findTriple(state, player); triple; triple = findTriple(state, player)) {
     const [keeper, ...others] = triple as [Unit, Unit, Unit];
@@ -106,7 +109,10 @@ export function mergeUnits(state: GameState, player: PlayerIndex, data?: GameDat
     if (Object.keys(buffs).length > 0) keeper.permanentBuffs = buffs;
     if (evolution) keeper.evolution = evolution;
     else if (data) delete keeper.evolution;
-    for (const other of others) delete state.units[other.id];
+    for (const other of others) {
+      delete state.units[other.id];
+      mergedInto?.set(other.id, keeper.id);
+    }
     emit(state, {
       type: "units_merged",
       player,
@@ -123,4 +129,22 @@ export function mergeUnits(state: GameState, player: PlayerIndex, data?: GameDat
     result.push(keeper.id);
   }
   return result;
+}
+
+/**
+ * P29 (E-4, E-5, R-1.9, F89): Einheiten-ID nach Verschmelzungen derselben Planung. Gibt es die Einheit `unitId` nicht
+ * mehr und ist sie laut `mergedInto` in eine andere aufgegangen, wird der Kette bis zur bestehenden Ergebnis-Einheit
+ * gefolgt. Sonst bleibt der Wert unverändert (auch Nicht-Zahlen, die die Aktion selbst als `malformed` ablehnt).
+ */
+export function resolveMergedUnit(state: GameState, mergedInto: ReadonlyMap<UnitId, UnitId>, unitId: unknown): unknown {
+  if (typeof unitId !== "number") return unitId;
+  let id = unitId;
+  const seen = new Set<UnitId>();
+  while (state.units[id] === undefined && !seen.has(id)) {
+    seen.add(id);
+    const next = mergedInto.get(id);
+    if (next === undefined) return unitId;
+    id = next;
+  }
+  return state.units[id] === undefined ? unitId : id;
 }

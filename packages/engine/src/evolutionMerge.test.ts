@@ -4,10 +4,10 @@ import { type GameData, parseGameData, rawGameData } from "./data";
 import type { EvolutionData } from "./dataTypes";
 import { chooseEvolution, mergedEvolution } from "./evolution";
 import { auditPhase, takeSnapshot } from "./eventAudit";
-import { mergeUnits } from "./merge";
-import { advance, submitPlanning } from "./round";
+import { mergeUnits, resolveMergedUnit } from "./merge";
+import { advance, PlanningDraft, submitPlanning } from "./round";
 import { createGame, defaultLeaders } from "./setup";
-import { type GameEvent, type GameState, getPlayer, PLAYER_INDICES, type PlayerIndex, type Unit, type UnitEvolution, type UnitId, type UnitLocation } from "./state";
+import { type CardInstanceId, type GameEvent, type GameState, getPlayer, PLAYER_INDICES, type PlayerIndex, type Unit, type UnitEvolution, type UnitId, type UnitLocation } from "./state";
 
 /** Beispiel-Äste nur für Tests (echte Äste entwerfen Agenten in V2). */
 const SAMPLE: EvolutionData = {
@@ -197,5 +197,100 @@ describe("V1d Evolution: Verschmelzen (E-5)", () => {
     expect(withData.events.map((e) => e.type)).toEqual(["units_merged"]);
     expect(withData.events[0]).not.toHaveProperty("evolution");
     expect(Object.values(withData.state.units).every((u) => u.evolution === undefined)).toBe(true);
+  });
+});
+
+describe("P29 Evolution: Astwahl für eine in derselben Planung verschmolzene Einheit (E-4, E-5, R-1.9, F89)", () => {
+  const front = (col: number, row: number): UnitLocation => ({ zone: "right", cell: { col, row } });
+
+  function addToHand(state: GameState, player: PlayerIndex, cardId: string): CardInstanceId {
+    const id = state.nextCardInstanceId++;
+    state.cards[id] = { id, cardId, owner: player };
+    getPlayer(state, player).hand.push(id);
+    return id;
+  }
+
+  /** X (3 XP) und Y (4 XP) sind Söldner ★1, beide bereit; eine dritte Kopie liegt auf der Hand. */
+  function setup(yEvolution: UnitEvolution = evo(1, null, 2)): { state: GameState; x: UnitId; y: UnitId; card: CardInstanceId } {
+    const state = inPlanning(ON);
+    getPlayer(state, 0).roundGold = 10;
+    const x = placeUnit(state, 0, reserve(0), { sourceId: "mercenary", xp: 3, evolution: evo(1, null, 2) });
+    const y = placeUnit(state, 0, reserve(1), { sourceId: "mercenary", xp: 4, evolution: yEvolution });
+    const card = addToHand(state, 0, "mercenary");
+    return { state, x, y, card };
+  }
+
+  const playThenChoose = (card: CardInstanceId, x: UnitId): PlanningAction[] => [
+    { type: "playUnit", cardInstanceId: card, to: front(0, 0) },
+    { type: "chooseEvolution", unitId: x, branch: "B" },
+  ];
+
+  it("E-4/E-5: Astwahl für eine in derselben Planung verschmolzene Einheit gilt für das Ergebnis", () => {
+    const { state, x, y, card } = setup();
+    const from = state.log.length;
+    playRound(state, ON, { play: playThenChoose(card, x) });
+    expect(state.units[x]).toBeUndefined();
+    expect(eventsOf(state, "units_merged", from)).toEqual([expect.objectContaining({ unitId: y, mergedUnitIds: expect.arrayContaining([x, y]) })]);
+    expect(eventsOf(state, "action_rejected", from).filter((e) => e.player === 0)).toEqual([]);
+    expect(unitOf(state, y).evolution).toEqual(evo(3, "B"));
+    expect(eventsOf(state, "unit_evolved", from).filter((e) => e.unitId === y)).toEqual([
+      expect.objectContaining({ stage: 2, branch: "B", auto: false }),
+      expect.objectContaining({ stage: 3, branch: "B", auto: false }),
+    ]);
+  });
+
+  it("E-4/E-5: hat die Ergebnis-Einheit schon einen Ast, wird die Wahl weiter abgelehnt (evolutionNotReady)", () => {
+    const { state, x, y, card } = setup(evo(2, "A"));
+    const from = state.log.length;
+    playRound(state, ON, { play: playThenChoose(card, x) });
+    expect(eventsOf(state, "action_rejected", from).filter((e) => e.player === 0)).toEqual([
+      expect.objectContaining({ section: "play", index: 1, action: "chooseEvolution", reason: "evolutionNotReady" }),
+    ]);
+    expect(unitOf(state, y).evolution).toEqual(evo(3, "A"));
+  });
+
+  it("E-4/E-5: der Planungsentwurf (Bots) nimmt die Wahl in derselben Lage an, wie das Aufdecken", () => {
+    const { state, x, y, card } = setup();
+    const draft = new PlanningDraft(state, ON, 0);
+    const [play, choose] = playThenChoose(card, x) as [PlanningAction, PlanningAction];
+    expect(draft.attempt(play)).toBeNull();
+    expect(draft.state.units[x]).toBeUndefined();
+    expect(draft.attempt(choose)).toBeNull();
+    expect(unitOf(draft.state, y).evolution).toEqual(evo(3, "B"));
+    expect(draft.planning.play).toEqual([play, choose]);
+    // Gegenprobe im Entwurf: Ergebnis mit Ast lehnt ab.
+    const other = setup(evo(2, "A"));
+    const draft2 = new PlanningDraft(other.state, ON, 0);
+    const [play2, choose2] = playThenChoose(other.card, other.x) as [PlanningAction, PlanningAction];
+    expect(draft2.attempt(play2)).toBeNull();
+    expect(draft2.attempt(choose2)).toBe("evolutionNotReady");
+  });
+
+  it("E-5: resolveMergedUnit folgt Ketten von Verschmelzungen und lässt bestehende oder unbekannte IDs unverändert", () => {
+    const { state, ids } = triple(ON, [{}, {}, {}]);
+    const [a, b, c] = ids;
+    const missing = 9999;
+    const map = new Map<UnitId, UnitId>([[missing, missing + 1], [missing + 1, a]]);
+    expect(resolveMergedUnit(state, map, missing)).toBe(a);
+    expect(resolveMergedUnit(state, map, b)).toBe(b);
+    expect(resolveMergedUnit(state, map, 12345)).toBe(12345);
+    expect(resolveMergedUnit(state, new Map([[missing, missing]]), missing)).toBe(missing);
+    expect(resolveMergedUnit(state, map, "x")).toBe("x");
+    const into = new Map<UnitId, UnitId>();
+    mergeUnits(state, 0, ON, into);
+    expect([...into.entries()].sort()).toEqual([[b, a], [c, a]]);
+  });
+
+  it("E-4/E-5: mit Schalter aus bleibt die Wahl eine unbekannte Aktion (Verhalten wie vor V1b)", () => {
+    const state = inPlanning(OFF);
+    getPlayer(state, 0).roundGold = 10;
+    const x = placeUnit(state, 0, reserve(0), { sourceId: "mercenary", xp: 3 });
+    placeUnit(state, 0, reserve(1), { sourceId: "mercenary", xp: 4 });
+    const card = addToHand(state, 0, "mercenary");
+    const from = state.log.length;
+    playRound(state, OFF, { play: playThenChoose(card, x) });
+    expect(eventsOf(state, "action_rejected", from).filter((e) => e.player === 0)).toEqual([
+      expect.objectContaining({ index: 1, reason: "unknownActionType" }),
+    ]);
   });
 });

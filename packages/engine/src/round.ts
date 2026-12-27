@@ -30,7 +30,7 @@ import { runCombatResolution } from "./resolution";
 import { runRoundStartEffects } from "./aftermath";
 import { applyRoundStartMarks } from "./marks";
 import { applyRoundResonance, bonusInterestFor, countRoundResonance, payBonusInterest } from "./resonanceRound";
-import { mergeUnits } from "./merge";
+import { mergeUnits, resolveMergedUnit } from "./merge";
 import { autoChooseEvolutions, chooseEvolution, evolutionEnabled, markEvolutionsReady } from "./evolution";
 import { discardSetSpells, resolvePostCombatSpells, resolvePreCombatSpells, setSpell } from "./spells";
 import { clearRoundEffects } from "./preCombat";
@@ -290,16 +290,18 @@ function runReveal(state: GameState, data: GameData): void {
   const purchases = startPurchases(state);
   for (const p of order) {
     const planning = state.pendingPlanning[p] ?? emptyPlanning();
+    // P29: welche Einheit in dieser Planung in welche verschmolzen ist (nur für die Astwahl, F89).
+    const mergedInto = new Map<UnitId, UnitId>();
     for (const section of PLANNING_SECTIONS) {
       planning[section].forEach((action, index) => {
-        const reason = executePlanningAction(state, data, purchases, p, section, action);
+        const reason = executePlanningAction(state, data, purchases, p, section, action, mergedInto);
         if (reason) {
           const type = (action as { type?: unknown } | null)?.type;
           const name = typeof type === "string" ? type : String(type);
           emit(state, { type: "action_rejected", player: p, section, index, action: name, reason }, [p]);
         }
         // R-7.8: Verschmelzen nach jeder Aktion, also schon beim Ausspielen.
-        mergeUnits(state, p, data);
+        mergeUnits(state, p, data, mergedInto);
       });
       // R-7.7: ohne Wahl der erste Ast, direkt nach dem Ausspielen; E-4: ebenso Ast A für bereite Evolutionen.
       if (section === "play") {
@@ -334,6 +336,8 @@ export class PlanningDraft {
    */
   readonly initialUnitIds: ReadonlySet<UnitId>;
   private readonly purchases: PurchaseSession;
+  /** P29: wie beim Aufdecken – welche Einheit in diesem Entwurf in welche verschmolzen ist (F89). */
+  private readonly mergedInto = new Map<UnitId, UnitId>();
   private sectionIndex = 0;
 
   constructor(
@@ -368,9 +372,9 @@ export class PlanningDraft {
 
   /** Versucht eine Aktion im aktuellen Abschnitt. `null` = angenommen und übernommen, sonst der Ablehnungsgrund. */
   attempt(action: PlanningAction): RejectionReason | null {
-    const reason = executePlanningAction(this.state, this.data, this.purchases, this.player, this.section, action);
+    const reason = executePlanningAction(this.state, this.data, this.purchases, this.player, this.section, action, this.mergedInto);
     if (reason) return reason;
-    mergeUnits(this.state, this.player, this.data);
+    mergeUnits(this.state, this.player, this.data, this.mergedInto);
     this.planning[this.section].push(structuredCopy(action));
     return null;
   }
@@ -384,6 +388,7 @@ function executePlanningAction(
   player: PlayerIndex,
   section: PlanningSection,
   action: PlanningAction,
+  mergedInto: ReadonlyMap<UnitId, UnitId>,
 ): RejectionReason | null {
   if (typeof action !== "object" || action === null) return "malformed";
   if (!isPlanningActionType((action as { type?: unknown }).type)) return "unknownActionType";
@@ -408,7 +413,8 @@ function executePlanningAction(
     case "chooseBranch":
       return chooseBranch(state, data, player, action.branchId);
     case "chooseEvolution":
-      return chooseEvolution(state, data, player, action.unitId, action.branch);
+      // P29 (E-4, E-5, R-1.9, F89): eine in dieser Planung weggeschmolzene Einheit steht für ihre Ergebnis-Einheit.
+      return chooseEvolution(state, data, player, resolveMergedUnit(state, mergedInto, action.unitId), action.branch);
   }
 }
 
