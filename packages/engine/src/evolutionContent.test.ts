@@ -7,6 +7,7 @@ import { activeEvolutionStage } from "./evolution";
 import { baseCombatValue, EVOLUTION_VALUE_BOUNDS, evolutionContentIssues, stageCombatGain } from "./evolutionContent";
 import { frontArenaSize, frontToArena } from "./hex";
 import { runFrontCombats } from "./fronts";
+import { runRoundStartEffects } from "./aftermath";
 import { advance } from "./round";
 import { createGame, defaultLeaders } from "./setup";
 import { type GameState, getPlayer, PLAYER_INDICES, type Unit, type UnitEvolution, type UnitId, type UnitLocation } from "./state";
@@ -357,5 +358,165 @@ describe("V2c Evolution: Äste der Zwerge und Elfen (E-7, E-6)", () => {
     expect(shields(fight("moon_priestess", 1, { stage: 2, branch: "A", ready: null }, "shieldwall_veteran"))).toBeGreaterThan(shields(fight("moon_priestess", 1, undefined, "shieldwall_veteran")));
     expect(byUnit1(fight("moon_priestess", 1, { stage: 2, branch: "B", ready: null }, "shieldwall_veteran"), "combat_damage", ability)).toBe(true);
     expect(byUnit1(fight("moon_priestess", 1, undefined, "shieldwall_veteran"), "combat_damage", ability)).toBe(false);
+  });
+});
+
+/** V2d: Klassen-Pool-Karten (teurere Karten bekommen komplexere Effekte, B-2). */
+const V2D_CARDS = ["banner_bearer", "arena_champion", "archmage", "fence", "master_thief", "ancestor_pole", "soul_shepherd"];
+
+describe("V2d Evolution: Äste der Klassen-Pool-Karten (E-7, E-6, B-2)", () => {
+  it("E-7/V2d: Bannerträger, Champion der Arena, Erzmagier, Hehler, Meisterdieb, Ahnenpfahl und Seelenhirte haben Äste A und B, als Entwurf markiert", () => {
+    for (const id of V2D_CARDS) {
+      const card = data.cards.get(id);
+      if (!card || card.type !== "unit") throw new Error(`${id} fehlt`);
+      expect(card.pool, id).toMatch(/^class:/);
+      expect(card.evolution?.draft, id).toBe(true);
+      expect(evolutionContentIssues(card), id).toEqual([]);
+      const { A, B } = card.evolution?.branches ?? {};
+      expect(A?.name, id).not.toBe(B?.name);
+    }
+  });
+
+  it("E-1/E-7/V2d: alle Einheitenkarten außer Tokens haben Äste und halten die Leitplanken ein", () => {
+    const units = unitCards(data);
+    expect(units.length).toBeGreaterThan(20);
+    expect(units.filter((c) => c.evolution === undefined).map((c) => c.id)).toEqual([]);
+    expect(units.flatMap((c) => evolutionContentIssues(c))).toEqual([]);
+    // Alle Klassen-Pool-Einheiten sind abgedeckt.
+    const classUnits = units.filter((c) => c.pool.startsWith("class:")).map((c) => c.id).sort();
+    expect(classUnits).toEqual([...V2D_CARDS].sort());
+  });
+
+  it("E-7: Stufennamen sind über alle Karten eindeutig (keine Verwechslung in der Übersicht)", () => {
+    const names = unitCards(data).flatMap((c) =>
+      EVOLUTION_BRANCHES.flatMap((b) => {
+        const st = c.evolution?.branches[b].stages;
+        return st ? [st["2"].name, st["3"].name] : [];
+      }),
+    );
+    expect(names.length).toBe(new Set(names).size);
+  });
+
+  it("E-6: Werte der V2d-Äste – Stufe 2 und 3 im Spielraum um +40 % bzw. +80 % auf Angriff + Leben", () => {
+    for (const id of V2D_CARDS) {
+      const card = data.cards.get(id) as UnitCard;
+      for (const branch of EVOLUTION_BRANCHES) {
+        const stages = card.evolution?.branches[branch].stages;
+        if (!stages) throw new Error(id);
+        const r2 = stageCombatGain(stages["2"]) / baseCombatValue(card);
+        const r3 = stageCombatGain(stages["3"]) / baseCombatValue(card);
+        expect(r2, `${id} ${branch}2`).toBeGreaterThanOrEqual(EVOLUTION_VALUE_BOUNDS["2"].min);
+        expect(r2, `${id} ${branch}2`).toBeLessThanOrEqual(EVOLUTION_VALUE_BOUNDS["2"].max);
+        expect(r3, `${id} ${branch}3`).toBeGreaterThanOrEqual(EVOLUTION_VALUE_BOUNDS["3"].min);
+        expect(r3, `${id} ${branch}3`).toBeLessThanOrEqual(EVOLUTION_VALUE_BOUNDS["3"].max);
+      }
+    }
+  });
+
+  it("M5: Schalter aus – die V2d-Äste wirken nicht", () => {
+    const evolution: UnitEvolution = { stage: 3, branch: "B", ready: null };
+    for (const id of V2D_CARDS) expect(activeEvolutionStage(data, { kind: "card", sourceId: id, evolution })).toBeNull();
+  });
+
+  it("E-3/E-6: jede Stufe jedes Astes der V2d-Karten läuft im Kampf durch und verändert den Kampf", () => {
+    const enemy = "arena_champion";
+    for (const id of V2D_CARDS) {
+      const plain1 = fight(id, 1, undefined, enemy);
+      const plain2 = fight(id, 2, undefined, enemy);
+      for (const branch of EVOLUTION_BRANCHES as readonly EvolutionBranch[]) {
+        expect(fight(id, 1, { stage: 2, branch, ready: null }, enemy), `${id} ${branch}2`).not.toBe(plain1);
+        expect(fight(id, 2, { stage: 3, branch, ready: null }, enemy), `${id} ${branch}3`).not.toBe(plain2);
+      }
+    }
+  });
+
+  it("E-3: neue Kampf-Fähigkeiten der V2d-Äste lösen aus (Banner, Schlachtruf, Arena, Feuer, Zeit, Bestechung, Assassine, Pfahl, Seelen)", () => {
+    type Ev = { type: string; source?: number | null; summoner?: number | null; kind?: string; stat?: string; unit?: number; target?: number };
+    const parse = (events: string) => JSON.parse(events) as Ev[];
+    const count = (events: string, type: string, extra: (e: Ev) => boolean = () => true) =>
+      parse(events).filter((e) => e.type === type && (e.source ?? e.summoner) === 1 && extra(e)).length;
+    const ability = (e: Ev) => e.kind === "ability";
+    const stat = (s: string) => (e: Ev) => e.stat === s;
+    const stunned = (events: string) => parse(events).filter((e) => e.type === "combat_unit_stunned").map((e) => e.unit ?? 0);
+    // Bannerträger A: Schild für den benachbarten Rekruten, Stufe 3 für alle; B: Durchbruch für alle.
+    expect(count(fight("banner_bearer", 1, undefined), "combat_shielded")).toBe(0);
+    expect(count(fight("banner_bearer", 1, { stage: 2, branch: "A", ready: null }), "combat_shielded")).toBe(1);
+    expect(count(fight("banner_bearer", 2, { stage: 3, branch: "A", ready: null }), "combat_shielded")).toBe(2);
+    expect(count(fight("banner_bearer", 1, undefined), "combat_buffed", stat("breakthrough"))).toBe(0);
+    expect(count(fight("banner_bearer", 1, { stage: 2, branch: "B", ready: null }), "combat_buffed", stat("breakthrough"))).toBe(2);
+    // Champion A: Sieg → Heilung (Stufe 3 auch Schild); B: Sieg → Fähigkeitsschaden an den nächsten Gegnern.
+    expect(count(fight("arena_champion", 1, { stage: 2, branch: "A", ready: null }, "squire"), "combat_healed")).toBeGreaterThan(0);
+    expect(count(fight("arena_champion", 2, { stage: 3, branch: "A", ready: null }, "squire"), "combat_shielded")).toBeGreaterThan(0);
+    expect(count(fight("arena_champion", 1, undefined), "combat_damage", ability)).toBe(0);
+    expect(count(fight("arena_champion", 1, { stage: 2, branch: "B", ready: null }), "combat_damage", ability)).toBeGreaterThan(0);
+    expect(count(fight("arena_champion", 2, { stage: 3, branch: "B", ready: null }), "combat_unit_wounded")).toBeGreaterThan(0);
+    // Erzmagier A: mehr Fähigkeitsschaden; B: Betäubung (nur Gegner, ID 3–5).
+    const casts = (events: string) => parse(events).filter((e) => e.type === "combat_ability" && e.unit === 1).length;
+    // Feuerfürst: Bei einer Auslösung trifft die Zusatz-Salve ein Ziel der Grundfähigkeit ein zweites Mal im selben Tick.
+    const doubleHit = (events: string) => {
+      const seen = new Set<string>();
+      for (const e of parse(events) as (Ev & { tick: number })[]) {
+        if (e.type !== "combat_damage" || e.source !== 1 || e.kind !== "ability") continue;
+        const key = `${e.tick}:${e.target}`;
+        if (seen.has(key)) return true;
+        seen.add(key);
+      }
+      return false;
+    };
+    expect(doubleHit(fight("archmage", 1, undefined, "shieldwall_veteran"))).toBe(false);
+    expect(doubleHit(fight("archmage", 1, { stage: 2, branch: "A", ready: null }, "shieldwall_veteran"))).toBe(true);
+    expect(stunned(fight("archmage", 1, undefined, "shieldwall_veteran"))).toEqual([]);
+    const timeStun = stunned(fight("archmage", 1, { stage: 2, branch: "B", ready: null }, "shieldwall_veteran"));
+    expect(timeStun.length).toBeGreaterThan(0);
+    for (const u of timeStun) expect(u).toBeGreaterThanOrEqual(3);
+    // Hehler B: betäubt zu Kampfbeginn den nächsten Gegner, Stufe 3 die zwei nächsten.
+    expect(stunned(fight("fence", 1, undefined))).toEqual([]);
+    expect(stunned(fight("fence", 1, { stage: 2, branch: "B", ready: null })).length).toBe(1);
+    expect(stunned(fight("fence", 2, { stage: 3, branch: "B", ready: null })).length).toBe(2);
+    // Meisterdieb B: Erstschlag (Stufe 3 zusätzlich Verwunden beim Sieg).
+    expect(count(fight("master_thief", 2, { stage: 3, branch: "B", ready: null }), "combat_unit_wounded")).toBeGreaterThan(0);
+    expect(count(fight("master_thief", 2, undefined), "combat_unit_wounded")).toBe(0);
+    // Ahnenpfahl A: Schild im Abstand 2 (auch auf sich); B: Durchbruch im Abstand 2.
+    expect(count(fight("ancestor_pole", 1, { stage: 2, branch: "A", ready: null }), "combat_shielded")).toBe(2);
+    expect(count(fight("ancestor_pole", 1, { stage: 2, branch: "B", ready: null }), "combat_buffed", stat("breakthrough"))).toBe(2);
+    expect(count(fight("ancestor_pole", 2, { stage: 3, branch: "B", ready: null }), "combat_buffed", stat("attack"))).toBeGreaterThan(count(fight("ancestor_pole", 2, undefined), "combat_buffed", stat("attack")));
+    // Seelenhirte A: Verbündeter stirbt → Schild; B: Geister zu Kampfbeginn (1 bzw. 2).
+    expect(count(fight("soul_shepherd", 1, { stage: 2, branch: "A", ready: null }, "arena_champion"), "combat_shielded")).toBeGreaterThan(0);
+    expect(count(fight("soul_shepherd", 1, undefined, "arena_champion"), "combat_shielded")).toBe(0);
+    expect(count(fight("soul_shepherd", 1, undefined), "combat_unit_summoned")).toBe(0);
+    expect(count(fight("soul_shepherd", 1, { stage: 2, branch: "B", ready: null }), "combat_unit_summoned")).toBe(1);
+    expect(count(fight("soul_shepherd", 2, { stage: 3, branch: "B", ready: null }), "combat_unit_summoned")).toBe(2);
+  });
+
+  it("E-3/R-17a.1/R-10.3: Wirtschafts-Äste – Schieber (Reserve), Goldene Hand und Diebeskönig (Frontsieg)", () => {
+    const treasuryGain = (state: GameState, start: number) =>
+      state.log.slice(start).reduce((s, e) => s + (e.type === "gold_gained" && e.player === 0 ? e.amount : 0), 0);
+    // Hehler in der Reserve: Grundform 1 Gold in den Rundenvorrat, Schieber zusätzlich 1 Gold in die Schatzkammer.
+    const reserve = (evolution: UnitEvolution | undefined) => {
+      const state = emptyBoardOn();
+      const id = placeEvolved(state, "fence", evolution ?? { stage: 1, branch: null, ready: null });
+      (state.units[id] as Unit).location = { zone: "reserve", slot: 1 };
+      const start = state.log.length;
+      runRoundStartEffects(state, ON);
+      return treasuryGain(state, start);
+    };
+    expect(reserve(undefined)).toBe(0);
+    expect(reserve({ stage: 2, branch: "A", ready: null })).toBe(1);
+    expect(reserve({ stage: 3, branch: "A", ready: null })).toBe(1);
+    expect(reserve({ stage: 2, branch: "B", ready: null })).toBe(0);
+    // Frontsieg an leerer Front: Gold und gestohlenes Gold.
+    const front = (sourceId: string, evolution: UnitEvolution) => {
+      const state = emptyBoardOn();
+      getPlayer(state, 1).treasury = 5;
+      placeEvolved(state, sourceId, evolution);
+      const start = state.log.length;
+      runFrontCombats(state, ON);
+      const stolen = state.log.slice(start).reduce((s, e) => s + (e.type === "gold_stolen" ? e.amount : 0), 0);
+      return { gained: treasuryGain(state, start), stolen };
+    };
+    expect(front("master_thief", { stage: 1, branch: null, ready: null })).toEqual({ gained: 0, stolen: 2 });
+    expect(front("master_thief", { stage: 2, branch: "A", ready: null })).toEqual({ gained: 1, stolen: 2 });
+    expect(front("master_thief", { stage: 3, branch: "A", ready: null })).toEqual({ gained: 1, stolen: 3 });
+    expect(front("fence", { stage: 3, branch: "A", ready: null })).toEqual({ gained: 1, stolen: 0 });
   });
 });

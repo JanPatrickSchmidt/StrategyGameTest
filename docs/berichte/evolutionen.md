@@ -1,6 +1,6 @@
 # Evolutionen: Übersicht der Äste (Entwurf)
 
-Stand: 2026-12-26 (V2a, V2b, V2c). Alle Äste sind **Entwürfe der Agenten** (Spec E-7, in den Daten `"draft": true`) und warten auf Jans Überarbeitung. Die Evolution ist weiter **ausgeschaltet** (`features.evolution: false`); ausprobieren lässt sie sich in der Simulation mit `npm run sim -- --games 100 --evolution --check`.
+Stand: 2026-12-27 (V2a–V2d). Alle Äste sind **Entwürfe der Agenten** (Spec E-7, in den Daten `"draft": true`) und warten auf Jans Überarbeitung. Die Evolution ist weiter **ausgeschaltet** (`features.evolution: false`); ausprobieren lässt sie sich in der Simulation mit `npm run sim -- --games 100 --evolution --check`.
 
 So liest sich die Tabelle:
 
@@ -48,9 +48,22 @@ Hinweise: „Sieg über einen Gegner“ = die Einheit besiegt eine gegnerische E
 
 Hinweise: Zwergen-Äste setzen auf Rüstung, Standhalten und schwere Geschütze, Elfen-Äste auf Reichweite, Präzision und Schutz durch Magie. Neue Fähigkeiten einer Stufe wirken **nach** denen der Karte. Damit eine zusätzliche Salve nicht verpufft, wenn schon die Grundfähigkeit das Ziel besiegt, zielen Kanonier und Jägerin auf den **nächsten Gegner** statt auf das aktuelle Ziel (F87). Mit Evolution in der Simulation (100 Partien, `--evolution --check`): 13,2 Evolutionen je Partie (vorher 11,4), Abnahme bestanden.
 
+## Klassen-Pool-Karten (V2d)
+
+| Karte (Grundform) | Ast A | Ast B |
+| --- | --- | --- |
+| **Bannerträger** (Krieger, 3 Gold, 2/3; Kampfbeginn: alle Verbündeten der Arena +1 Angriff) | **Fahnenwächter** (Schutz): St. 2 *Fahnenwächter* +1 A, +1 L, Kampfbeginn: Schild 2 auf die Nachbarn (+40 %). St. 3 *Standartenhüter* +2 A, +2 L, Kampfbeginn: Schild 2 auf alle Verbündeten der Arena (+80 %). | **Schlachtrufer** (Angriff): St. 2 *Schlachtrufer* +2 A, Kampfbeginn: alle Verbündeten der Arena +1 Durchbruch (+40 %). St. 3 *Kriegsfanfare* +3 A, +1 L, Kampfbeginn: alle Verbündeten +1 Durchbruch, Nachbarn +1 Angriff (+80 %). |
+| **Champion der Arena** (Krieger, 6 Gold, 5/6; Sieg: dauerhaft +1 Angriff) | **Arenafürst** (Ausdauer): St. 2 *Arenafürst* +2 A, +3 L, Sieg über einen Gegner: heilt sich um 3 (+45 %). St. 3 *Unbesiegter* +4 A, +5 L, Sieg: heilt sich um 4 und Schild 2 auf sich (+82 %). | **Schlächter** (Fläche): St. 2 *Schlächter* +3 A, +2 L, Sieg: 2 Schaden an den zwei nächsten Gegnern (+45 %). St. 3 *Arenaschrecken* +5 A, +4 L, Verwunden beim Sieg, Sieg: 3 Schaden an den drei nächsten Gegnern (+82 %). |
+| **Erzmagier** (Zauberer, 6 Gold, 3/4, Reichweite 4; Mana voll: 4 Schaden an Ziel und Nachbarn) | **Feuerfürst** (mehr Schaden): St. 2 *Feuerfürst* +1 A, +2 L, Mana voll: zusätzlich 2 Schaden an den drei nächsten Gegnern (+43 %). St. 3 *Inferno* +2 A, +4 L, Mana voll: zusätzlich 3 Schaden an den fünf nächsten Gegnern (+86 %). | **Zeitweber** (Kontrolle): St. 2 *Zeitweber* +1 A, +2 L, Mana voll: betäubt die zwei nächsten Gegner 10 Ticks (+43 %). St. 3 *Chronomant* +2 A, +4 L, Mana-Maximum −10, Mana voll: betäubt die drei nächsten Gegner 15 Ticks (+86 %). |
+| **Hehler** (Schurke, 3 Gold, 1/3; zu Rundenbeginn in der Reserve: 1 Gold in den Rundenvorrat) | **Schieber** (Wirtschaft): St. 2 *Schieber* +1 A, +1 L, zu Rundenbeginn in der Reserve: zusätzlich 1 Gold in die Schatzkammer (+50 %). St. 3 *Schwarzmarktbaron* +1 A, +2 L, dazu Frontsieg: 1 Gold in die Schatzkammer (+75 %). | **Bestecher** (Kontrolle): St. 2 *Bestecher* +1 A, +1 L, Kampfbeginn: betäubt den nächsten Gegner 10 Ticks (+50 %). St. 3 *Drahtzieher* +1 A, +2 L, Kampfbeginn: betäubt die zwei nächsten Gegner 15 Ticks (+75 %). |
+| **Meisterdieb** (Schurke, 5 Gold, 4/5, D3; Frontsieg: stiehlt 2 Gold) | **Goldene Hand** (Beute): St. 2 *Goldene Hand* +2 A, +2 L, Frontsieg: zusätzlich 1 Gold in die Schatzkammer (+44 %). St. 3 *Diebeskönig* +3 A, +4 L, Frontsieg: 1 Gold und stiehlt 1 Gold mehr (+78 %). | **Assassine** (Einzelziel): St. 2 *Assassine* +3 A, +1 L, Erstschlag (+44 %). St. 3 *Schattenmörder* +4 A, +3 L, Erstschlag, Verwunden beim Sieg (+78 %). |
+| **Ahnenpfahl** (Schamane, 4 Gold, 0/10; Kampfbeginn: Verbündete im Abstand 2 + Angriff je eigener Rasse) | **Geisterpfahl** (Schutz): St. 2 *Geisterpfahl* +4 L, Kampfbeginn: Schild 2 auf Verbündete im Abstand 2, auch sich (+40 %). St. 3 *Ahnenthron* +1 A, +7 L, Kampfbeginn: Schild 2 auf alle Verbündeten der Arena (+80 %). | **Kriegstotem** (Angriff): St. 2 *Kriegstotem* +1 A, +3 L, Kampfbeginn: Verbündete im Abstand 2 +1 Durchbruch (+40 %). St. 3 *Blutpfahl* +2 A, +6 L, Kampfbeginn: Verbündete im Abstand 2 +1 Durchbruch und +1 Angriff (+80 %). |
+| **Seelenhirte** (Schamane, 5 Gold, 3/6, Reichweite 2; Verbündeter stirbt: 1 Anführer-XP) | **Seelenhüter** (Schutz): St. 2 *Seelenhüter* +1 A, +3 L, Verbündeter stirbt: Schild 2 auf den schwächsten Verbündeten (+44 %). St. 3 *Seelenfürst* +2 A, +5 L, Verbündeter stirbt: Schild 3 auf den schwächsten Verbündeten, heilt Verbündete im Abstand 2 um 2 (+78 %). | **Geisterrufer** (Beschwörung): St. 2 *Geisterrufer* +2 A, +2 L, Kampfbeginn: ruft einen Kleinen Geist neben sich (+44 %). St. 3 *Ahnenbeschwörer* +3 A, +4 L, Kampfbeginn: zwei Kleine Geister (+78 %). |
+
+Hinweise: Die teuren Karten (Champion, Erzmagier, Meisterdieb, Seelenhirte) bekommen in Stufe 3 zwei Wirkungen oder größere Reichweiten (B-2), die günstigen (Bannerträger, Hehler) bleiben einfacher. Krieger-Äste setzen auf Schutz oder Durchbruch für die ganze Reihe, Zauberer auf Fläche oder Betäubung, Schurken auf Beute oder Erstschlag, Schamanen auf Schilde oder Beschwörung. Stufennamen sind über alle Karten eindeutig (Test). Mit Evolution in der Simulation (100 Partien, `--evolution --check`): 13,9 Evolutionen je Partie (vorher 13,2), Abnahme bestanden. Seit V2d haben **alle** Einheitenkarten außer Tokens zwei Äste (Inhalts-Prüfung im Test).
+
 ## Noch offen
 
-- V2d: Äste für die Klassen-Pool-Karten.
 - V2e: Kalibrierung mit dem B0-Werkzeug (Stufe 2 und 3 je Ast im Zielbereich) und Abnahme von V2.
 
-Fragen dazu: `docs/FRAGEN_AN_JAN.md` (F85, F86, F87).
+Fragen dazu: `docs/FRAGEN_AN_JAN.md` (F85, F86, F87, F88).
