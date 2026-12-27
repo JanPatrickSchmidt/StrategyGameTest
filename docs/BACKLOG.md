@@ -192,6 +192,28 @@ Ziel: Jan spielt im Browser gegen 3 Bots, mit schlichter 3D-Darstellung.
 
 Grundsätze: `docs/spec/balancing.md`.
 
+- **Aus der Prüfung vom 2026-12-27** (`docs/berichte/pruefung-2026-12-27.md`) – vor B2 und vor V2e erledigen, in dieser Reihenfolge. Beide hängen nicht von Jans Antworten ab:
+  - [ ] **P29 Astwahl geht beim Verschmelzen in derselben Planung nicht verloren (E-4, E-5, R-1.9)** – aus Prüfung 2026-12-27 (A1). Heute: Zwei bereite Kopien X (3 XP) und Y (4 XP), der Spieler spielt die dritte Kopie aus und wählt danach `chooseEvolution(X, "B")`. X verschmilzt in Y (F25), die Wahl wird mit `unknownUnit` abgelehnt, und das Aufdecken nimmt dauerhaft Ast A. Betroffen sind `chooseEvolution` (`packages/engine/src/evolution.ts`) und `mergeUnits` (`packages/engine/src/merge.ts`).
+    - Auslegung nach R-1.9: Nennt eine Astwahl eine Einheit, die in derselben Planung (beim Aufdecken) schon in eine andere verschmolzen ist, gilt die Wahl für die Ergebnis-Einheit, sofern dort noch eine Astwahl offen ist. Ist dort keine Wahl mehr offen (Ast schon gewählt), wird sie wie heute abgelehnt. Dafür merkt sich das Aufdecken je Spieler, welche ID in welche verschmolzen ist (auch über mehrere Verschmelzungen). Das gilt nur für `chooseEvolution`, andere Aktionen bleiben wie heute (F25).
+    - Dieselbe Auslegung gilt für den Planungsentwurf der Bots (`PlanningDraft`), damit Entwurf und Aufdecken gleich entscheiden.
+    - Frage mit der gewählten Auslegung in `docs/FRAGEN_AN_JAN.md` (nächste freie Nummer).
+
+    Abnahme:
+    - Neuer Test „E-4/E-5: Astwahl für eine in derselben Planung verschmolzene Einheit gilt für das Ergebnis“: Mit dem obigen Aufbau (erst ausspielen, dann `chooseEvolution(X, "B")`) hat die Ergebnis-Einheit Ast B, und es gibt kein `action_rejected` für die Wahl.
+    - Gegenprobe im selben Test oder einem weiteren: Hat die Ergebnis-Einheit schon einen Ast, wird die Wahl weiter abgelehnt (`evolutionNotReady`).
+    - Test für den Planungsentwurf: Er nimmt die Wahl in derselben Lage an.
+    - Mit Schalter aus bleibt das Ereignisprotokoll unverändert (bestehende Tests grün).
+    - `npm test` und `npm run typecheck` grün.
+  - [ ] **P28 `check:spec` prüft auch die Regeln aus `erweiterungen.md` (CLAUDE.md „jede Regel bekommt einen Test“, Abnahme V1)** – aus Prüfung 2026-12-27 (A2). Heute liest `npm run check:spec` (`tools/sim/src/specCoverage*.ts`) nur `docs/spec/regeln-prototyp.md`. Die E-Regeln wurden für die Abnahme von V1 von Hand gezählt. Mit W1–W3 und F1 kommen weitere Regeln (W-, F-) hinzu.
+    - Das Werkzeug liest zusätzlich `docs/spec/erweiterungen.md` und erkennt die Kennungen `E-n`, `W-n` und `F-n` (nur fett gesetzte Regel-Definitionen, nicht Erwähnungen im Fließtext).
+    - Regeln, deren Aufgabe noch offen ist, stehen in einer Liste „noch nicht umgesetzt“ im Werkzeug, mit Backlog-Bezug (heute E-8 → V3, W-1 bis W-5 → W1/W2, F-1 bis F-3 → F1). Sie zählen nicht als Lücke. Eine Regel aus dieser Liste, die schon einen Test hat, wird gemeldet, damit die Liste nicht veraltet.
+    - Ausgabe getrennt nach Datei, z. B. „regeln-prototyp.md: 115/115, erweiterungen.md: 7/7 (9 noch nicht umgesetzt)“.
+
+    Abnahme:
+    - Tests des Werkzeugs: Eine E-Regel ohne Test wird als Lücke gemeldet. Eine Regel aus der Liste „noch nicht umgesetzt“ wird nicht gemeldet. Erwähnungen im Fließtext zählen nicht als Definition.
+    - `npm run check:spec` meldet für den heutigen Stand keine Lücke.
+    - `npm test` und `npm run typecheck` grün.
+
 - **Aus der Prüfung vom 2026-12-20** (`docs/berichte/pruefung-2026-12-20.md`) – vor B2 und vor G3 erledigen, in dieser Reihenfolge. Beide hängen nicht von F81 ab:
   - [x] **P26 Wächter: auch Kartentext ohne Zahlen bleibt unverändert (CLAUDE.md „Kartentexte“, B-3)** (erledigt 2026-12-20: `checkTextAndStructure`/`collectLeaves` in `startValueGuard.ts`, Ausnahmelisten `CARD_TEXT_OVERRIDES`/`LEADER_TEXT_OVERRIDES`/`CONFIG_TEXT_OVERRIDES` in `tuning.ts`, 12 neue Tests, alle Proben der Abnahme plus `config.json`-Text und neues Feld) – aus Prüfung 2026-12-20 (A1). Der Wächter (`packages/engine/src/startValues/startValueGuard.ts`, `startValues.test.ts`) vergleicht nur Zahlen (`collectNumbers`). Textfelder fallen nicht auf: `keywords`, `race`, `class`, `pool`, `trigger`, `op`, `stat`, `target`, `duration`, `condition`. Neue Zahlen ohne Startwert auch nicht, z. B. ein zusätzlicher Effekt auf einer bestehenden Karte. Probe in einer Kopie: Schildwall-Veteran mit `keywords: ["firstStrike"]` → alle 1360 Tests grün. Heute sind alle Nicht-Zahlen-Felder gleich der eingefrorenen Fassung.
     - Für jede Karte und jeden Anführer, die es in der eingefrorenen Fassung (`startValues/cards.json`, `startValues/leaders.json`) gibt, gilt:
