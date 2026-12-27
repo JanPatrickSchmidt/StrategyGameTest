@@ -32,3 +32,21 @@ describe("E16c4: Spec-Abgleich als Abnahme von M2", () => {
     expect(report.unknownIds.map((entry) => entry.id)).toEqual([]);
   });
 });
+
+describe("P28: Spec-Abgleich für erweiterungen.md", () => {
+  const { specs, tests, others } = loadRepoSources(resolve(__dirname, "../../.."));
+  const loaded = specs.find((entry) => entry.document.name === "erweiterungen.md");
+
+  it("P28: erweiterungen.md wird gelesen, jede umgesetzte E-/W-/F-Regel hat einen Test, die Liste „noch nicht umgesetzt“ ist aktuell", () => {
+    expect(loaded).toBeDefined();
+    if (loaded === undefined) return;
+    const { document, markdown } = loaded;
+    const report = coverage(markdown, tests, others, { prefixes: document.prefixes, notYetImplemented: document.notYetImplemented });
+    expect(report.rules.map((entry) => entry.rule.id)).toEqual(expect.arrayContaining(["E-1", "E-7", "E-8", "W-1", "W-5", "F-1", "F-3"]));
+    expect(report.uncovered.map((entry) => entry.rule.id)).toEqual([]);
+    expect(report.stalePending.map((entry) => entry.rule.id)).toEqual([]);
+    expect(report.unknownPending).toEqual([]);
+    expect(report.unknownIds.map((entry) => entry.id)).toEqual([]);
+    expect(report.covered.length).toBeGreaterThanOrEqual(7);
+  });
+});

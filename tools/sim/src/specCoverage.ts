@@ -1,5 +1,6 @@
-// Abgleich Spec gegen Tests (E16b): welche Regel-Kennungen der Spec stehen in keinem Testnamen?
-// Rein: arbeitet nur auf übergebenen Texten, Dateizugriff liegt in specCoverageCli.ts.
+// Abgleich Spec gegen Tests (E16b, P28): welche Regel-Kennungen der Spec stehen in keinem Testnamen?
+// Rein: arbeitet nur auf übergebenen Texten, Dateizugriff liegt in specSources.ts und specCoverageCli.ts.
+// Kennungen haben ein Präfix aus Großbuchstaben (`R` in `regeln-prototyp.md`, `E`, `W`, `F` in `erweiterungen.md`).
 
 /** Eine in der Spec definierte Regel. */
 export interface SpecRule {
@@ -32,17 +33,39 @@ export interface RuleCoverage {
 export interface CoverageReport {
   readonly rules: readonly RuleCoverage[];
   readonly covered: readonly RuleCoverage[];
+  /** Regeln ohne Test, die nicht in der Liste „noch nicht umgesetzt“ stehen: echte Lücken. */
   readonly uncovered: readonly RuleCoverage[];
+  /** Regeln aus der Liste „noch nicht umgesetzt“ ohne Test (P28): keine Lücke. */
+  readonly pending: readonly RuleCoverage[];
+  /** Regeln aus der Liste „noch nicht umgesetzt“, die schon Tests haben: Liste veraltet (P28). */
+  readonly stalePending: readonly RuleCoverage[];
+  /** Kennungen aus der Liste „noch nicht umgesetzt“, die die Spec nicht als Blatt-Regel definiert (P28). */
+  readonly unknownPending: readonly string[];
   /** Kennungen in Testnamen, die die Spec nicht definiert (Tippfehler oder veraltete Kennungen). */
   readonly unknownIds: readonly { readonly id: string; readonly tests: readonly TestTitle[] }[];
 }
 
-const ID_PATTERN = /R-[0-9]+[a-z]?(?:\.[0-9]+[a-z]?)*/g;
+/** Präfixe der Regel-Kennungen in `regeln-prototyp.md`. */
+export const DEFAULT_PREFIXES: readonly string[] = ["R"];
+
+const ID_BODY = "-[0-9]+[a-z]?(?:\\.[0-9]+[a-z]?)*";
+
+function prefixGroup(prefixes: readonly string[]): string {
+  for (const prefix of prefixes) {
+    if (!/^[A-Z]+$/.test(prefix)) throw new Error(`Ungültiges Kennungs-Präfix: ${prefix}`);
+  }
+  return `(?:${prefixes.join("|")})`;
+}
+
+/** Muster für Kennungen mit den gegebenen Präfixen. Davor darf kein Buchstabe und keine Ziffer stehen (P28). */
+function idPattern(prefixes: readonly string[]): RegExp {
+  return new RegExp(`(?<![A-Za-z0-9])${prefixGroup(prefixes)}${ID_BODY}`, "g");
+}
 
 /** Alle Regel-Kennungen in einem Text, in Reihenfolge, ohne Doppelte. */
-export function ruleIdsIn(text: string): string[] {
+export function ruleIdsIn(text: string, prefixes: readonly string[] = DEFAULT_PREFIXES): string[] {
   const found: string[] = [];
-  for (const match of text.matchAll(ID_PATTERN)) {
+  for (const match of text.matchAll(idPattern(prefixes))) {
     if (!found.includes(match[0])) found.push(match[0]);
   }
   return found;
@@ -53,13 +76,16 @@ export function ruleIdsIn(text: string): string[] {
  * und Aufzählungspunkte, die mit einer fetten Kennung beginnen (`- **R-7.5 Genesen:** …`).
  * Erwähnungen im Fließtext definieren keine Regel.
  */
-export function parseSpecRules(markdown: string): SpecRule[] {
+export function parseSpecRules(markdown: string, prefixes: readonly string[] = DEFAULT_PREFIXES): SpecRule[] {
   const rules: SpecRule[] = [];
   let section = "";
+  const idSource = `${prefixGroup(prefixes)}${ID_BODY}`;
+  const headingPattern = new RegExp(`^(#{2,6})\\s+(${idSource})\\s*(.*)$`);
+  const bulletPattern = new RegExp(`^\\s*(?:[-*]|\\d+\\.)\\s+\\*\\*(${idSource})\\s*([^*]*)\\*\\*`);
   const lines = markdown.split(/\r?\n/);
   lines.forEach((raw, index) => {
-    const heading = /^(#{2,6})\s+(R-[0-9]+[a-z]?(?:\.[0-9]+[a-z]?)*)\s*(.*)$/.exec(raw);
-    const bullet = /^\s*(?:[-*]|\d+\.)\s+\*\*(R-[0-9]+[a-z]?(?:\.[0-9]+[a-z]?)*)\s*([^*]*)\*\*/.exec(raw);
+    const heading = headingPattern.exec(raw);
+    const bullet = bulletPattern.exec(raw);
     let id: string | undefined;
     let title = "";
     if (heading) {
@@ -241,14 +267,28 @@ export interface SourceFile {
   readonly content: string;
 }
 
+export interface CoverageOptions {
+  /** Präfixe der Kennungen dieser Spec-Datei, Standard `["R"]`. */
+  readonly prefixes?: readonly string[];
+  /** Regeln, deren Backlog-Aufgabe noch offen ist: Kennung → Aufgabe (z. B. `E-8` → `V3`). Zählen nicht als Lücke. */
+  readonly notYetImplemented?: ReadonlyMap<string, string>;
+}
+
 /** Abgleich: je Blatt-Regel die Tests mit der Kennung im Namen. */
-export function coverage(specMarkdown: string, testFiles: readonly SourceFile[], otherFiles: readonly SourceFile[] = []): CoverageReport {
-  const allRules = parseSpecRules(specMarkdown);
+export function coverage(
+  specMarkdown: string,
+  testFiles: readonly SourceFile[],
+  otherFiles: readonly SourceFile[] = [],
+  options: CoverageOptions = {},
+): CoverageReport {
+  const prefixes = options.prefixes ?? DEFAULT_PREFIXES;
+  const notYet = options.notYetImplemented ?? new Map<string, string>();
+  const allRules = parseSpecRules(specMarkdown, prefixes);
   const leaves = leafRules(allRules);
   const titles = testFiles.flatMap((file) => parseTestTitles(file.path, file.content));
   const titlesById = new Map<string, TestTitle[]>();
   for (const title of titles) {
-    for (const id of ruleIdsIn([...title.describes, title.title].join(" "))) {
+    for (const id of ruleIdsIn([...title.describes, title.title].join(" "), prefixes)) {
       const list = titlesById.get(id) ?? [];
       list.push(title);
       titlesById.set(id, list);
@@ -256,7 +296,7 @@ export function coverage(specMarkdown: string, testFiles: readonly SourceFile[],
   }
   const mentionIndex = new Map<string, string[]>();
   for (const file of [...testFiles, ...otherFiles]) {
-    for (const id of ruleIdsIn(file.content)) {
+    for (const id of ruleIdsIn(file.content, prefixes)) {
       const list = mentionIndex.get(id) ?? [];
       if (!list.includes(file.path)) list.push(file.path);
       mentionIndex.set(id, list);
@@ -272,17 +312,24 @@ export function coverage(specMarkdown: string, testFiles: readonly SourceFile[],
     .filter(([id]) => !known.has(id))
     .map(([id, tests]) => ({ id, tests }))
     .sort((a, b) => compareRuleIds(a.id, b.id));
+  const leafIds = new Set(leaves.map((rule) => rule.id));
   return {
     rules,
     covered: rules.filter((entry) => entry.tests.length > 0),
-    uncovered: rules.filter((entry) => entry.tests.length === 0),
+    uncovered: rules.filter((entry) => entry.tests.length === 0 && !notYet.has(entry.rule.id)),
+    pending: rules.filter((entry) => entry.tests.length === 0 && notYet.has(entry.rule.id)),
+    stalePending: rules.filter((entry) => entry.tests.length > 0 && notYet.has(entry.rule.id)),
+    unknownPending: [...notYet.keys()].filter((id) => !leafIds.has(id)).sort(compareRuleIds),
     unknownIds,
   };
 }
 
-/** Natürliche Sortierung von Kennungen: R-2.5 < R-10.1, R-17.5 < R-17a.1. */
+/** Natürliche Sortierung von Kennungen: R-2.5 < R-10.1, R-17.5 < R-17a.1; verschiedene Präfixe alphabetisch (E vor F vor R). */
 export function compareRuleIds(a: string, b: string): number {
-  const parts = (id: string) => id.slice(2).split(/(\d+)/).filter((part) => part !== "");
+  const prefixA = a.slice(0, Math.max(0, a.indexOf("-")));
+  const prefixB = b.slice(0, Math.max(0, b.indexOf("-")));
+  if (prefixA !== prefixB) return prefixA < prefixB ? -1 : 1;
+  const parts = (id: string) => id.slice(id.indexOf("-") + 1).split(/(\d+)/).filter((part) => part !== "");
   const left = parts(a);
   const right = parts(b);
   for (let i = 0; i < Math.max(left.length, right.length); i += 1) {
@@ -304,7 +351,8 @@ export function compareRuleIds(a: string, b: string): number {
 /** Kurzer Text für die Konsole. */
 export function formatCoverage(report: CoverageReport): string {
   const lines = [
-    `Regeln (Blätter): ${report.rules.length}, mit Test: ${report.covered.length}, ohne Test: ${report.uncovered.length}`,
+    `Regeln (Blätter): ${report.rules.length}, mit Test: ${report.covered.length}, ohne Test: ${report.uncovered.length}` +
+      (report.pending.length > 0 ? `, noch nicht umgesetzt: ${report.pending.length}` : ""),
   ];
   for (const entry of report.uncovered) {
     const where = entry.mentionedIn.length > 0 ? ` (erwähnt in ${entry.mentionedIn.length} Datei(en))` : "";
@@ -313,7 +361,26 @@ export function formatCoverage(report: CoverageReport): string {
   for (const unknown of report.unknownIds) {
     lines.push(`  unbekannte Kennung in Testnamen: ${unknown.id} (${unknown.tests.length}×, z. B. ${unknown.tests[0]?.file ?? "?"})`);
   }
+  for (const entry of report.stalePending) {
+    lines.push(`  steht unter „noch nicht umgesetzt“, hat aber ${entry.tests.length} Test(s): ${entry.rule.id} (aus der Liste streichen)`);
+  }
+  for (const id of report.unknownPending) {
+    lines.push(`  „noch nicht umgesetzt“ nennt eine Kennung, die die Spec nicht als Regel definiert: ${id}`);
+  }
   return lines.join("\n");
+}
+
+/** Eine Zeile je Spec-Datei, z. B. „erweiterungen.md: 7/7 (9 noch nicht umgesetzt)“ (P28). */
+export function formatSummary(name: string, report: CoverageReport): string {
+  const counted = report.rules.length - report.pending.length;
+  const coveredCounted = report.covered.length;
+  const pending = report.pending.length > 0 ? ` (${report.pending.length} noch nicht umgesetzt)` : "";
+  return `${name}: ${coveredCounted}/${counted}${pending}`;
+}
+
+/** Echte Befunde eines Berichts: Lücken, unbekannte Kennungen in Testnamen, veraltete Liste „noch nicht umgesetzt“. */
+export function hasFindings(report: CoverageReport): boolean {
+  return report.uncovered.length + report.unknownIds.length + report.stalePending.length + report.unknownPending.length > 0;
 }
 
 /** Markdown-Tabelle aller Blatt-Regeln mit Zahl der Tests und erstem Fundort (für Berichte). */

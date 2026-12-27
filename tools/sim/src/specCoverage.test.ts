@@ -1,7 +1,18 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { compareRuleIds, coverage, coverageTable, leafRules, parseSpecRules, parseTestTitles, ruleIdsIn } from "./specCoverage";
+import {
+  compareRuleIds,
+  coverage,
+  coverageTable,
+  formatCoverage,
+  formatSummary,
+  hasFindings,
+  leafRules,
+  parseSpecRules,
+  parseTestTitles,
+  ruleIdsIn,
+} from "./specCoverage";
 
 const SPEC = [
   "# Regel-Spezifikation",
@@ -151,5 +162,79 @@ describe("E16b: Spec-Abgleich – Abdeckung", () => {
     expect(leaves.length).toBeGreaterThan(100);
     expect(leaves).toEqual(expect.arrayContaining(["R-1.1", "R-5", "R-7b", "R-9.4", "R-17a.2", "R-18.2a", "R-19.3"]));
     expect(leaves).not.toContain("R-9");
+  });
+});
+
+describe("P28: Spec-Abgleich für erweiterungen.md (E-, W-, F-Regeln)", () => {
+  const EXT = [
+    "# Erweiterungen",
+    "",
+    "## Evolution",
+    "Fließtext nennt E-9 und W-7, definiert sie aber nicht (siehe auch R-12).",
+    "- **E-1 Wer:** Alle Einheitenkarten.",
+    "- **E-2 Stufen:** Stufe 2 ab 3 XP, Verweis auf **E-9** im Text.",
+    "## Weltereignisse",
+    "- **W-1 Ablauf:** Zu jedem Rundenbeginn …",
+    "## Fusion",
+    "- **F-1** Höchste Stufe eines neuen Astes.",
+  ].join("\n");
+  const PREFIXES = ["E", "W", "F"];
+  const testFile = (titles: readonly string[]) => ({
+    path: "a.test.ts",
+    content: titles.map((title) => `it("${title}", () => {});`).join("\n"),
+  });
+
+  it("P28: fette Kennungen am Anfang eines Aufzählungspunkts definieren E-, W- und F-Regeln, Erwähnungen im Fließtext nicht", () => {
+    expect(parseSpecRules(EXT, PREFIXES).map((rule) => rule.id)).toEqual(["E-1", "E-2", "W-1", "F-1"]);
+    expect(parseSpecRules(EXT, PREFIXES).find((rule) => rule.id === "E-2")).toMatchObject({ title: "Stufen", line: 6 });
+    // Ohne passende Präfixe findet der Abgleich in dieser Datei nichts.
+    expect(parseSpecRules(EXT)).toEqual([]);
+  });
+
+  it("P28: eine E-Regel ohne Test wird als Lücke gemeldet", () => {
+    const report = coverage(EXT, [testFile(["E-1: alle Einheiten", "W-1 und F-1 belegt"])], [], { prefixes: PREFIXES });
+    expect(report.uncovered.map((entry) => entry.rule.id)).toEqual(["E-2"]);
+    expect(formatCoverage(report)).toContain("ohne Test: E-2 Stufen");
+    expect(formatSummary("erweiterungen.md", report)).toBe("erweiterungen.md: 3/4");
+  });
+
+  it("P28: eine Regel aus der Liste „noch nicht umgesetzt“ ohne Test ist keine Lücke", () => {
+    const notYetImplemented = new Map([
+      ["W-1", "W1"],
+      ["F-1", "F1"],
+    ]);
+    const report = coverage(EXT, [testFile(["E-1: alle Einheiten", "E-2: Stufen"])], [], { prefixes: PREFIXES, notYetImplemented });
+    expect(report.uncovered).toEqual([]);
+    expect(report.pending.map((entry) => entry.rule.id)).toEqual(["W-1", "F-1"]);
+    expect(report.stalePending).toEqual([]);
+    expect(hasFindings(report)).toBe(false);
+    expect(formatSummary("erweiterungen.md", report)).toBe("erweiterungen.md: 2/2 (2 noch nicht umgesetzt)");
+  });
+
+  it("P28: eine Regel aus der Liste „noch nicht umgesetzt“, die schon einen Test hat, wird gemeldet", () => {
+    const notYetImplemented = new Map([["W-1", "W1"]]);
+    const report = coverage(EXT, [testFile(["E-1 E-2 F-1", "W-1: Ereignis wird aufgedeckt"])], [], { prefixes: PREFIXES, notYetImplemented });
+    expect(report.stalePending.map((entry) => entry.rule.id)).toEqual(["W-1"]);
+    expect(report.pending).toEqual([]);
+    expect(hasFindings(report)).toBe(true);
+    expect(formatCoverage(report)).toContain("W-1 (aus der Liste streichen)");
+  });
+
+  it("P28: Einträge in „noch nicht umgesetzt“, die die Spec nicht definiert, werden gemeldet", () => {
+    const report = coverage(EXT, [testFile(["E-1 E-2 W-1 F-1"])], [], { prefixes: PREFIXES, notYetImplemented: new Map([["W-9", "W1"]]) });
+    expect(report.unknownPending).toEqual(["W-9"]);
+    expect(hasFindings(report)).toBe(true);
+  });
+
+  it("P28: Kennungen in Testnamen werden nur mit den Präfixen der Datei gelesen, nicht mitten in Wörtern", () => {
+    expect(ruleIdsIn("E-4/E-5: Astwahl (R-1.9), F-2 und W-1", PREFIXES)).toEqual(["E-4", "E-5", "F-2", "W-1"]);
+    expect(ruleIdsIn("TYPE-1 und ZE-3 und E16c4 sind keine Kennungen", PREFIXES)).toEqual([]);
+    expect(ruleIdsIn("E-4/E-5: Astwahl (R-1.9)")).toEqual(["R-1.9"]);
+    const report = coverage(EXT, [testFile(["E-1 E-2 W-1 F-1", "E-9: gibt es nicht"])], [], { prefixes: PREFIXES });
+    expect(report.unknownIds.map((entry) => entry.id)).toEqual(["E-9"]);
+  });
+
+  it("P28: Sortierung über Präfixe hinweg (E vor F vor R vor W), innerhalb natürlich", () => {
+    expect(["W-1", "R-2", "F-3", "E-10", "E-2"].sort(compareRuleIds)).toEqual(["E-2", "E-10", "F-3", "R-2", "W-1"]);
   });
 });
