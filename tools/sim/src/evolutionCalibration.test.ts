@@ -201,3 +201,22 @@ describe("Evolutions-Kalibrierung nach dem Anpassen (V2e2a, E-6, E-7)", () => {
     expect(rate(exception as EvolutionProbeRow)).toBeLessThan(0.75);
   });
 });
+
+/** V2e2b: nach der ersten Messung angepasste Karten der Zwerge und Elfen (Donnerbüchse und Waldläuferin waren schon im Ziel). */
+const V2E2B_CARDS = ["shieldwall_veteran", "runesmith", "thunder_gun", "ranger", "blade_dancer", "moon_priestess"];
+
+describe("Evolutions-Kalibrierung nach dem Anpassen (V2e2b, E-6, E-7)", () => {
+  it("V2e2b/E-7: Äste der Zwerge und Elfen ohne Ausreißer (Seed 1, 200 Paarungen), Ast A gegen Ast B in beiden Stufen zwischen 40 und 60 %", () => {
+    const result = runEvolutionCalibration(data, options({ cardIds: V2E2B_CARDS, repeats: 200 }));
+    expect(result.rows).toHaveLength(V2E2B_CARDS.length * 6);
+    const outliers = result.rows
+      .filter((r) => evolutionVerdict(r) === "zu stark" || evolutionVerdict(r) === "zu schwach")
+      .map((r) => `${r.cardId} ${r.kind} ${r.form.stage}${r.form.branch ?? ""}`);
+    expect(outliers).toEqual([]);
+    const rate = (r: EvolutionProbeRow) => r.tally.wins / r.tally.fights;
+    for (const row of result.rows.filter((r) => r.kind === "branches")) {
+      expect(rate(row), `${row.cardId} Stufe ${row.form.stage}`).toBeGreaterThanOrEqual(0.4);
+      expect(rate(row), `${row.cardId} Stufe ${row.form.stage}`).toBeLessThanOrEqual(0.6);
+    }
+  });
+});
