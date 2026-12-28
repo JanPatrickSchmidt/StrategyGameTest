@@ -182,3 +182,22 @@ describe("Evolutions-Kalibrierung (V2e1, E-6)", () => {
     expect(() => parseEvolutionCalibrationArgs(["--wat"], 5)).toThrow("Unbekannte Option");
   });
 });
+
+/** V2e2a: nach der ersten Messung angepasste Karten (Startkarten, Goblins und Menschen). */
+const V2E2A_TUNED = ["squire", "pickpocket", "spark_rider", "goblin_skirmisher", "tinker", "curse_weaver", "bounty_hunter"];
+
+describe("Evolutions-Kalibrierung nach dem Anpassen (V2e2a, E-6, E-7)", () => {
+  it("V2e2a/E-7: Äste der angepassten Startkarten, Goblins und Menschen ohne Ausreißer (Seed 1, 200 Paarungen); Ausnahme nur Taschendieb Stufe 3 mit Gold-Ast", () => {
+    const result = runEvolutionCalibration(data, options({ cardIds: V2E2A_TUNED, repeats: 200 }));
+    expect(result.rows).toHaveLength(V2E2A_TUNED.length * 6);
+    const outliers = result.rows
+      .filter((r) => evolutionVerdict(r) === "zu stark" || evolutionVerdict(r) === "zu schwach")
+      .map((r) => `${r.cardId} ${r.kind} ${r.form.stage}${r.form.branch ?? ""}`);
+    // Diebesfürst (Ast B) stiehlt und erhält Gold beim Frontsieg; im Kampf darf er schwächer bleiben (V2e2).
+    expect(outliers).toEqual(["pickpocket branches 3A"]);
+    const exception = result.rows.find((r) => r.cardId === "pickpocket" && r.kind === "branches" && r.form.stage === 3);
+    expect(exception?.nonCombat).toBe(true);
+    const rate = (r: EvolutionProbeRow) => r.tally.wins / r.tally.fights;
+    expect(rate(exception as EvolutionProbeRow)).toBeLessThan(0.75);
+  });
+});
