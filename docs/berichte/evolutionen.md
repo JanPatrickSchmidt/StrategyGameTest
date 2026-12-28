@@ -1,6 +1,6 @@
 # Evolutionen: Übersicht der Äste (Entwurf)
 
-Stand: 2026-12-27 (V2a–V2d). Alle Äste sind **Entwürfe der Agenten** (Spec E-7, in den Daten `"draft": true`) und warten auf Jans Überarbeitung. Die Evolution ist weiter **ausgeschaltet** (`features.evolution: false`); ausprobieren lässt sie sich in der Simulation mit `npm run sim -- --games 100 --evolution --check`.
+Stand: 2026-12-28 (V2a–V2d, erste Kalibrierung V2e1). Alle Äste sind **Entwürfe der Agenten** (Spec E-7, in den Daten `"draft": true`) und warten auf Jans Überarbeitung. Die Evolution ist weiter **ausgeschaltet** (`features.evolution: false`); ausprobieren lässt sie sich in der Simulation mit `npm run sim -- --games 100 --evolution --check`.
 
 So liest sich die Tabelle:
 
@@ -62,8 +62,27 @@ Hinweise: Zwergen-Äste setzen auf Rüstung, Standhalten und schwere Geschütze,
 
 Hinweise: Die teuren Karten (Champion, Erzmagier, Meisterdieb, Seelenhirte) bekommen in Stufe 3 zwei Wirkungen oder größere Reichweiten (B-2), die günstigen (Bannerträger, Hehler) bleiben einfacher. Krieger-Äste setzen auf Schutz oder Durchbruch für die ganze Reihe, Zauberer auf Fläche oder Betäubung, Schurken auf Beute oder Erstschlag, Schamanen auf Schilde oder Beschwörung. Stufennamen sind über alle Karten eindeutig (Test). Mit Evolution in der Simulation (100 Partien, `--evolution --check`): 13,9 Evolutionen je Partie (vorher 13,2), Abnahme bestanden. Seit V2d haben **alle** Einheitenkarten außer Tokens zwei Äste (Inhalts-Prüfung im Test).
 
+## Kalibrierung (V2e1, erste Messung 2026-12-28)
+
+Werkzeug: `npm run calibrate:evolution -- --repeats 200` (`tools/sim/src/evolutionCalibration.ts`). Es misst jede Karte als **Tauschprobe**: Zwei Armeen mit derselben zufälligen ★1-Begleitung (0, 4 oder 8 Gold) auf denselben Feldern, der einzige Unterschied ist ein Platz mit derselben Karte in zwei Formen. Je Karte sechs Proben: Stufe 2 Ast A und B gegen die Grundform (★1), Stufe 3 Ast A und B gegen die Grundform ★2, Ast A gegen Ast B in Stufe 2 (★1) und Stufe 3 (★2). Ergebnisse: `docs/sim/evolution-2026-12-28/` (`zusammenfassung.md`, `evolution.csv`).
+
+| Über alle Karten | Siegquote | Ziel (Vorschlag F90) |
+| --- | ---: | ---: |
+| Stufe 2 gegen Grundform | 86,8 % | 75–95 % |
+| Stufe 3 gegen Grundform ★2 | 97,6 % | 85–100 % |
+| Ast A gegen Ast B, Stufe 2 | 48,4 % | 40–60 % |
+| Ast A gegen Ast B, Stufe 3 | 48,8 % | 40–60 % |
+
+Im Schnitt sind die Äste ausgeglichen. Von 144 Proben sind 76 im Ziel, 39 unsicher, 14 zu stark und 15 zu schwach. Die Ausreißer liegen fast alle beim **Gleichgewicht der Äste**:
+
+- Ast A deutlich stärker: Schildknappe Stufe 3 (86 %), Kesselflicker (84 %/83 %), Klingentänzerin (84 %/94 %), Fluchweber (90 %/76 %), Bannerträger Stufe 3 (93 %), Funkenreiter Stufe 3 (78 %), Taschendieb (78 %/86 %).
+- Ast B deutlich stärker (Ast A unter 40 %): Schildwall-Veteran Stufe 2 (10 %), Goblin-Plänkler Stufe 3 (11 %), Mondpriesterin Stufe 3 (14 %), Hehler (17 %/5 %), Schildknappe Stufe 2 (20 %), Meisterdieb (22 %/20 %), Erzmagier Stufe 3 (23 %), Kopfgeldjäger Stufe 3 (23 %), Ahnenpfahl Stufe 3 (26 %), Seelenhirte Stufe 2 (31 %).
+- Stufen-Ausreißer: Runenmeister, Sternenruferin und Seelenhüter (Stufe 2 über 98 %) zu stark; Raubreiter, Schlachtrufer und Schattenklinge (Stufe 2 unter 63 %) zu schwach.
+
+Mit * markierte Stufen haben Wirkungen außerhalb des Kampfes (Gold, Flüche). Die Probe misst sie nicht, ein schwächerer Wert im Kampf kann dort gewollt sein (Taschendieb B, Funkenreiter B, Fluchweber B, Hehler, Meisterdieb A). Werte angepasst werden erst in V2e2.
+
 ## Noch offen
 
-- V2e: Kalibrierung mit dem B0-Werkzeug (Stufe 2 und 3 je Ast im Zielbereich) und Abnahme von V2.
+- V2e2: Werte der Ausreißer anpassen und neu messen. V2e3: Abnahme von V2.
 
-Fragen dazu: `docs/FRAGEN_AN_JAN.md` (F85, F86, F87, F88).
+Fragen dazu: `docs/FRAGEN_AN_JAN.md` (F85, F86, F87, F88, F90).

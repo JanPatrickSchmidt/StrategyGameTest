@@ -37,6 +37,7 @@ import {
   type GameData,
   type GridSize,
   nextInt,
+  type EvolutionForm,
   type OffsetCoord,
   type RngState,
   shuffleInPlace,
@@ -51,6 +52,8 @@ export interface ArmyUnit {
   cardId: string;
   stars: Stars;
   value: number;
+  /** V2e: Stufe und Ast der Evolution (nur für die Evolutions-Kalibrierung; wirkt nur mit `features.evolution`). */
+  evolution?: EvolutionForm;
 }
 
 export interface CalibrationOptions {
@@ -203,6 +206,7 @@ export function fightArmies(
       sourceId: p.unit.cardId,
       stars: p.unit.stars,
       pos: p.pos,
+      evolution: p.unit.evolution,
     }),
   );
   const sim = createCombat(data.config, frontArenaSize(zone), inits, effectHooks(data).hooks);

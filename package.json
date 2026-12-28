@@ -15,6 +15,7 @@
     "build:play": "node apps/client/build-pages.mjs",
     "sim": "node tools/sim/run.mjs",
     "calibrate": "node tools/sim/run.mjs --entry calibrationCli",
+    "calibrate:evolution": "node tools/sim/run.mjs --entry evolutionCalibrationCli",
     "series": "node tools/sim/run.mjs --entry seriesCli",
     "charts": "node tools/sim/run.mjs --entry chartsCli",
     "screenshots": "node tools/screenshots/oberflaeche.mjs",
