@@ -1,0 +1,145 @@
+card,name,cost,probe,stars,stage,branch,versus_stage,versus_branch,label,fights,pairs,wins,draws,losses,win_rate_pct,ci95_low_pct,ci95_high_pct,target_min_pct,target_max_pct,verdict,non_combat
+apprentice,Lehrling,1,stage,1,2,A,1,,Feuerschüler,2000,1000,1680,0,320,84.0,81.6,86.1,75,95,ok,no
+apprentice,Lehrling,1,stage,1,2,B,1,,Heilschüler,2000,1000,1604,0,396,80.2,77.6,82.6,75,95,ok,no
+apprentice,Lehrling,1,stage,2,3,A,1,,Flammenadept,2000,1000,1983,0,17,99.2,98.4,99.6,85,100,ok,no
+apprentice,Lehrling,1,stage,2,3,B,1,,Feldheiler,2000,1000,1979,0,21,99.0,98.1,99.4,85,100,ok,no
+apprentice,Lehrling,1,branches,1,2,A,2,B,Feuerschüler / Heilschüler,2000,1000,1195,0,805,59.8,56.7,62.7,40,60,unsicher,no
+apprentice,Lehrling,1,branches,2,3,A,3,B,Flammenadept / Feldheiler,2000,1000,1246,0,754,62.3,59.3,65.3,40,60,unsicher,no
+gravedigger,Totengräber,1,stage,1,2,A,1,,Leichenrufer,2000,1000,1860,0,140,93.0,91.2,94.4,75,95,ok,no
+gravedigger,Totengräber,1,stage,1,2,B,1,,Seelenwächter,2000,1000,1856,0,144,92.8,91.0,94.2,75,95,ok,no
+gravedigger,Totengräber,1,stage,2,3,A,1,,Totenbeschwörer,2000,1000,1993,0,7,99.7,99.0,99.9,85,100,ok,no
+gravedigger,Totengräber,1,stage,2,3,B,1,,Grabwächter,2000,1000,2000,0,0,100.0,99.6,100.0,85,100,ok,no
+gravedigger,Totengräber,1,branches,1,2,A,2,B,Leichenrufer / Seelenwächter,2000,1000,944,0,1056,47.2,44.1,50.3,40,60,ok,no
+gravedigger,Totengräber,1,branches,2,3,A,3,B,Totenbeschwörer / Grabwächter,2000,1000,847,0,1153,42.4,39.3,45.4,40,60,unsicher,no
+pickpocket,Taschendieb,1,stage,1,2,A,1,,Halsabschneider,2000,1000,1748,0,252,87.4,85.2,89.3,75,95,ok,no
+pickpocket,Taschendieb,1,stage,1,2,B,1,,Langfinger,2000,1000,1646,0,354,82.3,79.8,84.5,75,95,ok,yes
+pickpocket,Taschendieb,1,stage,2,3,A,1,,Meuchler,2000,1000,1988,0,12,99.4,98.7,99.7,85,100,ok,no
+pickpocket,Taschendieb,1,stage,2,3,B,1,,Diebesfürst,2000,1000,1960,0,40,98.0,96.9,98.7,85,100,ok,yes
+pickpocket,Taschendieb,1,branches,1,2,A,2,B,Halsabschneider / Langfinger,2000,1000,1546,0,454,77.3,74.6,79.8,40,60,zu stark,yes
+pickpocket,Taschendieb,1,branches,2,3,A,3,B,Meuchler / Diebesfürst,2000,1000,1748,0,252,87.4,85.2,89.3,40,60,zu stark,yes
+recruit,Rekrut,1,stage,1,2,A,1,,Vorkämpfer,2000,1000,1704,0,296,85.2,82.9,87.3,75,95,ok,no
+recruit,Rekrut,1,stage,1,2,B,1,,Wachposten,2000,1000,1872,0,128,93.6,91.9,95.0,75,95,ok,no
+recruit,Rekrut,1,stage,2,3,A,1,,Klingenmeister,2000,1000,1903,0,97,95.2,93.6,96.3,85,100,ok,no
+recruit,Rekrut,1,stage,2,3,B,1,,Torwächter,2000,1000,1993,0,7,99.7,99.0,99.9,85,100,ok,no
+recruit,Rekrut,1,branches,1,2,A,2,B,Vorkämpfer / Wachposten,2000,1000,901,0,1099,45.1,42.0,48.1,40,60,ok,no
+recruit,Rekrut,1,branches,2,3,A,3,B,Klingenmeister / Torwächter,2000,1000,780,0,1220,39.0,36.0,42.1,40,60,unsicher,no
+squire,Schildknappe,1,stage,1,2,A,1,,Schildträger,2000,1000,1677,0,323,83.9,81.4,86.0,75,95,ok,no
+squire,Schildknappe,1,stage,1,2,B,1,,Bannerknappe,2000,1000,1774,0,226,88.7,86.6,90.5,75,95,ok,no
+squire,Schildknappe,1,stage,2,3,A,1,,Schildmeister,2000,1000,1991,0,9,99.6,98.9,99.8,85,100,ok,no
+squire,Schildknappe,1,stage,2,3,B,1,,Fahnenträger,2000,1000,1956,0,44,97.8,96.7,98.5,85,100,ok,no
+squire,Schildknappe,1,branches,1,2,A,2,B,Schildträger / Bannerknappe,2000,1000,402,0,1598,20.1,17.7,22.7,40,60,zu schwach,no
+squire,Schildknappe,1,branches,2,3,A,3,B,Schildmeister / Fahnenträger,2000,1000,1788,0,212,89.4,87.3,91.2,40,60,zu stark,no
+goblin_skirmisher,Goblin-Plänkler,2,stage,1,2,A,1,,Rottenführer,2000,1000,1816,0,184,90.8,88.8,92.4,75,95,ok,no
+goblin_skirmisher,Goblin-Plänkler,2,stage,1,2,B,1,,Zänker,2000,1000,1799,0,201,90.0,87.9,91.7,75,95,ok,no
+goblin_skirmisher,Goblin-Plänkler,2,stage,2,3,A,1,,Bandenhäuptling,2000,1000,1972,0,28,98.6,97.7,99.2,85,100,ok,no
+goblin_skirmisher,Goblin-Plänkler,2,stage,2,3,B,1,,Dickschädel,2000,1000,1998,0,2,99.9,99.4,100.0,85,100,ok,no
+goblin_skirmisher,Goblin-Plänkler,2,branches,1,2,A,2,B,Rottenführer / Zänker,2000,1000,1064,0,936,53.2,50.1,56.3,40,60,ok,no
+goblin_skirmisher,Goblin-Plänkler,2,branches,2,3,A,3,B,Bandenhäuptling / Dickschädel,2000,1000,195,0,1805,9.8,8.1,11.7,40,60,zu schwach,no
+mercenary,Söldner,2,stage,1,2,A,1,,Haudegen,2000,1000,1659,0,341,83.0,80.5,85.2,75,95,ok,no
+mercenary,Söldner,2,stage,1,2,B,1,,Leibwächter,2000,1000,1759,0,241,87.9,85.8,89.8,75,95,ok,no
+mercenary,Söldner,2,stage,2,3,A,1,,Blutsöldner,2000,1000,1984,0,16,99.2,98.4,99.6,85,100,ok,no
+mercenary,Söldner,2,stage,2,3,B,1,,Schildhauptmann,2000,1000,1996,0,4,99.8,99.3,99.9,85,100,ok,no
+mercenary,Söldner,2,branches,1,2,A,2,B,Haudegen / Leibwächter,2000,1000,962,0,1038,48.1,45.0,51.2,40,60,ok,no
+mercenary,Söldner,2,branches,2,3,A,3,B,Blutsöldner / Schildhauptmann,2000,1000,1091,0,909,54.5,51.5,57.6,40,60,ok,no
+spark_rider,Funkenreiter,2,stage,1,2,A,1,,Flammenreiter,2000,1000,1381,0,619,69.0,66.1,71.8,75,95,zu schwach,no
+spark_rider,Funkenreiter,2,stage,1,2,B,1,,Raubreiter,2000,1000,1183,0,817,59.2,56.1,62.2,75,95,zu schwach,yes
+spark_rider,Funkenreiter,2,stage,2,3,A,1,,Feuersturmreiter,2000,1000,1645,0,355,82.3,79.8,84.5,85,100,zu schwach,no
+spark_rider,Funkenreiter,2,stage,2,3,B,1,,Beutefürst,2000,1000,1741,0,259,87.1,84.8,89.0,85,100,unsicher,yes
+spark_rider,Funkenreiter,2,branches,1,2,A,2,B,Flammenreiter / Raubreiter,2000,1000,1111,0,889,55.5,52.5,58.6,40,60,ok,yes
+spark_rider,Funkenreiter,2,branches,2,3,A,3,B,Feuersturmreiter / Beutefürst,2000,1000,1516,0,484,75.8,73.0,78.4,40,60,zu stark,yes
+banner_bearer,Bannerträger,3,stage,1,2,A,1,,Fahnenwächter,2000,1000,1673,0,327,83.7,81.2,85.8,75,95,ok,no
+banner_bearer,Bannerträger,3,stage,1,2,B,1,,Schlachtrufer,2000,1000,1062,0,938,53.1,50.0,56.2,75,95,zu schwach,no
+banner_bearer,Bannerträger,3,stage,2,3,A,1,,Standartenhüter,2000,1000,1999,0,1,100.0,99.5,100.0,85,100,ok,no
+banner_bearer,Bannerträger,3,stage,2,3,B,1,,Kriegsfanfare,2000,1000,1689,0,311,84.5,82.1,86.6,85,100,unsicher,no
+banner_bearer,Bannerträger,3,branches,1,2,A,2,B,Fahnenwächter / Schlachtrufer,2000,1000,1234,0,766,61.7,58.6,64.7,40,60,unsicher,no
+banner_bearer,Bannerträger,3,branches,2,3,A,3,B,Standartenhüter / Kriegsfanfare,2000,1000,1861,0,139,93.0,91.3,94.5,40,60,zu stark,no
+fence,Hehler,3,stage,1,2,A,1,,Schieber,2000,1000,1725,0,275,86.3,84.0,88.2,75,95,ok,yes
+fence,Hehler,3,stage,1,2,B,1,,Bestecher,2000,1000,1852,0,148,92.6,90.8,94.1,75,95,ok,no
+fence,Hehler,3,stage,2,3,A,1,,Schwarzmarktbaron,2000,1000,1939,0,61,97.0,95.7,97.8,85,100,ok,yes
+fence,Hehler,3,stage,2,3,B,1,,Drahtzieher,2000,1000,1992,0,8,99.6,99.0,99.8,85,100,ok,no
+fence,Hehler,3,branches,1,2,A,2,B,Schieber / Bestecher,2000,1000,358,0,1642,17.9,15.6,20.4,40,60,zu schwach,yes
+fence,Hehler,3,branches,2,3,A,3,B,Schwarzmarktbaron / Drahtzieher,2000,1000,109,0,1891,5.5,4.2,7.0,40,60,zu schwach,yes
+ranger,Waldläuferin,3,stage,1,2,A,1,,Pfeilhagel,2000,1000,1828,1,171,91.4,89.5,93.0,75,95,ok,no
+ranger,Waldläuferin,3,stage,1,2,B,1,,Jägerin,2000,1000,1831,0,169,91.5,89.7,93.1,75,95,ok,no
+ranger,Waldläuferin,3,stage,2,3,A,1,,Sturmschützin,2000,1000,1976,0,24,98.8,97.9,99.3,85,100,ok,no
+ranger,Waldläuferin,3,stage,2,3,B,1,,Meisterschützin,2000,1000,1963,0,37,98.2,97.1,98.8,85,100,ok,no
+ranger,Waldläuferin,3,branches,1,2,A,2,B,Pfeilhagel / Jägerin,2000,1000,953,0,1047,47.6,44.6,50.7,40,60,ok,no
+ranger,Waldläuferin,3,branches,2,3,A,3,B,Sturmschützin / Meisterschützin,2000,1000,877,0,1123,43.9,40.8,46.9,40,60,ok,no
+shieldwall_veteran,Schildwall-Veteran,3,stage,1,2,A,1,,Bollwerk,2000,1000,1836,0,164,91.8,89.9,93.3,75,95,ok,no
+shieldwall_veteran,Schildwall-Veteran,3,stage,1,2,B,1,,Vergelter,2000,1000,1961,0,39,98.0,97.0,98.7,75,95,zu stark,no
+shieldwall_veteran,Schildwall-Veteran,3,stage,2,3,A,1,,Unbeugsamer,2000,1000,2000,0,0,100.0,99.6,100.0,85,100,ok,no
+shieldwall_veteran,Schildwall-Veteran,3,stage,2,3,B,1,,Ahnenrächer,2000,1000,2000,0,0,100.0,99.6,100.0,85,100,ok,no
+shieldwall_veteran,Schildwall-Veteran,3,branches,1,2,A,2,B,Bollwerk / Vergelter,2000,1000,154,0,1846,7.7,6.2,9.5,40,60,zu schwach,no
+shieldwall_veteran,Schildwall-Veteran,3,branches,2,3,A,3,B,Unbeugsamer / Ahnenrächer,2000,1000,865,0,1135,43.3,40.2,46.3,40,60,ok,no
+tinker,Kesselflicker,3,stage,1,2,A,1,,Kesselmeister,2000,1000,1901,0,99,95.0,93.5,96.2,75,95,unsicher,no
+tinker,Kesselflicker,3,stage,1,2,B,1,,Funkenbrauer,2000,1000,1697,0,303,84.9,82.5,86.9,75,95,ok,no
+tinker,Kesselflicker,3,stage,2,3,A,1,,Werkstattboss,2000,1000,1991,0,9,99.6,98.9,99.8,85,100,ok,no
+tinker,Kesselflicker,3,stage,2,3,B,1,,Trankmeister,2000,1000,1984,0,16,99.2,98.4,99.6,85,100,ok,no
+tinker,Kesselflicker,3,branches,1,2,A,2,B,Kesselmeister / Funkenbrauer,2000,1000,1684,0,316,84.2,81.8,86.3,40,60,zu stark,no
+tinker,Kesselflicker,3,branches,2,3,A,3,B,Werkstattboss / Trankmeister,2000,1000,1651,0,349,82.5,80.1,84.8,40,60,zu stark,no
+ancestor_pole,Ahnenpfahl,4,stage,1,2,A,1,,Geisterpfahl,2000,1000,1166,718,116,76.3,73.5,78.8,75,95,unsicher,no
+ancestor_pole,Ahnenpfahl,4,stage,1,2,B,1,,Kriegstotem,2000,1000,1841,0,159,92.0,90.2,93.6,75,95,ok,no
+ancestor_pole,Ahnenpfahl,4,stage,2,3,A,1,,Ahnenthron,2000,1000,2000,0,0,100.0,99.6,100.0,85,100,ok,no
+ancestor_pole,Ahnenpfahl,4,stage,2,3,B,1,,Blutpfahl,2000,1000,1994,0,6,99.7,99.1,99.9,85,100,ok,no
+ancestor_pole,Ahnenpfahl,4,branches,1,2,A,2,B,Geisterpfahl / Kriegstotem,2000,1000,669,4,1327,33.6,30.7,36.5,40,60,zu schwach,no
+ancestor_pole,Ahnenpfahl,4,branches,2,3,A,3,B,Ahnenthron / Blutpfahl,2000,1000,511,0,1489,25.6,22.9,28.3,40,60,zu schwach,no
+blade_dancer,Klingentänzerin,4,stage,1,2,A,1,,Schleiertänzerin,2000,1000,1900,0,100,95.0,93.5,96.2,75,95,unsicher,no
+blade_dancer,Klingentänzerin,4,stage,1,2,B,1,,Schattenklinge,2000,1000,1202,0,798,60.1,57.0,63.1,75,95,zu schwach,no
+blade_dancer,Klingentänzerin,4,stage,2,3,A,1,,Nebelklinge,2000,1000,2000,0,0,100.0,99.6,100.0,85,100,ok,no
+blade_dancer,Klingentänzerin,4,stage,2,3,B,1,,Todestänzerin,2000,1000,1830,0,170,91.5,89.6,93.1,85,100,ok,no
+blade_dancer,Klingentänzerin,4,branches,1,2,A,2,B,Schleiertänzerin / Schattenklinge,2000,1000,1701,0,299,85.0,82.7,87.1,40,60,zu stark,no
+blade_dancer,Klingentänzerin,4,branches,2,3,A,3,B,Nebelklinge / Todestänzerin,2000,1000,1894,0,106,94.7,93.1,95.9,40,60,zu stark,no
+curse_weaver,Fluchweber,4,stage,1,2,A,1,,Hexer,2000,1000,1931,0,69,96.5,95.2,97.5,75,95,zu stark,no
+curse_weaver,Fluchweber,4,stage,1,2,B,1,,Fluchzöllner,2000,1000,1688,0,312,84.4,82.0,86.5,75,95,ok,yes
+curse_weaver,Fluchweber,4,stage,2,3,A,1,,Unheilsbringer,2000,1000,1995,0,5,99.8,99.2,99.9,85,100,ok,no
+curse_weaver,Fluchweber,4,stage,2,3,B,1,,Seelenpfänder,2000,1000,1982,0,18,99.1,98.3,99.5,85,100,ok,yes
+curse_weaver,Fluchweber,4,branches,1,2,A,2,B,Hexer / Fluchzöllner,2000,1000,1811,0,189,90.5,88.6,92.2,40,60,zu stark,yes
+curse_weaver,Fluchweber,4,branches,2,3,A,3,B,Unheilsbringer / Seelenpfänder,2000,1000,1495,0,505,74.8,72.0,77.3,40,60,zu stark,yes
+runesmith,Runenschmied,4,stage,1,2,A,1,,Runenmeister,2000,1000,1946,0,54,97.3,96.1,98.1,75,95,zu stark,no
+runesmith,Runenschmied,4,stage,1,2,B,1,,Kriegsschmied,2000,1000,1763,0,237,88.1,86.0,90.0,75,95,ok,no
+runesmith,Runenschmied,4,stage,2,3,A,1,,Runenfürst,2000,1000,1995,0,5,99.8,99.2,99.9,85,100,ok,no
+runesmith,Runenschmied,4,stage,2,3,B,1,,Hammerfürst,2000,1000,1937,2,61,96.9,95.6,97.8,85,100,ok,no
+runesmith,Runenschmied,4,branches,1,2,A,2,B,Runenmeister / Kriegsschmied,2000,1000,1158,0,842,57.9,54.8,60.9,40,60,unsicher,no
+runesmith,Runenschmied,4,branches,2,3,A,3,B,Runenfürst / Hammerfürst,2000,1000,1162,0,838,58.1,55.0,61.1,40,60,unsicher,no
+thunder_gun,Donnerbüchse,4,stage,1,2,A,1,,Kanonier,2000,1000,1721,0,279,86.1,83.8,88.1,75,95,ok,no
+thunder_gun,Donnerbüchse,4,stage,1,2,B,1,,Erschütterer,2000,1000,1688,0,312,84.4,82.0,86.5,75,95,ok,no
+thunder_gun,Donnerbüchse,4,stage,2,3,A,1,,Großkanonier,2000,1000,1956,0,44,97.8,96.7,98.5,85,100,ok,no
+thunder_gun,Donnerbüchse,4,stage,2,3,B,1,,Bergdonner,2000,1000,1908,0,92,95.4,93.9,96.5,85,100,ok,no
+thunder_gun,Donnerbüchse,4,branches,1,2,A,2,B,Kanonier / Erschütterer,2000,1000,1019,0,981,50.9,47.9,54.0,40,60,ok,no
+thunder_gun,Donnerbüchse,4,branches,2,3,A,3,B,Großkanonier / Bergdonner,2000,1000,1014,0,986,50.7,47.6,53.8,40,60,ok,no
+bounty_hunter,Kopfgeldjäger,5,stage,1,2,A,1,,Prämienjäger,2000,1000,1588,0,412,79.4,76.8,81.8,75,95,ok,no
+bounty_hunter,Kopfgeldjäger,5,stage,1,2,B,1,,Scharfrichter,2000,1000,1609,0,391,80.5,77.9,82.8,75,95,ok,no
+bounty_hunter,Kopfgeldjäger,5,stage,2,3,A,1,,Kopfgeldbaron,2000,1000,1811,0,189,90.5,88.6,92.2,85,100,ok,no
+bounty_hunter,Kopfgeldjäger,5,stage,2,3,B,1,,Henker,2000,1000,1921,0,79,96.0,94.7,97.1,85,100,ok,no
+bounty_hunter,Kopfgeldjäger,5,branches,1,2,A,2,B,Prämienjäger / Scharfrichter,2000,1000,1046,0,954,52.3,49.2,55.4,40,60,ok,no
+bounty_hunter,Kopfgeldjäger,5,branches,2,3,A,3,B,Kopfgeldbaron / Henker,2000,1000,452,0,1548,22.6,20.1,25.3,40,60,zu schwach,no
+master_thief,Meisterdieb,5,stage,1,2,A,1,,Goldene Hand,2000,1000,1714,0,286,85.7,83.4,87.7,75,95,ok,yes
+master_thief,Meisterdieb,5,stage,1,2,B,1,,Assassine,2000,1000,1831,0,169,91.5,89.7,93.1,75,95,ok,no
+master_thief,Meisterdieb,5,stage,2,3,A,1,,Diebeskönig,2000,1000,1886,0,114,94.3,92.7,95.6,85,100,ok,yes
+master_thief,Meisterdieb,5,stage,2,3,B,1,,Schattenmörder,2000,1000,1913,0,87,95.7,94.2,96.7,85,100,ok,no
+master_thief,Meisterdieb,5,branches,1,2,A,2,B,Goldene Hand / Assassine,2000,1000,448,0,1552,22.4,19.9,25.1,40,60,zu schwach,yes
+master_thief,Meisterdieb,5,branches,2,3,A,3,B,Diebeskönig / Schattenmörder,2000,1000,414,0,1586,20.7,18.3,23.3,40,60,zu schwach,yes
+moon_priestess,Mondpriesterin,5,stage,1,2,A,1,,Mondhüterin,2000,1000,1955,0,45,97.8,96.6,98.5,75,95,zu stark,no
+moon_priestess,Mondpriesterin,5,stage,1,2,B,1,,Sternenruferin,2000,1000,1976,0,24,98.8,97.9,99.3,75,95,zu stark,no
+moon_priestess,Mondpriesterin,5,stage,2,3,A,1,,Hohepriesterin,2000,1000,2000,0,0,100.0,99.6,100.0,85,100,ok,no
+moon_priestess,Mondpriesterin,5,stage,2,3,B,1,,Sternenzorn,2000,1000,2000,0,0,100.0,99.6,100.0,85,100,ok,no
+moon_priestess,Mondpriesterin,5,branches,1,2,A,2,B,Mondhüterin / Sternenruferin,2000,1000,701,0,1299,35.0,32.2,38.1,40,60,zu schwach,no
+moon_priestess,Mondpriesterin,5,branches,2,3,A,3,B,Hohepriesterin / Sternenzorn,2000,1000,302,2,1696,15.2,13.1,17.5,40,60,zu schwach,no
+soul_shepherd,Seelenhirte,5,stage,1,2,A,1,,Seelenhüter,2000,1000,1967,0,33,98.4,97.4,99.0,75,95,zu stark,no
+soul_shepherd,Seelenhirte,5,stage,1,2,B,1,,Geisterrufer,2000,1000,1930,0,70,96.5,95.2,97.5,75,95,zu stark,no
+soul_shepherd,Seelenhirte,5,stage,2,3,A,1,,Seelenfürst,2000,1000,2000,0,0,100.0,99.6,100.0,85,100,ok,no
+soul_shepherd,Seelenhirte,5,stage,2,3,B,1,,Ahnenbeschwörer,2000,1000,1997,0,3,99.9,99.4,100.0,85,100,ok,no
+soul_shepherd,Seelenhirte,5,branches,1,2,A,2,B,Seelenhüter / Geisterrufer,2000,1000,736,0,1264,36.8,33.9,39.8,40,60,zu schwach,no
+soul_shepherd,Seelenhirte,5,branches,2,3,A,3,B,Seelenfürst / Ahnenbeschwörer,2000,1000,682,0,1318,34.1,31.2,37.1,40,60,zu schwach,no
+archmage,Erzmagier,6,stage,1,2,A,1,,Feuerfürst,2000,1000,1830,0,170,91.5,89.6,93.1,75,95,ok,no
+archmage,Erzmagier,6,stage,1,2,B,1,,Zeitweber,2000,1000,1841,0,159,92.0,90.2,93.6,75,95,ok,no
+archmage,Erzmagier,6,stage,2,3,A,1,,Inferno,2000,1000,1961,0,39,98.0,97.0,98.7,85,100,ok,no
+archmage,Erzmagier,6,stage,2,3,B,1,,Chronomant,2000,1000,1993,0,7,99.7,99.0,99.9,85,100,ok,no
+archmage,Erzmagier,6,branches,1,2,A,2,B,Feuerfürst / Zeitweber,2000,1000,978,0,1022,48.9,45.8,52.0,40,60,ok,no
+archmage,Erzmagier,6,branches,2,3,A,3,B,Inferno / Chronomant,2000,1000,509,0,1491,25.4,22.8,28.2,40,60,zu schwach,no
+arena_champion,Champion der Arena,6,stage,1,2,A,1,,Arenafürst,2000,1000,1897,0,103,94.8,93.3,96.1,75,95,unsicher,no
+arena_champion,Champion der Arena,6,stage,1,2,B,1,,Schlächter,2000,1000,1889,0,111,94.5,92.9,95.7,75,95,unsicher,no
+arena_champion,Champion der Arena,6,stage,2,3,A,1,,Unbesiegter,2000,1000,2000,0,0,100.0,99.6,100.0,85,100,ok,no
+arena_champion,Champion der Arena,6,stage,2,3,B,1,,Arenaschrecken,2000,1000,1998,0,2,99.9,99.4,100.0,85,100,ok,no
+arena_champion,Champion der Arena,6,branches,1,2,A,2,B,Arenafürst / Schlächter,2000,1000,867,0,1133,43.4,40.3,46.4,40,60,ok,no
+arena_champion,Champion der Arena,6,branches,2,3,A,3,B,Unbesiegter / Arenaschrecken,2000,1000,719,0,1281,35.9,33.0,39.0,40,60,zu schwach,no

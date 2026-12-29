@@ -5,17 +5,21 @@ import {
   DEFAULT_EVOLUTION_CALIBRATION_OPTIONS,
   EVOLUTION_TARGETS,
   type EvolutionCalibrationOptions,
+  type EvolutionCalibrationResult,
   evolutionAverages,
   evolutionCalibrationCards,
   evolutionCsv,
   evolutionProbes,
+  evolutionSeedOutliers,
   type EvolutionProbeRow,
   evolutionVerdict,
   formUnit,
   parseEvolutionCalibrationArgs,
+  poolEvolutionResults,
   runEvolutionCalibration,
   stage3Stars,
   summarizeEvolutionCalibration,
+  summarizeEvolutionSeeds,
 } from "./evolutionCalibration";
 import { withEvolution } from "./variant";
 
@@ -244,5 +248,60 @@ describe("Evolutions-Kalibrierung nach dem Anpassen (V2e2c, E-6, E-7)", () => {
       expect(rate(row), `${row.cardId} Stufe ${row.form.stage}`).toBeGreaterThanOrEqual(0.4);
       expect(rate(row), `${row.cardId} Stufe ${row.form.stage}`).toBeLessThanOrEqual(0.6);
     }
+  });
+});
+
+describe("Evolutions-Kalibrierung über mehrere Seeds (V2e2d)", () => {
+  const cardIds = ["recruit", "mercenary"];
+  const runs = [1, 2, 3].map((seed) => runEvolutionCalibration(data, options({ cardIds, repeats: 10, seed })));
+
+  it("V2e2d: --seeds wird gelesen, ohne --seeds bleibt die Liste leer", () => {
+    expect(parseEvolutionCalibrationArgs(["--seeds", "1,2,5"], 5).seeds).toEqual([1, 2, 5]);
+    expect(parseEvolutionCalibrationArgs([], 5).seeds).toEqual([]);
+    expect(() => parseEvolutionCalibrationArgs(["--seeds", "1,x"], 5)).toThrow();
+  });
+
+  it("V2e2d: Zusammenfassen addiert die Zählwerke je Probe über alle Seeds", () => {
+    const pooled = poolEvolutionResults(runs);
+    expect(pooled.rows).toHaveLength(runs[0]?.rows.length ?? -1);
+    expect(pooled.fights).toBe(runs.reduce((sum, r) => sum + r.fights, 0));
+    pooled.rows.forEach((row, i) => {
+      const parts = runs.map((r) => r.rows[i]?.tally as Tally);
+      expect(row.tally.fights).toBe(parts.reduce((sum, t) => sum + t.fights, 0));
+      expect(row.tally.wins).toBe(parts.reduce((sum, t) => sum + t.wins, 0));
+      expect(row.tally.pairs).toBe(parts.reduce((sum, t) => sum + t.pairs, 0));
+      expect(row.tally.wins + row.tally.draws + row.tally.losses).toBe(row.tally.fights);
+    });
+    // Ein Seed allein ergibt dieselben Zählwerke.
+    expect(poolEvolutionResults([runs[0] as EvolutionCalibrationResult]).rows.map((r) => r.tally)).toEqual(runs[0]?.rows.map((r) => r.tally));
+  });
+
+  it("V2e2d: Läufe mit verschiedenen Karten lassen sich nicht zusammenfassen", () => {
+    const other = runEvolutionCalibration(data, options({ cardIds: ["recruit"], repeats: 2 }));
+    expect(() => poolEvolutionResults([runs[0] as EvolutionCalibrationResult, other])).toThrow();
+    expect(() => poolEvolutionResults([])).toThrow();
+  });
+
+  it("V2e2d: Ausreißer je Seed nennen die Seeds, in denen die Probe allein zu stark oder zu schwach ist", () => {
+    const withFirst = (r: EvolutionCalibrationResult, wins: number): EvolutionCalibrationResult => ({
+      ...r,
+      rows: r.rows.map((row, i) => (i === 0 ? { ...row, tally: { ...emptyTally(), fights: 400, wins, losses: 400 - wins, pairs: 200 } } : row)),
+    });
+    // Erste Probe: Stufe 2 gegen Grundform (Ziel 75–95 %); 400 von 400 Kämpfen ist zu stark, 340 von 400 im Ziel.
+    expect(runs[0]?.rows[0]?.kind).toBe("stage");
+    const changed = [withFirst(runs[0] as EvolutionCalibrationResult, 400), withFirst(runs[1] as EvolutionCalibrationResult, 340), withFirst(runs[2] as EvolutionCalibrationResult, 400)];
+    expect(changed.map((r) => evolutionVerdict(r.rows[0] as EvolutionProbeRow))).toEqual(["zu stark", "ok", "zu stark"]);
+    const outliers = evolutionSeedOutliers(changed);
+    expect(outliers[0]?.row.label).toBe(runs[0]?.rows[0]?.label);
+    expect(outliers[0]?.seeds).toEqual([1, 3]);
+  });
+
+  it("V2e2d: Zusammenfassung über Seeds hat eine Spalte je Seed und eine Zeile je Probe", () => {
+    const text = summarizeEvolutionSeeds(runs);
+    expect(text).toContain("über 3 Seeds (1, 2, 3)");
+    expect(text).toContain("| Seed 1 | Seed 2 | Seed 3 | zusammen |");
+    const probeLines = text.split("\n").filter((l) => l.startsWith("| Rekrut |") || l.startsWith("| Söldner |"));
+    expect(probeLines).toHaveLength(runs[0]?.rows.length ?? -1);
+    expect(text).toContain(`Proben je Seed: ${runs[0]?.rows.length}.`);
   });
 });

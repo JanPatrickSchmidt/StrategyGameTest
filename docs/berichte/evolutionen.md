@@ -136,8 +136,39 @@ Angepasst wurden die Klassen-Pool-Karten, wieder nur über Wertzuschläge und Ef
 
 Gelernt beim Anpassen: Bei Karten mit 0 oder 1 Angriff (Ahnenpfahl, Hehler) entscheidet ein Angriffspunkt fast alles (Geisterpfahl mit +1 A: 34 % → 92 %; Hehler mit einem Angriffspunkt mehr in Ast A als in Ast B: 76–80 %, mit gleichem Angriff 18 % bzw. 5 %), deshalb wurde dort über Leben und Schild angepasst. Simulation mit Evolution (100 Partien, `--evolution --check`): 13,8 Evolutionen je Partie, Abnahme bestanden.
 
+## Gesamtmessung V2e2d (alle Karten, fünf Seeds, 2026-12-29)
+
+Nach den Anpassungen V2e2a–c wurden alle 24 Karten mit Ästen gemeinsam gemessen, mit fünf Seeds statt einem. Neu im Werkzeug ist dafür die Option `--seeds`: `npm run calibrate:evolution -- --repeats 200 --seeds 1,2,3,4,5 --out docs/sim/evolution-2026-12-29` (etwa 1 Minute). Sie schreibt je Seed eine Tabelle (`seed-<n>/`), alle Seeds addiert in `evolution.csv` und einen Vergleich der Seeds (`zusammenfassung.md`: Siegquote je Seed, zusammen, Bewertung und in welchen Seeds die Probe allein ein Ausreißer ist). Die **Vorher**-Messung ist derselbe Aufruf mit den Kartendaten vor V2e2a (Ordner `vorher/`); ihr Seed 1 stimmt genau mit der ersten Messung V2e1 überein.
+
+| Über alle Karten | vorher (5 Seeds) | nachher (5 Seeds) | Ziel (Vorschlag F90) |
+| --- | ---: | ---: | ---: |
+| Stufe 2 gegen Grundform | 87,1 % | 89,5 % | 75–95 % |
+| Stufe 3 gegen Grundform ★2 | 97,6 % | 98,6 % | 85–100 % |
+| Ast A gegen Ast B, Stufe 2 | 49,3 % | 48,8 % | 40–60 % |
+| Ast A gegen Ast B, Stufe 3 | 49,4 % | 51,2 % | 40–60 % |
+
+| Ausreißer („zu stark“ + „zu schwach“, von 144 Proben) | Seed 1 | Seed 2 | Seed 3 | Seed 4 | Seed 5 | alle Seeds addiert |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| vorher | 29 | 30 | 28 | 27 | 28 | 39 |
+| nachher | 2 | 1 | 1 | 2 | 2 | 4 |
+
+Die Mittelwerte haben sich kaum bewegt, die Streuung der einzelnen Karten aber stark: Von 39 Ausreißern (alle Seeds addiert, 2000 Paarungen je Probe) bleiben vier. Addiert ist die Messung strenger als ein einzelner Seed, weil der 95-%-Bereich schmaler wird; deshalb tauchen dort zwei Proben auf, die in keinem oder nur einem Seed allein auffallen.
+
+| Verbleibender Ausreißer (addiert) | vorher | nachher | Ausreißer in Seeds | Einordnung |
+| --- | ---: | ---: | --- | --- |
+| Meisterdieb, Goldene Hand gegen Assassine (Stufe 2) * | 22,4 % | 22,4 % | 1–5 | begründete Ausnahme (V2e2c): Gold-Ast, keine ganzzahlige Form zwischen 40 und 60 % |
+| Taschendieb, Meuchler gegen Diebesfürst (Stufe 3) * | 87,4 % | 67,4 % | 1, 4 | begründete Ausnahme (V2e2a): Ast B mit Gold, darf im Kampf schwächer sein |
+| Funkenreiter, Feuersturmreiter gegen Beutefürst (Stufe 3) * | 75,8 % | 65,3 % | 5 | neu als Ausreißer erkannt (V2e2a mit drei Seeds: 64 %, „unsicher“); Ast B (Beutefürst) bringt Gold, derselbe Fall wie Taschendieb Stufe 3 – Kandidat für die Ausnahmeliste |
+| Seelenhirte, Seelenhüter gegen Grundform (Stufe 2) | 98,4 % | 97,2 % | – | nur addiert knapp über 95 % (95,9–98,0 %), in jedem Seed allein „unsicher“; wie Sternenruferin und Runenmeister eine Stufe 2, die mit den Leitplanken kaum tiefer geht |
+
+\* Wirkung auch außerhalb des Kampfes (Gold); die Probe misst sie nicht.
+
+Alle anderen 140 Proben sind addiert „ok“ (125) oder „unsicher“ (15). Ast A gegen Ast B liegt außer bei den drei Gold-Ästen oben zwischen 37 und 62 %; außerhalb von 40–60 % (alle „unsicher“, also mit dem 95-%-Bereich noch im Ziel) liegen Lehrling Stufe 3 (62,3 %), Hehler Stufe 3 (60,2 %), Rekrut Stufe 3 (39,0 %) und Meisterdieb Stufe 3 (37,1 %, Gold-Ast). Simulation mit Evolution (100 Partien, `npm run sim -- --games 100 --evolution --check`): 13,8 Evolutionen je Partie, 0 Befunde, Abnahme bestanden.
+
+Für die Abnahme V2e3 bleibt zu entscheiden: Ausnahmeliste im Werkzeug mit Taschendieb Stufe 3, Meisterdieb Stufe 2 und (neu) Funkenreiter Stufe 3, alle drei mit Gold-Ast; Seelenhüter entweder um einen Punkt senken oder ebenfalls als Ausnahme führen. Vorschlag der Agenten: Abnahme nach der addierten Messung über fünf Seeds (strenger und weniger vom Zufall eines Seeds abhängig).
+
 ## Noch offen
 
-- V2e2d: Gesamtmessung mit mehreren Seeds. V2e3: Abnahme von V2 (Ausnahmen Taschendieb Stufe 3 und Meisterdieb Stufe 2 in die Liste im Werkzeug).
+- V2e3: Abnahme von V2 (Ausnahmen Taschendieb Stufe 3, Meisterdieb Stufe 2 und Funkenreiter Stufe 3 in die Liste im Werkzeug; Seelenhüter Stufe 2 anpassen oder als Ausnahme führen; siehe „Gesamtmessung V2e2d“).
 
 Fragen dazu: `docs/FRAGEN_AN_JAN.md` (F85, F86, F87, F88, F90).

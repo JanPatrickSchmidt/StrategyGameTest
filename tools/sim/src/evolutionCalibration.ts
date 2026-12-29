@@ -358,11 +358,114 @@ export function summarizeEvolutionCalibration(result: EvolutionCalibrationResult
   return out.join("\n");
 }
 
-export interface EvolutionCalibrationCliOptions extends EvolutionCalibrationOptions {
-  out: string | undefined;
+/** Schlüssel einer Probe über Seeds hinweg (Karte, Probenart, beide Formen). */
+function probeKey(r: EvolutionProbeRow): string {
+  return `${r.cardId}|${r.kind}|${formText(r.form)}|${formText(r.versus)}`;
 }
 
-/** Befehlszeile: `--repeats N --seed S --escort 0,4,8 --max-units N --cards id,id --out ordner`. */
+function isOutlier(v: Verdict): boolean {
+  return v === "zu stark" || v === "zu schwach";
+}
+
+/**
+ * Mehrere Seeds zusammenfassen (V2e2d): Zählwerke je Probe werden addiert (gleiche Karten und Proben in allen
+ * Ergebnissen vorausgesetzt). Das Ergebnis trägt die Optionen des ersten Laufs und die Summe der Kämpfe.
+ */
+export function poolEvolutionResults(results: readonly EvolutionCalibrationResult[]): EvolutionCalibrationResult {
+  const first = results[0];
+  if (first === undefined) throw new Error("poolEvolutionResults braucht mindestens ein Ergebnis");
+  const keys = first.rows.map(probeKey);
+  for (const result of results) {
+    if (result.rows.length !== keys.length || result.rows.some((r, i) => probeKey(r) !== keys[i])) {
+      throw new Error("Die Läufe haben verschiedene Proben (gleiche --cards verwenden)");
+    }
+  }
+  const rows = first.rows.map((row, i) => {
+    const tally = emptyTally();
+    for (const result of results) {
+      const t = (result.rows[i] as EvolutionProbeRow).tally;
+      tally.fights += t.fights;
+      tally.wins += t.wins;
+      tally.draws += t.draws;
+      tally.losses += t.losses;
+      tally.pairs += t.pairs;
+    }
+    return { ...row, tally };
+  });
+  return { options: first.options, rows, fights: results.reduce((sum, r) => sum + r.fights, 0) };
+}
+
+/** Zeilen, die in mindestens einem Seed „zu stark“ oder „zu schwach“ sind, mit der Zahl dieser Seeds. */
+export function evolutionSeedOutliers(results: readonly EvolutionCalibrationResult[]): { row: EvolutionProbeRow; seeds: number[] }[] {
+  const pooled = poolEvolutionResults(results);
+  const out: { row: EvolutionProbeRow; seeds: number[] }[] = [];
+  pooled.rows.forEach((row, i) => {
+    const seeds = results.filter((r) => isOutlier(evolutionVerdict(r.rows[i] as EvolutionProbeRow))).map((r) => r.options.seed);
+    if (seeds.length > 0) out.push({ row, seeds });
+  });
+  return out;
+}
+
+/** Zusammenfassung über mehrere Seeds als Markdown: je Probe die Siegquote je Seed, zusammen und die Bewertung. */
+export function summarizeEvolutionSeeds(results: readonly EvolutionCalibrationResult[]): string {
+  const pooled = poolEvolutionResults(results);
+  const o = pooled.options;
+  const seeds = results.map((r) => r.options.seed);
+  const out: string[] = [];
+  out.push(
+    `Evolutions-Kalibrierung über ${results.length} Seeds (${seeds.join(", ")}): je Seed ${o.repeats} Paarungen je Probe × 2 Seiten, ` +
+      `zusammen ${pooled.fights} Kämpfe, Begleitung ${o.escorts.join("/")} Gold (★1), höchstens ${o.maxUnits} Einheiten. ` +
+      `Zielbereiche (Vorschlag F90): Stufe 2 gegen Grundform ${targetText(EVOLUTION_TARGETS.stage2)}, Stufe 3 gegen Grundform ★2 ` +
+      `${targetText(EVOLUTION_TARGETS.stage3)}, Ast A gegen Ast B ${targetText(EVOLUTION_TARGETS.branches)}.`,
+  );
+  out.push(
+    "„zusammen“ = alle Seeds addiert, Bewertung danach; „Ausreißer“ = Seeds, in denen die Probe allein „zu stark“ oder „zu schwach“ ist; " +
+      "* = Wirkung auch außerhalb des Kampfes (nicht gemessen).",
+  );
+  out.push("");
+  out.push(`| Karte | Probe | Stufe | gegen | ${seeds.map((s) => `Seed ${s}`).join(" | ")} | zusammen | 95-%-Bereich | Ziel | Bewertung | Ausreißer |`);
+  out.push(`| --- | --- | --- | --- | ${seeds.map(() => "---:").join(" | ")} | ---: | ---: | ---: | --- | --- |`);
+  pooled.rows.forEach((row, i) => {
+    const perSeed = results.map((r) => `${pct(winRate((r.rows[i] as EvolutionProbeRow).tally))} %`);
+    const outlierSeeds = results.filter((r) => isOutlier(evolutionVerdict(r.rows[i] as EvolutionProbeRow))).map((r) => r.options.seed);
+    const [low, high] = ciPct(row.tally);
+    out.push(
+      `| ${row.name} | ${row.kind === "stage" ? "Stufe" : "Äste"} | ${row.label}${row.nonCombat ? " *" : ""} (${formText(row.form)}) | ${formText(row.versus)} | ` +
+        `${perSeed.join(" | ")} | ${pct(winRate(row.tally))} % | ${low === "" ? "" : `${low}–${high} %`} | ${targetText(row.target)} | ` +
+        `${evolutionVerdict(row)} | ${outlierSeeds.length === 0 ? "–" : outlierSeeds.join(", ")} |`,
+    );
+  });
+  out.push("");
+  out.push(`| Über alle Karten | ${seeds.map((s) => `Seed ${s}`).join(" | ")} | zusammen | Ziel |`);
+  out.push(`| --- | ${seeds.map(() => "---:").join(" | ")} | ---: | ---: |`);
+  const perSeedAverages = results.map((r) => evolutionAverages(r.rows));
+  evolutionAverages(pooled.rows).forEach((a, j) => {
+    const label = a.kind === "stage" ? `Stufe ${a.stage} gegen Grundform` : `Ast A gegen Ast B, Stufe ${a.stage}`;
+    const perSeed = perSeedAverages.map((avg) => `${pct(winRate((avg[j] as { tally: Tally }).tally))} %`);
+    out.push(`| ${label} | ${perSeed.join(" | ")} | ${pct(winRate(a.tally))} % | ${targetText(a.target)} |`);
+  });
+  out.push("");
+  out.push(`| Bewertungen | ${seeds.map((s) => `Seed ${s}`).join(" | ")} | zusammen |`);
+  out.push(`| --- | ${seeds.map(() => "---:").join(" | ")} | ---: |`);
+  const verdicts: Verdict[] = ["ok", "unsicher", "zu stark", "zu schwach", "zu wenig Daten"];
+  for (const v of verdicts) {
+    const counts = results.map((r) => r.rows.filter((row) => evolutionVerdict(row) === v).length);
+    const pooledCount = pooled.rows.filter((row) => evolutionVerdict(row) === v).length;
+    if (pooledCount === 0 && counts.every((n) => n === 0)) continue;
+    out.push(`| ${v} | ${counts.join(" | ")} | ${pooledCount} |`);
+  }
+  out.push("");
+  out.push(`Proben je Seed: ${pooled.rows.length}.`);
+  return out.join("\n");
+}
+
+export interface EvolutionCalibrationCliOptions extends EvolutionCalibrationOptions {
+  out: string | undefined;
+  /** Mehrere Seeds (V2e2d); leer = nur `seed`. */
+  seeds: number[];
+}
+
+/** Befehlszeile: `--repeats N --seed S --seeds 1,2,3 --escort 0,4,8 --max-units N --cards id,id --out ordner`. */
 export function parseEvolutionCalibrationArgs(argv: readonly string[], boardCapacity: number): EvolutionCalibrationCliOptions {
   const options: EvolutionCalibrationCliOptions = {
     ...DEFAULT_EVOLUTION_CALIBRATION_OPTIONS,
@@ -370,6 +473,7 @@ export function parseEvolutionCalibrationArgs(argv: readonly string[], boardCapa
     cardIds: [],
     maxUnits: boardCapacity,
     out: undefined,
+    seeds: [],
   };
   const intArg = (name: string, value: string | undefined, min: number): number => {
     const n = Number(value);
@@ -384,6 +488,9 @@ export function parseEvolutionCalibrationArgs(argv: readonly string[], boardCapa
         break;
       case "--seed":
         options.seed = intArg(arg, argv[++i], 0);
+        break;
+      case "--seeds":
+        options.seeds = (argv[++i] ?? "").split(",").map((part) => intArg(arg, part, 0));
         break;
       case "--escort":
         options.escorts = (argv[++i] ?? "").split(",").map((part) => intArg(arg, part, 0));
