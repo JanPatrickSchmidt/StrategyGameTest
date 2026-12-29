@@ -220,3 +220,29 @@ describe("Evolutions-Kalibrierung nach dem Anpassen (V2e2b, E-6, E-7)", () => {
     }
   });
 });
+
+/** V2e2c: Klassen-Pool-Karten (alle sieben, auch der schon fast passende Champion der Arena). */
+const V2E2C_CARDS = ["banner_bearer", "arena_champion", "archmage", "fence", "master_thief", "ancestor_pole", "soul_shepherd"];
+
+describe("Evolutions-Kalibrierung nach dem Anpassen (V2e2c, E-6, E-7)", () => {
+  it("V2e2c/E-7: Äste der Klassen-Pool-Karten ohne Ausreißer (Seed 1, 200 Paarungen); Ausnahme nur Meisterdieb Stufe 2 mit Gold-Ast, Ast A gegen Ast B sonst zwischen 40 und 60 %", () => {
+    const result = runEvolutionCalibration(data, options({ cardIds: V2E2C_CARDS, repeats: 200 }));
+    expect(result.rows).toHaveLength(V2E2C_CARDS.length * 6);
+    const outliers = result.rows
+      .filter((r) => evolutionVerdict(r) === "zu stark" || evolutionVerdict(r) === "zu schwach")
+      .map((r) => `${r.cardId} ${r.kind} ${r.form.stage}${r.form.branch ?? ""}`);
+    // Goldene Hand (Ast A) erhält beim Frontsieg Gold; im Kampf darf sie schwächer bleiben (V2e2). Näher an 50 % kommt
+    // sie mit ganzzahligen Zuschlägen nicht: ein Lebenspunkt mehr kippt die Probe auf über 60 % (Bericht V2e2c).
+    expect(outliers).toEqual(["master_thief branches 2A"]);
+    const rate = (r: EvolutionProbeRow) => r.tally.wins / r.tally.fights;
+    for (const row of result.rows.filter((r) => r.kind === "branches" && r.cardId === "master_thief")) {
+      expect(row.nonCombat).toBe(true);
+      expect(rate(row), `master_thief Stufe ${row.form.stage}`).toBeGreaterThanOrEqual(0.15);
+      expect(rate(row), `master_thief Stufe ${row.form.stage}`).toBeLessThanOrEqual(0.5);
+    }
+    for (const row of result.rows.filter((r) => r.kind === "branches" && r.cardId !== "master_thief")) {
+      expect(rate(row), `${row.cardId} Stufe ${row.form.stage}`).toBeGreaterThanOrEqual(0.4);
+      expect(rate(row), `${row.cardId} Stufe ${row.form.stage}`).toBeLessThanOrEqual(0.6);
+    }
+  });
+});
