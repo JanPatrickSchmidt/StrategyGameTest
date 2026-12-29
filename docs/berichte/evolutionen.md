@@ -1,6 +1,6 @@
 # Evolutionen: Übersicht der Äste (Entwurf)
 
-Stand: 2026-12-28 (V2a–V2d, erste Kalibrierung V2e1, Anpassung V2e2a; Tabellen zeigen die angepassten Werte). Alle Äste sind **Entwürfe der Agenten** (Spec E-7, in den Daten `"draft": true`) und warten auf Jans Überarbeitung. Die Evolution ist weiter **ausgeschaltet** (`features.evolution: false`); ausprobieren lässt sie sich in der Simulation mit `npm run sim -- --games 100 --evolution --check`.
+Stand: 2026-12-29 (V2a–V2d, Kalibrierung V2e1, Anpassungen V2e2a–c, Gesamtmessung V2e2d, **Abnahme V2e3 bestanden**; Tabellen zeigen die angepassten Werte). Alle Äste sind **Entwürfe der Agenten** (Spec E-7, in den Daten `"draft": true`) und warten auf Jans Überarbeitung. Die Evolution ist weiter **ausgeschaltet** (`features.evolution: false`); ausprobieren lässt sie sich in der Simulation mit `npm run sim -- --games 100 --evolution --check`.
 
 So liest sich die Tabelle:
 
@@ -167,8 +167,38 @@ Alle anderen 140 Proben sind addiert „ok“ (125) oder „unsicher“ (15). As
 
 Für die Abnahme V2e3 bleibt zu entscheiden: Ausnahmeliste im Werkzeug mit Taschendieb Stufe 3, Meisterdieb Stufe 2 und (neu) Funkenreiter Stufe 3, alle drei mit Gold-Ast; Seelenhüter entweder um einen Punkt senken oder ebenfalls als Ausnahme führen. Vorschlag der Agenten: Abnahme nach der addierten Messung über fünf Seeds (strenger und weniger vom Zufall eines Seeds abhängig).
 
+## Abnahme V2e3 (2026-12-29)
+
+**Ergebnis: V2 abgenommen.** Die Abnahme ist jetzt Teil des Werkzeugs: `npm run calibrate:evolution -- --repeats 200 --seeds 1,2,3,4,5` prüft am Ende die Messung (bei mehreren Seeds alle addiert) und schreibt das Ergebnis als `abnahme.md` in den Ausgabeordner (Code `tools/sim/src/evolutionAcceptance.ts`, Tests „V2e3 …“). Geprüft wird:
+
+- **Jede Einheit hat zwei Äste:** alle 24 Einheitenkarten außer Tokens haben Ast A und B, die Inhalts-Prüfung nach E-6/E-7 meldet keinen Verstoß.
+- **Jede Probe im Ziel**, „unsicher“ (95-%-Bereich berührt das Ziel) oder eine **begründete Ausnahme** in derselben Richtung und nur bis zu deren Grenze (wie bei der Abnahme B0). Ausnahmen für Gold-Äste gelten nur, wenn die Probe eine Wirkung außerhalb des Kampfes hat.
+- **Simulation mit Evolution:** `npm run sim -- --games 100 --evolution --check` bestanden (100 von 100 Partien beendet, 13,8 Evolutionen je Partie, 0 Befunde).
+
+Messung: Gesamtmessung V2e2d, unverändert (die Kartendaten wurden in V2e3 nicht geändert; erneute Messung ergibt dieselbe CSV), Abnahme `docs/sim/evolution-2026-12-29/abnahme.md`. 144 Proben: 140 im Ziel oder „unsicher“, 4 begründete Ausnahmen, 0 offen.
+
+| Ausnahme | gemessen (addiert) | Grenze | Begründung |
+| --- | ---: | ---: | --- |
+| Taschendieb, Meuchler gegen Diebesfürst (Stufe 3) * | 67,4 % | höchstens 70,5 % | Ast B bringt Gold, darf im Kampf schwächer sein (F90) |
+| Funkenreiter, Feuersturmreiter gegen Beutefürst (Stufe 3) * | 65,3 % | höchstens 68,5 % | Ast B bringt Gold, derselbe Fall wie Taschendieb |
+| Meisterdieb, Goldene Hand gegen Assassine (Stufe 2) * | 22,4 % | mindestens 19 % | Ast A bringt Gold; keine ganzzahlige Form zwischen 40 und 60 % (V2e2c) |
+| Seelenhirte, Seelenhüter gegen Grundform (Stufe 2) | 97,2 % | höchstens 99 % | Zuschlag +3 ist schon die Untergrenze der E-6-Leitplanke; eine schwächere Fähigkeit kippt die Äste (siehe unten) |
+
+\* Wirkung auch außerhalb des Kampfes (Gold); die Probe misst sie nicht.
+
+**Seelenhüter senken?** Zwei Versuche, gemessen wie oben (Seeds 1–5 addiert, nur Seelenhirte):
+
+| Variante | Stufe 2 A gegen Grundform | Ast A gegen Ast B, Stufe 2 |
+| --- | ---: | ---: |
+| heute (Angriff +1, Leben +2, Schild 2) | 97,2 % (zu stark) | 47,0 % (ok) |
+| Schild 1 statt 2 | 94,2 % (unsicher) | 35,3 % (zu schwach) |
+| Angriff 0, Leben +3 | 96,9 % (zu stark) | 41,3 % (unsicher) |
+
+Weil das Gleichgewicht der Äste die Hauptfrage ist (F90), bleiben die Werte und der Seelenhüter steht als Ausnahme in der Liste. Frage dazu: F91.
+
 ## Noch offen
 
-- V2e3: Abnahme von V2 (Ausnahmen Taschendieb Stufe 3, Meisterdieb Stufe 2 und Funkenreiter Stufe 3 in die Liste im Werkzeug; Seelenhüter Stufe 2 anpassen oder als Ausnahme führen; siehe „Gesamtmessung V2e2d“).
+- Jans Überarbeitung der Äste (alle als Entwurf markiert, E-7) und Antworten auf F85–F91.
+- V3: Darstellung der Evolution im 3D-Client (E-8).
 
-Fragen dazu: `docs/FRAGEN_AN_JAN.md` (F85, F86, F87, F88, F90).
+Fragen dazu: `docs/FRAGEN_AN_JAN.md` (F85, F86, F87, F88, F90, F91).
