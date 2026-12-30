@@ -13,6 +13,7 @@
  */
 import { loadGameData, type PlayerView } from "@game/engine";
 import { cardRulesText } from "./cardRules";
+import { EVOLUTION_QUERY_KEY, evolutionFromQuery, withClientEvolution } from "./evolutionChoice";
 import { boughtInRound, boughtNote, CARD_ZONE_NAMES, cardCountText, ownCardOverview } from "./cardOverview";
 import { REPLAY_SPEEDS, type ReplaySpeed } from "./combatReplay";
 import { RoundReplayPlayer, roundReplay } from "./effectReplay";
@@ -31,7 +32,8 @@ import { formatState } from "./stateText";
 import { ruleHelp, stripRuleIds } from "./ruleHelp";
 import { ReplayHold, replayingMessage } from "./replayHold";
 
-const data = loadGameData();
+// V3a (M5): `?evolution=an` spielt mit eingeschaltetem Schalter Evolution (Standard aus).
+const data = withClientEvolution(loadGameData(), evolutionFromQuery(window.location.search));
 
 function element<T extends HTMLElement>(id: string): T {
   const found = document.getElementById(id);
@@ -439,6 +441,17 @@ buttons.newGame.addEventListener("click", () =>
     return `Neue Partie mit Seed ${session.options.seed}.`;
   }),
 );
+// V3a: Schalter Evolution im Menü; Umschalten lädt die Seite mit `?evolution=an` neu (neue Partie, gleicher Seed).
+{
+  const toggle = element<HTMLInputElement>("evolution-toggle");
+  toggle.checked = data.config.features.evolution;
+  toggle.addEventListener("change", () => {
+    const url = new URL(window.location.href);
+    if (toggle.checked) url.searchParams.set(EVOLUTION_QUERY_KEY, "an");
+    else url.searchParams.delete(EVOLUTION_QUERY_KEY);
+    window.location.assign(url);
+  });
+}
 // G1h: Knöpfe der Ergebnis-Einblendung.
 resultNewGame.addEventListener("click", () => {
   seedInput.value = String(nextSeed(session.options.seed));

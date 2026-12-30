@@ -197,6 +197,14 @@ export class PlanBuilder {
   }
 
   /**
+   * V3a: Sicht des Spielers zu Beginn der Planung, ohne geplante Aktionen. Nötig für Dinge, die der Entwurf schon
+   * vorwegnimmt, z. B. die automatische Astwahl der Evolution (E-4), die in `preview()` bereits erledigt ist.
+   */
+  startView(): PlayerView {
+    return playerView(this.source, this.player);
+  }
+
+  /**
    * Einheiten, die bewegt werden dürfen: nur solche, die es zu Beginn der Planung gab. IDs neu ausgespielter
    * Einheiten vergibt erst das Aufdecken (siehe `PlanningDraft.initialUnitIds`); ihren Ort wählt der Spieler
    * beim Ausspielen.

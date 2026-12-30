@@ -13,6 +13,7 @@ import { type ActionTarget, type GameData, type PlanningAction, type PlayerView,
 import { addBuy, boughtCounts, buyOptions, buySpending, depositText } from "./buyOffer";
 import { shopSections, shopToggleText } from "./shopBar";
 import { cardRulesLines, cardRulesText } from "./cardRules";
+import { choiceHint, choiceTitle, evolutionChoices, formLabel, formLines, setEvolution } from "./evolutionChoice";
 import { goldView, handCardViews } from "./handBar";
 import { applyTarget, type BoardSelection, isRelocatable, targetLocations, validSelection } from "./boardInput";
 import { locationName } from "./fieldNames";
@@ -339,6 +340,7 @@ export class PlanningPanel {
     }
     this.renderHeal(builder);
     this.renderBranch(builder);
+    this.renderEvolution(builder);
   }
 
   /**
@@ -434,6 +436,42 @@ export class PlanningPanel {
     const first = choice.options[0];
     const hint = choice.chosen ? "" : ` (ohne Wahl gilt ${first ? first.name : "der erste Ast"})`;
     this.root.append(el("div", { className: "row" }, el("span", { textContent: `Anführer Stufe 2 – Ast${hint}:` }), select, go));
+  }
+
+  /**
+   * V3a, E-4, E-8: Astwahl der Evolution. Je Einheit mit bereiter Evolution beide Formen nebeneinander mit Werten,
+   * neuen Schlüsselwörtern und Fähigkeiten; ein Klick auf eine Form plant die Wahl (oder ändert sie).
+   */
+  private renderEvolution(builder: PlanBuilder): void {
+    for (const choice of evolutionChoices(this.data, builder.startView(), builder.entries())) {
+      const forms = el("div", { className: "evolution-forms" });
+      for (const option of choice.options) {
+        const chosen = option.branch === choice.chosen;
+        const button = el(
+          "button",
+          { className: `evolution-form${chosen ? " chosen" : ""}`, title: formLines(option).join("\n") },
+          el("strong", { textContent: formLabel(option) }),
+          ...formLines(option).map((line) => el("span", { className: "evolution-line", textContent: line })),
+        );
+        button.setAttribute("aria-pressed", String(chosen));
+        button.dataset["unitId"] = String(choice.unitId);
+        button.dataset["branch"] = option.branch;
+        button.addEventListener("click", () => {
+          const reason = setEvolution(builder, choice.unitId, option.branch);
+          this.change(reason ? `Nicht möglich: ${reasonText(reason)}` : `${choice.unitName} entwickelt sich zu ${option.formName}.`);
+        });
+        forms.append(button);
+      }
+      this.root.append(
+        el(
+          "div",
+          { className: "evolution-choice" },
+          el("p", { className: "evolution-title", textContent: `${choiceTitle(choice)} – Ast wählen:` }),
+          forms,
+          el("p", { className: "hint", textContent: choiceHint(choice) }),
+        ),
+      );
+    }
   }
 
   /** Auswahlliste mit Gruppen (z. B. Felder nach Arena); Wert = Index in `options`, optional mit leerem Eintrag. */
