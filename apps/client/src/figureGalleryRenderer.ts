@@ -98,7 +98,7 @@ export function createGalleryRenderer(engine: AbstractEngine, packs: readonly Fi
     render(entry, shot) {
       current?.material?.dispose();
       current?.dispose();
-      const model = figureVariant(resolveFigureModel(packs, entry.key, entry.shape), { stars: shot.stars, leader: entry.group === "leader" });
+      const model = figureVariant(resolveFigureModel(packs, entry.key, entry.shape), { stars: shot.stars, leader: entry.group === "leader", evolution: shot.evolution });
       const mesh = buildFigureMesh(scene, `gallery-${entry.key}`, model, { accent: playerColorHex(shot.player), wounded: shot.wounded });
       mesh.renderOutline = true;
       mesh.outlineColor = EDGE;

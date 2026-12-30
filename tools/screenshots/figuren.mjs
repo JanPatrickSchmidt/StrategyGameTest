@@ -39,6 +39,7 @@ const shots = [
   { file: "03-sternstufen", query: "zeigen=stars&farbe=0" },
   { file: "04-verwundet", query: "zeigen=wounded&farbe=1" },
   { file: "05-blickwinkel", query: "zeigen=views&farbe=2" },
+  { file: "06-evolution", query: "zeigen=evolution&farbe=0" },
 ];
 
 await mkdir(outDir, { recursive: true });

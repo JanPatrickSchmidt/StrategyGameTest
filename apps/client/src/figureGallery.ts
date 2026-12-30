@@ -4,7 +4,7 @@
  * welchem Blickwinkel sie aufgenommen werden. Gezeichnet wird in `figureGalleryPage.ts`.
  */
 import type { GameData } from "@game/engine";
-import { figureModelKey, figureRadius, figureHeight, figureVariant, type FigurePack, resolveFigureModel } from "./figureModel";
+import { type FigureEvolution, figureModelKey, figureRadius, figureHeight, figureVariant, type FigurePack, resolveFigureModel } from "./figureModel";
 import { PLAYER_COLORS } from "./playerColors";
 import type { FigureShape } from "./unitFigures";
 
@@ -23,6 +23,8 @@ export interface GalleryEntry {
   className: string;
   /** Kosten der Karte (nicht bei Anführern und Tokens). */
   cost?: number;
+  /** V3b (E-3, E-8): Namen der Evolutionsformen je Stufe und Ast, z. B. `{ "2A": "Vorkämpfer" }`; fehlt = keine Äste. */
+  evolutionNames?: Readonly<Record<string, string>>;
 }
 
 /** Blickwinkel der Aufnahmen (Babylon `ArcRotateCamera`: alpha um die Hochachse, beta von oben gemessen). */
@@ -44,7 +46,7 @@ export const GALLERY_VIEWS: Readonly<Record<GalleryView, { alpha: number; beta: 
 export const PLAYER_COLOR_NAMES: readonly string[] = ["Blau", "Rot", "Grün", "Ocker"];
 
 /** Zusammenstellungen der Seite: was je Figur nebeneinander steht. */
-export type GalleryMode = "overview" | "colors" | "stars" | "wounded" | "views";
+export type GalleryMode = "overview" | "colors" | "stars" | "wounded" | "views" | "evolution";
 
 export const GALLERY_MODES: readonly { mode: GalleryMode; label: string }[] = [
   { mode: "overview", label: "Übersicht" },
@@ -52,6 +54,15 @@ export const GALLERY_MODES: readonly { mode: GalleryMode; label: string }[] = [
   { mode: "stars", label: "Sternstufen" },
   { mode: "wounded", label: "Verwundet" },
   { mode: "views", label: "Blickwinkel" },
+  { mode: "evolution", label: "Evolution" },
+];
+
+/** V3b (E-8): die gezeigten Evolutionsformen in der Reihenfolge der Zusammenstellung „Evolution“. */
+export const GALLERY_EVOLUTIONS: readonly FigureEvolution[] = [
+  { stage: 2, branch: "A" },
+  { stage: 3, branch: "A" },
+  { stage: 2, branch: "B" },
+  { stage: 3, branch: "B" },
 ];
 
 /** Eine Aufnahme einer Figur. */
@@ -61,6 +72,8 @@ export interface GalleryTile {
   wounded: boolean;
   view: GalleryView;
   caption: string;
+  /** V3b (E-8): Evolutionsform; fehlt = Grundform. */
+  evolution?: FigureEvolution;
 }
 
 const CLASS_ORDER = ["warrior", "mage", "rogue", "shaman"];
@@ -103,6 +116,16 @@ export function galleryEntries(data: GameData): GalleryEntry[] {
       className: className(card.class),
       cost: card.cost,
       classId: card.class,
+      ...(card.evolution
+        ? {
+            evolutionNames: {
+              "2A": card.evolution.branches.A.stages["2"].name,
+              "3A": card.evolution.branches.A.stages["3"].name,
+              "2B": card.evolution.branches.B.stages["2"].name,
+              "3B": card.evolution.branches.B.stages["3"].name,
+            },
+          }
+        : {}),
     });
   }
   units.sort((a, b) => classRank(a.classId) - classRank(b.classId) || (a.cost ?? 0) - (b.cost ?? 0) || a.name.localeCompare(b.name, "de"));
@@ -115,7 +138,7 @@ export function hasStars(entry: Pick<GalleryEntry, "group">): boolean {
 }
 
 /** Die Aufnahmen einer Figur in einer Zusammenstellung; `player` ist die gewählte Spielerfarbe. */
-export function galleryTiles(entry: Pick<GalleryEntry, "group">, mode: GalleryMode, player: number): GalleryTile[] {
+export function galleryTiles(entry: Pick<GalleryEntry, "group" | "evolutionNames">, mode: GalleryMode, player: number): GalleryTile[] {
   const base: GalleryTile = { player, stars: 1, wounded: false, view: "front", caption: "" };
   switch (mode) {
     case "overview":
@@ -136,6 +159,18 @@ export function galleryTiles(entry: Pick<GalleryEntry, "group">, mode: GalleryMo
         view,
         caption: view === "front" ? "vorn" : view === "gameOwn" ? "eigene (Spielkamera)" : "Gegenüber (Spielkamera)",
       }));
+    case "evolution": {
+      // E-1: Tokens und Anführer entwickeln sich nicht.
+      const names = entry.evolutionNames;
+      if (entry.group !== "unit" || !names) return [{ ...base, caption: entry.group === "leader" ? "Anführer: keine Evolution" : "entwickelt sich nicht (E-1)" }];
+      return [
+        { ...base, caption: "Grundform" },
+        ...GALLERY_EVOLUTIONS.map((evolution) => {
+          const tag = `${evolution.stage}${evolution.branch}`;
+          return { ...base, evolution, caption: `St.${tag} ${names[tag] ?? ""}`.trim() };
+        }),
+      ];
+    }
   }
 }
 
@@ -152,6 +187,11 @@ export function modeStars(mode: GalleryMode): readonly (1 | 2 | 3)[] {
   return mode === "stars" ? [1, 2, 3] : [1];
 }
 
+/** V3b: Evolutionsformen, die eine Zusammenstellung zeigt (`undefined` = Grundform), für den Bildausschnitt. */
+export function modeEvolutions(mode: GalleryMode): readonly (FigureEvolution | undefined)[] {
+  return mode === "evolution" ? [undefined, ...GALLERY_EVOLUTIONS] : [undefined];
+}
+
 /**
  * Gemeinsamer Bildausschnitt aller Aufnahmen einer Zusammenstellung: Höhe und Radius der größten gezeigten Fassung
  * (bei „Sternstufen“ ★3, sonst ★1 bzw. Anführer). Alle Figuren einer Zusammenstellung erscheinen im selben Maßstab,
@@ -161,12 +201,16 @@ export function galleryFrame(
   packs: readonly FigurePack[],
   entries: readonly Pick<GalleryEntry, "key" | "shape" | "group">[],
   stars: readonly (1 | 2 | 3)[] = [1, 2, 3],
+  evolutions: readonly (FigureEvolution | undefined)[] = [undefined],
 ): { height: number; radius: number } {
   let height = 0;
   let radius = 0;
   for (const entry of entries) {
     const model = resolveFigureModel(packs, entry.key, entry.shape);
-    const variants = entry.group === "leader" ? [figureVariant(model, { stars: 1, leader: true })] : stars.map((s) => figureVariant(model, { stars: s, leader: false }));
+    const variants =
+      entry.group === "leader"
+        ? [figureVariant(model, { stars: 1, leader: true })]
+        : stars.flatMap((s) => (entry.group === "unit" ? evolutions : [undefined]).map((evolution) => figureVariant(model, { stars: s, leader: false, evolution })));
     for (const v of variants) {
       height = Math.max(height, figureHeight(v));
       radius = Math.max(radius, figureRadius(v));

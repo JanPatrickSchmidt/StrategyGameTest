@@ -92,7 +92,7 @@ import { type CameraGoal, glideCamera } from "./cameraGlide";
 import type { ViewMode } from "./viewToggle";
 import { playerName, seatLabelText } from "./stateText";
 import { type FigureShape, figureSourceKey, modelKeyForShape, unitBadgeText, unitFigures } from "./unitFigures";
-import { facingAngle, figureHeight, type FigurePack, figureVariant, resolveFigureModel } from "./figureModel";
+import { facingAngle, type FigureEvolution, figureHeight, type FigurePack, figureVariant, resolveFigureModel } from "./figureModel";
 import { buildFigureMesh } from "./figureMesh";
 import { CODE_FIGURE_PACK } from "./figurePack";
 
@@ -342,6 +342,8 @@ interface FigureSourceSpec {
   owner: PlayerIndex;
   wounded: boolean;
   stars: 1 | 2 | 3;
+  /** V3b (E-8): Evolutionsform der Figur; fehlt = Grundform. */
+  evolution?: FigureEvolution | undefined;
 }
 
 export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneOptions): BoardScene {
@@ -463,7 +465,7 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
     const key = figureSourceKey(figure);
     let source = figureSources.get(key);
     if (!source) {
-      const model = figureVariant(resolveFigureModel(FIGURE_PACKS, figure.modelKey, figure.shape), { stars: figure.stars, leader: figure.shape === "leader" });
+      const model = figureVariant(resolveFigureModel(FIGURE_PACKS, figure.modelKey, figure.shape), { stars: figure.stars, leader: figure.shape === "leader", evolution: figure.evolution });
       const mesh = buildFigureMesh(scene, `figure-${key}`, model, { accent: playerColorHex(figure.owner), wounded: figure.wounded });
       mesh.renderOutline = true;
       mesh.outlineColor = EDGE;
@@ -480,7 +482,7 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
     return figureSource(figure).height + BADGE_GAP;
   }
 
-  const figures = new Map<UnitId, { mesh: InstancedMesh; key: string; badge: TextBadge; stars: 1 | 2 | 3 }>();
+  const figures = new Map<UnitId, { mesh: InstancedMesh; key: string; badge: TextBadge; stars: 1 | 2 | 3; evolution?: FigureEvolution | undefined }>();
 
   function updateFigures(view: PlayerView, built: BoardLayout): void {
     const current = unitFigures(options.data, view, built);
@@ -500,7 +502,7 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
         badge.mesh.renderingGroupId = 1;
         const instance = figureSource(figure).mesh.createInstance(`unit${figure.unitId}`);
         instance.metadata = { unitId: figure.unitId, castsShadow: true };
-        entry = { mesh: instance, key, badge, stars: figure.stars };
+        entry = { mesh: instance, key, badge, stars: figure.stars, evolution: figure.evolution };
         figures.set(figure.unitId, entry);
       }
       entry.badge.setText(unitBadgeText(figure), figure.wounded ? "#c9c2b6" : "#fbf3e2", badgeBackground(figure.owner));
@@ -850,7 +852,8 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
       if (offset) f.position = { x: f.position.x + offset.x, z: f.position.z + offset.z };
       const key = `${f.arena}:${f.unitId}`;
       seen.add(key);
-      const spec: FigureSourceSpec = { shape: f.shape, modelKey: modelKeyForShape(f.shape, f.sourceId), owner: f.player, wounded: false, stars: figures.get(f.unitId)?.stars ?? 1 };
+      const boardEntry = figures.get(f.unitId);
+      const spec: FigureSourceSpec = { shape: f.shape, modelKey: modelKeyForShape(f.shape, f.sourceId), owner: f.player, wounded: false, stars: boardEntry?.stars ?? 1, evolution: boardEntry?.evolution };
       const shapeKey = figureSourceKey(spec);
       let entry = replayFigures.get(key);
       if (entry && entry.shapeKey !== shapeKey) {

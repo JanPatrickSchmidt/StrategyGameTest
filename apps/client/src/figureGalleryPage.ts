@@ -6,7 +6,7 @@
  */
 import { Engine } from "@babylonjs/core";
 import { loadGameData } from "@game/engine";
-import { entryLabel, GALLERY_MODES, type GalleryEntry, galleryEntries, galleryFrame, type GalleryMode, modeStars, type GalleryGroup, galleryTiles, PLAYER_COLOR_NAMES } from "./figureGallery";
+import { entryLabel, GALLERY_MODES, type GalleryEntry, galleryEntries, galleryFrame, type GalleryMode, modeEvolutions, modeStars, type GalleryGroup, galleryTiles, PLAYER_COLOR_NAMES } from "./figureGallery";
 import { createGalleryRenderer } from "./figureGalleryRenderer";
 import type { FigurePack } from "./figureModel";
 import { CODE_FIGURE_PACK } from "./figurePack";
@@ -116,7 +116,7 @@ async function draw(): Promise<void> {
     gallery.append(h2, grid);
   }
 
-  renderer.setFrame(galleryFrame(PACKS, entries, modeStars(mode)));
+  renderer.setFrame(galleryFrame(PACKS, entries, modeStars(mode), modeEvolutions(mode)));
   for (let i = 0; i < jobs.length; i++) {
     const job = jobs[i];
     if (!job) continue;

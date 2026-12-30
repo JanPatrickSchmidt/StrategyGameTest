@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { loadGameData } from "@game/engine";
 import {
   entryLabel,
+  GALLERY_EVOLUTIONS,
   GALLERY_MODES,
   GALLERY_VIEWS,
   galleryEntries,
@@ -13,6 +14,7 @@ import {
   galleryHalfExtent,
   galleryTiles,
   hasStars,
+  modeEvolutions,
   modeStars,
   PLAYER_COLOR_NAMES,
 } from "./figureGallery";
@@ -54,7 +56,7 @@ describe("G2b Figuren-Übersicht", () => {
     const unit = { group: "unit" as const };
     const leader = { group: "leader" as const };
     const token = { group: "token" as const };
-    expect(GALLERY_MODES.map((m) => m.mode)).toEqual(["overview", "colors", "stars", "wounded", "views"]);
+    expect(GALLERY_MODES.map((m) => m.mode)).toEqual(["overview", "colors", "stars", "wounded", "views", "evolution"]);
     expect(galleryTiles(unit, "overview", 2)).toEqual([{ player: 2, stars: 1, wounded: false, view: "front", caption: "" }]);
     const colors = galleryTiles(unit, "colors", 0);
     expect(colors.map((t) => t.player)).toEqual([0, 1, 2, 3]);
@@ -107,7 +109,7 @@ describe("G2b Figuren-Übersicht", () => {
     const engine = new NullEngine();
     const renderer = createGalleryRenderer(engine, [CODE_FIGURE_PACK], galleryFrame([CODE_FIGURE_PACK], entries, [1]));
     for (const mode of GALLERY_MODES) {
-      renderer.setFrame(galleryFrame([CODE_FIGURE_PACK], entries, modeStars(mode.mode)));
+      renderer.setFrame(galleryFrame([CODE_FIGURE_PACK], entries, modeStars(mode.mode), modeEvolutions(mode.mode)));
       for (const e of entries) {
         for (const tile of galleryTiles(e, mode.mode, 1)) {
           const mesh = renderer.render(e, tile);
@@ -122,6 +124,37 @@ describe("G2b Figuren-Übersicht", () => {
     expect(renderer.scene.meshes.length).toBe(2);
     renderer.dispose();
     engine.dispose();
+  });
+
+  it("V3b, E-1, E-8: Zusammenstellung „Evolution“ – Grundform und vier Formen mit Namen aus den Daten; Anführer und Tokens ohne", () => {
+    const recruit = entries.find((e) => e.key === "recruit")!;
+    const card = data.cards.get("recruit");
+    if (card?.type !== "unit" || !card.evolution) throw new Error("recruit ohne Äste");
+    const tiles = galleryTiles(recruit, "evolution", 1);
+    expect(tiles.map((t) => t.evolution)).toEqual([undefined, ...GALLERY_EVOLUTIONS]);
+    expect(tiles.map((t) => t.caption)).toEqual([
+      "Grundform",
+      `St.2A ${card.evolution.branches.A.stages["2"].name}`,
+      `St.3A ${card.evolution.branches.A.stages["3"].name}`,
+      `St.2B ${card.evolution.branches.B.stages["2"].name}`,
+      `St.3B ${card.evolution.branches.B.stages["3"].name}`,
+    ]);
+    for (const e of entries) {
+      if (e.group === "unit") expect(galleryTiles(e, "evolution", 0), e.key).toHaveLength(5);
+      else {
+        expect(e.evolutionNames, e.key).toBeUndefined();
+        const only = galleryTiles(e, "evolution", 0);
+        expect(only, e.key).toHaveLength(1);
+        expect(only[0]?.evolution, e.key).toBeUndefined();
+      }
+    }
+    // Der Bildausschnitt fasst auch die größte Evolutionsform (Stufe 3).
+    const plain = galleryFrame([CODE_FIGURE_PACK], entries, [1]);
+    const evolved = galleryFrame([CODE_FIGURE_PACK], entries, modeStars("evolution"), modeEvolutions("evolution"));
+    expect(evolved.height).toBeGreaterThan(plain.height);
+    for (const e of entries.filter((x) => x.group === "unit"))
+      for (const evolution of GALLERY_EVOLUTIONS)
+        expect(figureHeight(figureVariant(CODE_FIGURE_PACK.model(e.key)!, { stars: 1, leader: false, evolution }))).toBeLessThanOrEqual(evolved.height + 1e-9);
   });
 
   it("G2b: die Seite figuren.html liegt neben der Partie und wird mit gebaut", () => {

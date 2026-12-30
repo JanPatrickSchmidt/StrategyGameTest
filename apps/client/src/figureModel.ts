@@ -168,11 +168,106 @@ function plinth(diameter: number): FigurePart[] {
   return [cyl(diameter, 0.07, diameter * 0.96, [0, 0.035, 0], "accent", undefined, 12), cyl(diameter * 0.68, 0.08, diameter * 0.66, [0, 0.045, 0], "dark", undefined, 12)];
 }
 
+// ---------------------------------------------------------------------------------------------------------------
+// Evolutionsformen (V3b, Spec erweiterungen.md E-8)
+
+/** E-2, E-8: entwickelte Form einer Karten-Einheit (Stufe 2 oder 3 mit gewähltem Ast). Stufe 1 = keine Angabe. */
+export interface FigureEvolution {
+  stage: 2 | 3;
+  branch: "A" | "B";
+}
+
+/** E-8: Größe der entwickelten Figur gegenüber der Grundform (zusätzlich zur Sternstufe). */
+export const EVOLUTION_SCALE: Readonly<Record<2 | 3, number>> = { 2: 1.08, 3: 1.16 };
+
+/** Kurzzeichen einer Evolutionsform für Schlüssel und Schild, z. B. „2A“. */
+export function evolutionTag(evolution: FigureEvolution): string {
+  return `${evolution.stage}${evolution.branch}`;
+}
+
+/** Ring aus kleinen Kugeln (Heiligenschein, Aura). */
+function beadRing(count: number, radius: number, y: number, bead: number, tone: FigureTone): FigurePart[] {
+  const parts: FigurePart[] = [];
+  for (let i = 0; i < count; i++) {
+    const a = (i / count) * Math.PI * 2;
+    parts.push(ball(bead, [Math.cos(a) * radius, y, Math.sin(a) * radius], tone, 4));
+  }
+  return parts;
+}
+
+/** Oberkante einer Form. */
+function partTop(p: FigurePart): number {
+  return Math.max(...partCorners(p).map((c) => c[1]));
+}
+
+/**
+ * E-8: Oberkante des Kopfes samt Helm oder Hut, ohne hoch aufragende Speere, Stäbe und Banner: höchster Kopf
+ * (Kugel in Hautfarbe), dazu Teile nahe der Mittelachse, die höchstens wenig darüber hinausragen. Ohne Kopf
+ * (Geister, Totempfahl) die ganze Höhe.
+ */
+export function headTop(model: Pick<FigureModel, "parts">): number {
+  const heads = model.parts.filter((p) => p.shape === "sphere" && p.tone.startsWith("skin"));
+  if (heads.length === 0) return figureHeight(model);
+  const head = Math.max(...heads.map(partTop));
+  let top = head;
+  for (const p of model.parts) {
+    if (Math.hypot(p.at[0], p.at[2]) > 0.22) continue;
+    const t = partTop(p);
+    if (t <= head + 0.45) top = Math.max(top, t);
+  }
+  return top;
+}
+
+/**
+ * E-8: Zusätze einer Evolutionsform in den Koordinaten der Grundform (werden mit ihr vergrößert). Die Grundform
+ * bleibt erkennbar; die Zusätze geben jedem Ast eine eigene Silhouette und Farbe, Stufe 3 mehr und Gold:
+ * - Ast A: Zackenkrone über dem Kopf und Schulterdornen (warm: Rost, auf Stufe 3 Gold mit leuchtender Spitze).
+ * - Ast B: schwebender Heiligenschein und Rückenschild (kühl: Geisterblau, auf Stufe 3 leuchtend mit Kristall
+ *   über dem Kopf und Aura-Splittern am Fuß).
+ */
+export function evolutionParts(model: Pick<FigureModel, "parts">, evolution: FigureEvolution): FigurePart[] {
+  const h = headTop(model);
+  const shoulder = Math.min(0.32, Math.max(0.2, figureRadius(model) * 0.6));
+  const parts: FigurePart[] = [];
+  if (evolution.branch === "A") {
+    const tone: FigureTone = evolution.stage === 3 ? "gold" : "rust";
+    const spikes = evolution.stage === 3 ? 5 : 3;
+    for (let i = 0; i < spikes; i++) {
+      const x = (i - (spikes - 1) / 2) * 0.09;
+      const tall = 0.18 + (i === (spikes - 1) / 2 ? 0.1 : 0) + (evolution.stage === 3 ? 0.04 : 0);
+      parts.push(cyl(0.08, tall, 0, [x, h + 0.02 + tall / 2, 0], tone, [0, 0, -x * 1.6], 4));
+    }
+    const thorn = evolution.stage === 3 ? 0.3 : 0.22;
+    for (const side of [-1, 1]) parts.push(cyl(0.1, thorn, 0, [side * shoulder, h * 0.72, 0], evolution.stage === 3 ? "gold" : "metal", [0, 0, -side * 0.9], 4));
+    if (evolution.stage === 3) parts.push(ball(0.09, [0, h + 0.4, 0], "glow", 5));
+    return parts;
+  }
+  const haloY = h + 0.13;
+  parts.push(...beadRing(evolution.stage === 3 ? 10 : 8, evolution.stage === 3 ? 0.24 : 0.2, haloY, 0.075, evolution.stage === 3 ? "glow" : "spirit"));
+  parts.push(box(evolution.stage === 3 ? 0.46 : 0.38, h * 0.42, 0.05, [0, h * 0.58, -shoulder * 0.9], evolution.stage === 3 ? "silver" : "spirit", [-0.15, 0, 0]));
+  if (evolution.stage === 3) {
+    parts.push(cyl(0.12, 0.16, 0, [0, haloY + 0.16, 0], "spirit", undefined, 4), cyl(0.12, 0.1, 0, [0, haloY + 0.04, 0], "spirit", [Math.PI, 0, 0], 4));
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2 + 0.3;
+      parts.push(cyl(0.07, 0.16, 0, [Math.cos(a) * 0.36, 0.08, Math.sin(a) * 0.36], "spirit", undefined, 3));
+    }
+  }
+  return parts;
+}
+
+/** E-8: Grundform mit den Zusätzen einer Evolutionsform, vergrößert um `EVOLUTION_SCALE` (ohne Sockel). */
+export function evolvedModel(model: FigureModel, evolution: FigureEvolution | undefined): FigureModel {
+  if (!evolution) return model;
+  return { key: `${model.key}@${evolutionTag(evolution)}`, parts: scaled([...model.parts, ...evolutionParts(model, evolution)], EVOLUTION_SCALE[evolution.stage]) };
+}
+
 /**
  * Darstellbare Fassung einer Figur: vergrößert nach Sternstufe, auf einem Sockel; ★2 mit Silberring, ★3 mit
  * Goldring und Goldspitzen; Anführer (ohne Sterne, R-15.3) auf breitem Sockel mit Goldrand.
+ * V3b (E-8): Karten-Einheiten mit Evolutionsform tragen deren Zusätze und sind größer (`evolvedModel`).
  */
-export function figureVariant(model: FigureModel, opts: { stars: 1 | 2 | 3; leader: boolean }): FigureModel {
+export function figureVariant(source: FigureModel, opts: { stars: 1 | 2 | 3; leader: boolean; evolution?: FigureEvolution }): FigureModel {
+  const model = opts.leader ? source : evolvedModel(source, opts.evolution);
   const s = opts.leader ? LEADER_BOARD_SCALE : STAR_SCALE[opts.stars];
   const parts: FigurePart[] = [];
   if (opts.leader) {
