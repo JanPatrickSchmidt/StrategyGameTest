@@ -16,7 +16,7 @@ import type { WorldPoint } from "./boardLayout";
  * Hiebspur (Nahkampf) und Staub (Aufprall). G4c: Tinte (Fähigkeiten, Wirken, Beschwörung), Schutz (Schild) und
  * Heilung (`spellEffects.ts`). G4d: Asche (zerfallende Figur, `deathEffects.ts`).
  */
-export type ParticleKind = "spark" | "shieldSpark" | "ember" | "slash" | "dust" | "ink" | "ward" | "heal" | "ash";
+export type ParticleKind = "spark" | "shieldSpark" | "ember" | "slash" | "dust" | "ink" | "ward" | "heal" | "ash" | "glow";
 
 /** RGB-Farbe mit Werten von 0 bis 1. */
 export type Rgb = readonly [number, number, number];
@@ -62,6 +62,8 @@ export const PARTICLE_STYLES: Record<ParticleKind, ParticleStyle> = {
   // G4d: Asche – Flocken lösen sich noch glimmend (warmes Orange-Grau) und werden zu hellem Aschgrau; steigen
   // langsam auf und treiben auseinander (geringe Schwerkraft), nicht dunkler als der Boden.
   ash: { hot: [0.95, 0.62, 0.38], cold: [0.5, 0.48, 0.45], size: 0.11, reach: [0.15, 0.6], lift: [0.45, 1.2], gravity: 0.5, spread: 0 },
+  // V3c: Licht einer Evolution – warmes Goldweiß, verglüht zu dunklem Bernstein (`evolutionEffects.ts`).
+  glow: { hot: [1, 0.93, 0.66], cold: [0.55, 0.36, 0.1], size: 0.14, reach: [0, 0], lift: [0, 0], gravity: 0, spread: 0 },
 };
 
 /** Dauer eines Funken-Ausstoßes in Ticks (bei 1×: 20 Ticks je Sekunde). */

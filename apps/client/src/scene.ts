@@ -75,7 +75,7 @@ import type { GameData, PlayerIndex, PlayerView, UnitId, UnitLocation } from "@g
 import type { RoundReplayPlayer } from "./effectReplay";
 import { fighterBadgeText } from "./replayAnimation";
 import { type CombatEffects, effectParticles, type EffectTone } from "./replayEffects";
-import { roundFrame } from "./roundAnimation";
+import { EVOLUTION_LIFT, EVOLUTION_PULSE_SCALE, roundFrame } from "./roundAnimation";
 import {
   type BoardLayout,
   buildBoardLayout,
@@ -92,7 +92,7 @@ import { type CameraGoal, glideCamera } from "./cameraGlide";
 import type { ViewMode } from "./viewToggle";
 import { playerName, seatLabelText } from "./stateText";
 import { type FigureShape, figureSourceKey, modelKeyForShape, unitBadgeText, unitFigures } from "./unitFigures";
-import { facingAngle, type FigureEvolution, figureHeight, type FigurePack, figureVariant, resolveFigureModel } from "./figureModel";
+import { facingAngle, type FigureEvolution, figureHeight, sameEvolution, type FigurePack, figureVariant, resolveFigureModel } from "./figureModel";
 import { buildFigureMesh } from "./figureMesh";
 import { CODE_FIGURE_PACK } from "./figurePack";
 
@@ -482,7 +482,20 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
     return figureSource(figure).height + BADGE_GAP;
   }
 
-  const figures = new Map<UnitId, { mesh: InstancedMesh; key: string; badge: TextBadge; stars: 1 | 2 | 3; evolution?: FigureEvolution | undefined }>();
+  /** Brett-Figur einer Einheit; V3c: mit allem, was eine Wiedergabe-Figur derselben Einheit in neuer Form braucht. */
+  interface BoardFigure {
+    mesh: InstancedMesh;
+    key: string;
+    badge: TextBadge;
+    stars: 1 | 2 | 3;
+    evolution?: FigureEvolution | undefined;
+    shape: FigureShape;
+    modelKey: string;
+    owner: PlayerIndex;
+    wounded: boolean;
+    badgeText: string;
+  }
+  const figures = new Map<UnitId, BoardFigure>();
 
   function updateFigures(view: PlayerView, built: BoardLayout): void {
     const current = unitFigures(options.data, view, built);
@@ -502,10 +515,22 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
         badge.mesh.renderingGroupId = 1;
         const instance = figureSource(figure).mesh.createInstance(`unit${figure.unitId}`);
         instance.metadata = { unitId: figure.unitId, castsShadow: true };
-        entry = { mesh: instance, key, badge, stars: figure.stars, evolution: figure.evolution };
+        entry = {
+          mesh: instance,
+          key,
+          badge,
+          stars: figure.stars,
+          evolution: figure.evolution,
+          shape: figure.shape,
+          modelKey: figure.modelKey,
+          owner: figure.owner,
+          wounded: figure.wounded,
+          badgeText: "",
+        };
         figures.set(figure.unitId, entry);
       }
-      entry.badge.setText(unitBadgeText(figure), figure.wounded ? "#c9c2b6" : "#fbf3e2", badgeBackground(figure.owner));
+      entry.badgeText = unitBadgeText(figure);
+      entry.badge.setText(entry.badgeText, figure.wounded ? "#c9c2b6" : "#fbf3e2", badgeBackground(figure.owner));
       entry.badge.mesh.position.set(figure.position.x, FIGURE_BASE + badgeHeight(figure) - BADGE_HALF_HEIGHT, figure.position.z);
       const mesh = entry.mesh;
       mesh.position.set(figure.position.x, FIGURE_BASE, figure.position.z);
@@ -835,9 +860,16 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
     const effects = frame.effects;
     // C4c2b: Einheiten ohne Kampf (z. B. vor dem Kampf besiegt) als Brett-Figur, ausblendend.
     setBoardFiguresVisible(false);
+    /** V3c: Brett-Figuren, die gerade ihre Form wechseln; sie stehen als Wiedergabe-Figur in der neuen Form da. */
+    const evolvingBoardUnits: { unit: UnitId; opacity: number; entry: BoardFigure; evolution: FigureEvolution | undefined }[] = [];
     for (const b of frame.boardUnits) {
       const entry = figures.get(b.unit);
       if (!entry) continue;
+      const evolution = frame.evolutions.get(b.unit) ?? entry.evolution;
+      if (frame.evolutionPulse.has(b.unit) || !sameEvolution(evolution, entry.evolution)) {
+        evolvingBoardUnits.push({ unit: b.unit, opacity: b.opacity, entry, evolution });
+        continue;
+      }
       entry.mesh.isVisible = true;
       entry.mesh.scaling.setAll(Math.max(0.01, b.opacity));
       entry.badge.mesh.isVisible = true;
@@ -853,7 +885,15 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
       const key = `${f.arena}:${f.unitId}`;
       seen.add(key);
       const boardEntry = figures.get(f.unitId);
-      const spec: FigureSourceSpec = { shape: f.shape, modelKey: modelKeyForShape(f.shape, f.sourceId), owner: f.player, wounded: false, stars: boardEntry?.stars ?? 1, evolution: boardEntry?.evolution };
+      // V3c: Form nach den schon gezeigten Evolutionen dieser Runde, sonst wie vor der Runde.
+      const spec: FigureSourceSpec = {
+        shape: f.shape,
+        modelKey: modelKeyForShape(f.shape, f.sourceId),
+        owner: f.player,
+        wounded: false,
+        stars: boardEntry?.stars ?? 1,
+        evolution: frame.evolutions.get(f.unitId) ?? boardEntry?.evolution,
+      };
       const shapeKey = figureSourceKey(spec);
       let entry = replayFigures.get(key);
       if (entry && entry.shapeKey !== shapeKey) {
@@ -874,8 +914,11 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
       }
       // G4d: Sterbende sinken ins Feld, sacken zusammen, kippen zur Seite und blenden erst dann aus.
       const pose = deathPose(f.dying ?? 0, key);
-      entry.mesh.position.set(f.position.x, FIGURE_BASE - pose.sink, f.position.z);
-      entry.mesh.scaling.set(pose.scaleXZ, pose.scaleY, pose.scaleXZ);
+      // V3c: beim Formwechsel schwillt die Figur an und hebt sich leicht.
+      const pulse = frame.evolutionPulse.get(f.unitId) ?? 0;
+      const grow = 1 + EVOLUTION_PULSE_SCALE * pulse;
+      entry.mesh.position.set(f.position.x, FIGURE_BASE - pose.sink + EVOLUTION_LIFT * pulse, f.position.z);
+      entry.mesh.scaling.set(pose.scaleXZ * grow, pose.scaleY * grow, pose.scaleXZ * grow);
       entry.mesh.visibility = f.dying === undefined ? f.opacity : pose.visibility;
       // Betäubte Figuren kippen leicht hin und her.
       entry.mesh.rotation.z = f.dying !== undefined ? pose.tilt : f.stunned ? 0.18 * Math.sin(performance.now() / 90) : 0;
@@ -911,6 +954,38 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
       entry.mesh.rotation.z = 0;
       entry.badge.setText(fighterBadgeText({ hp: b.hp, shield: b.shield, stunned: false }), "#fbf3e2", badgeBackground(b.owner));
       entry.badge.mesh.position.set(b.position.x, FIGURE_BASE + entry.badgeHeight - BADGE_HALF_HEIGHT, b.position.z);
+      entry.badge.mesh.visibility = b.opacity;
+    }
+    // V3c: Brett-Figuren ohne Kampf, die sich gerade entwickeln (z. B. in der Reserve), in alter bzw. neuer Form.
+    for (const b of evolvingBoardUnits) {
+      const key = `evolve:${b.unit}`;
+      seen.add(key);
+      const spec: FigureSourceSpec = { shape: b.entry.shape, modelKey: b.entry.modelKey, owner: b.entry.owner, wounded: b.entry.wounded, stars: b.entry.stars, evolution: b.evolution };
+      const shapeKey = figureSourceKey(spec);
+      let entry = replayFigures.get(key);
+      if (entry && entry.shapeKey !== shapeKey) {
+        entry.mesh.dispose(false, false);
+        entry.badge.dispose();
+        entry = undefined;
+      }
+      if (!entry) {
+        const mesh = figureSource(spec).mesh.clone(`replay-${key}`);
+        mesh.isVisible = true;
+        mesh.isPickable = false;
+        mesh.metadata = { castsShadow: true };
+        mesh.rotation.copyFrom(b.entry.mesh.rotation);
+        const badge = makeTextBadge(scene, `replayBadge-${key}`, BADGE_WIDTH, 256, BADGE_ASPECT, true);
+        badge.mesh.renderingGroupId = 1;
+        entry = { mesh, badge, shapeKey, badgeHeight: badgeHeight(spec) };
+        replayFigures.set(key, entry);
+      }
+      const pulse = frame.evolutionPulse.get(b.unit) ?? 0;
+      const at = b.entry.mesh.position;
+      entry.mesh.position.set(at.x, FIGURE_BASE + EVOLUTION_LIFT * pulse, at.z);
+      entry.mesh.scaling.setAll(Math.max(0.01, b.opacity) * (1 + EVOLUTION_PULSE_SCALE * pulse));
+      entry.mesh.visibility = 1;
+      entry.badge.setText(b.entry.badgeText, "#fbf3e2", badgeBackground(b.entry.owner));
+      entry.badge.mesh.position.set(at.x, FIGURE_BASE + entry.badgeHeight - BADGE_HALF_HEIGHT, at.z);
       entry.badge.mesh.visibility = b.opacity;
     }
     for (const [key, entry] of replayFigures) {

@@ -3,7 +3,8 @@
 // und „Alle überspringen“ zu wechselnden Zeitpunkten und liest danach über `window.__boardProbe.effects()`, was die
 // Szene noch zeichnet (Teilchen, schwebende Texte, Figuren der Wiedergabe). Nach dem Ende der Wiedergabe muss alles 0
 // sein; Seitenfehler zählen als Fehlschlag. Exit-Code 1 bei Fehlschlag.
-// Aufruf: node tools/screenshots/ueberspringen.mjs [--seed 1] [--runden 6] [--bild ordner]
+// Aufruf: node tools/screenshots/ueberspringen.mjs [--seed 1] [--runden 6] [--bild ordner] [--evolution]
+// V3c: `--evolution` spielt mit `?evolution=an` (Evolutionsgruppen in der Wiedergabe; bei Seed 1 ab Runde 7).
 // Voraussetzung: Playwright mit Chromium (nicht Teil von `npm ci`), gebaute Seite (`npm run build:play`).
 import { createServer } from "node:http";
 import { mkdir, readFile } from "node:fs/promises";
@@ -26,6 +27,7 @@ const option = (name, fallback) => {
 const seed = Number.parseInt(option("seed", "1"), 10);
 const rounds = Number.parseInt(option("runden", "6"), 10);
 const imageDir = option("bild", null);
+const evolution = args.includes("--evolution");
 
 const root = normalize(join(import.meta.dirname, "../../docs/play"));
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".json": "application/json" };
@@ -42,7 +44,7 @@ const server = createServer(async (req, res) => {
   }
 });
 await new Promise((resolve) => server.listen(0, resolve));
-const url = `http://127.0.0.1:${server.address().port}/index.html?seed=${seed}`;
+const url = `http://127.0.0.1:${server.address().port}/index.html?seed=${seed}${evolution ? "&evolution=an" : ""}`;
 
 const browser = await playwright.chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });

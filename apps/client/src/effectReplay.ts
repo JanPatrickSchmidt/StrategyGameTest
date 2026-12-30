@@ -49,7 +49,12 @@ export type EffectSource =
   /** P14b: vorgemerkter Anführer-Auslöser (Vex' „Beute“) beim Frontsieg mit den gewählten Einheiten `units`. */
   | { kind: "leaderTrigger"; player: PlayerIndex; leaderId: string; arena: string; units: UnitId[] }
   /** P14b, R-10.7: Einheiten-XP der Überlebenden eines Kampfes. */
-  | { kind: "survivorXp"; arena: string };
+  | { kind: "survivorXp"; arena: string }
+  /**
+   * V3c (E-4, E-8): Evolutionen eines Spielers. `when` = `reveal` (gewählter Ast beim Aufdecken der Planung, vor den
+   * Kämpfen) oder `cleanup` (Rundenende: Evolution bereit bzw. Stufe 3 im schon gewählten Ast).
+   */
+  | { kind: "evolution"; player: PlayerIndex; when: "reveal" | "cleanup" };
 
 /**
  * Felder aller Schritte, die eine Einheit betreffen: `owner` = Besitzer der Einheit, `arena` = Arena, in der sie in
@@ -76,6 +81,10 @@ export type EffectStep =
   | (UnitRef & { kind: "permanentBuff"; stat: Stat; amount: number; total: number })
   /** R-10.7 (`unit_xp_gained`): XP einer überlebenden Einheit, `xp` danach. */
   | (UnitRef & { kind: "xp"; amount: number; xp: number })
+  /** V3c (E-4, `unit_evolved`): Einheit wechselt in Stufe `stage` des Asts `branch` (Name der neuen Form). */
+  | (UnitRef & { kind: "evolve"; stage: 2 | 3; branch: "A" | "B"; name: string; auto: boolean })
+  /** V3c (E-4, `evolution_ready`): Einheit hat genug Erfahrung, den Ast wählt der Spieler in der nächsten Planung. */
+  | (UnitRef & { kind: "evolutionReady"; stage: 2 | 3 })
   /** Feld einer Fähigkeit gescheitert: Feldkonflikt (`unit` = `null`) oder blockierte Bewegung. */
   | { kind: "blocked"; unit: UnitId | null; hex: ArenaHex; reason: "hexConflict" | "hexOccupied" | "unitUnavailable" }
   /** Vorgemerkter Auslöser (Vex' „Beute“) für diese Einheiten. */
@@ -362,14 +371,44 @@ function findGroup(groups: readonly EffectGroup[], key: string): EffectGroup | u
   return undefined;
 }
 
-/** Alles, was die Wiedergabe einer Runde zeigt: Vorkampf-Wirkungen, Kämpfe, Nachkampf-Wirkungen (R-19.2). */
+/**
+ * V3c (E-4, E-5, E-8): Evolutionen einer Phase als Gruppen, je Spieler eine in der Reihenfolge seines ersten
+ * Ereignisses. `reveal`: Astwahl beim Aufdecken der Planung (auch Stufe 3 direkt nach dem Verschmelzen, E-5);
+ * `cleanup`: Rundenende (bereite Evolutionen und Stufe 3 im schon gewählten Ast). Andere Ereignisse dieser Phasen
+ * gehören zu keiner Wirkung und bleiben außen vor.
+ */
+function evolutionGroups(events: readonly GameEvent[], round: number, when: "reveal" | "cleanup", arenas: ReadonlyMap<UnitId, string>): EffectGroup[] {
+  const groups = new Map<PlayerIndex, EffectGroup>();
+  for (const event of events) {
+    if (event.round !== round || event.phase !== when) continue;
+    let step: EffectStep;
+    if (event.type === "unit_evolved") {
+      step = { unit: event.unitId, owner: event.player, arena: arenas.get(event.unitId) ?? null, kind: "evolve", stage: event.stage, branch: event.branch, name: event.name, auto: event.auto };
+    } else if (event.type === "evolution_ready") {
+      step = { unit: event.unitId, owner: event.player, arena: arenas.get(event.unitId) ?? null, kind: "evolutionReady", stage: event.stage };
+    } else continue;
+    let group = groups.get(event.player);
+    if (!group) {
+      group = { round, phase: event.phase, source: { kind: "evolution", player: event.player, when }, outcome: "resolved", fizzleReason: null, steps: [] };
+      groups.set(event.player, group);
+    }
+    group.steps.push(step);
+  }
+  return [...groups.values()];
+}
+
+/**
+ * Alles, was die Wiedergabe einer Runde zeigt: Vorkampf-Wirkungen, Kämpfe, Nachkampf-Wirkungen (R-19.2). V3c:
+ * Evolutionen beim Aufdecken stehen vor allen anderen Vorkampf-Wirkungen (die Einheit kämpft schon in der neuen
+ * Form), Evolutionen am Rundenende nach allen Nachkampf-Wirkungen.
+ */
 export function roundReplay(data: GameData, events: readonly GameEvent[], round: number): RoundReplay {
   const arenas = fightingArenas(events, round);
   return {
     round,
-    preCombat: effectGroups(events, round, PRE_PHASES, arenas),
+    preCombat: [...evolutionGroups(events, round, "reveal", arenas), ...effectGroups(events, round, PRE_PHASES, arenas)],
     combats: combatReplays(data, events, round),
-    postCombat: effectGroups(events, round, POST_PHASES, arenas),
+    postCombat: [...effectGroups(events, round, POST_PHASES, arenas), ...evolutionGroups(events, round, "cleanup", arenas)],
   };
 }
 

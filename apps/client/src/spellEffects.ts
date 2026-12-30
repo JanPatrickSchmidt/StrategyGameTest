@@ -18,9 +18,10 @@
  */
 import type { WorldPoint } from "./boardLayout";
 import { burstParticles, coolColor, HIT_HEIGHT, type Particle, PARTICLE_FLOOR, PARTICLE_STYLES, particleHash } from "./combatParticles";
+import { evolutionParticles, evolutionReadyParticles } from "./evolutionEffects";
 
 /** Arten der Zauber-Wirkungen an einem Ort. */
-export type SpellFlashKind = "ability" | "summon" | "shield" | "heal" | "bloom";
+export type SpellFlashKind = "ability" | "summon" | "shield" | "heal" | "bloom" | "evolve" | "evolutionReady";
 
 /** Zauber-Wirkung an einem Ort. `age` läuft von 0 (neu) bis unter 1 (vorbei). */
 export interface SpellFlash {
@@ -231,6 +232,12 @@ export function flashParticles(flash: SpellFlash): Particle[] {
       break;
     case "bloom":
       out = bloomParticles(flash);
+      break;
+    case "evolve":
+      out = evolutionParticles(flash);
+      break;
+    case "evolutionReady":
+      out = evolutionReadyParticles(flash);
       break;
   }
   return out.slice(0, MAX_SPELL_PARTICLES);

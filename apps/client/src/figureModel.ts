@@ -180,6 +180,11 @@ export interface FigureEvolution {
 /** E-8: Größe der entwickelten Figur gegenüber der Grundform (zusätzlich zur Sternstufe). */
 export const EVOLUTION_SCALE: Readonly<Record<2 | 3, number>> = { 2: 1.08, 3: 1.16 };
 
+/** V3c: gleiche Evolutionsform (beide Grundform oder gleiche Stufe und gleicher Ast)? */
+export function sameEvolution(a: FigureEvolution | undefined, b: FigureEvolution | undefined): boolean {
+  return a?.stage === b?.stage && a?.branch === b?.branch;
+}
+
 /** Kurzzeichen einer Evolutionsform für Schlüssel und Schild, z. B. „2A“. */
 export function evolutionTag(evolution: FigureEvolution): string {
   return `${evolution.stage}${evolution.branch}`;

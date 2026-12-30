@@ -91,7 +91,8 @@ export interface EffectLine {
 /** Ring um eine Figur. */
 export interface EffectFlash {
   key: string;
-  kind: "ability" | "summon" | "shield";
+  /** V3c: `evolve` = Licht beim Formwechsel einer Evolution, `evolutionReady` = Glitzern bei bereiter Evolution. */
+  kind: "ability" | "summon" | "shield" | "evolve" | "evolutionReady";
   position: WorldPoint;
   player: number;
   age: number;

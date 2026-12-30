@@ -7,7 +7,8 @@
  *   Name, Werten bei den aktuellen Sternen, neuen Schlüsselwörtern und Fähigkeiten. Gewählt wird mit der Aktion
  *   `chooseEvolution` im Schritt Ausspielen; eine schon geplante Wahl derselben Einheit wird ersetzt.
  *
- * Das Aussehen der Figur nach der Evolution und die Animation folgen in V3b/V3c.
+ * Das Aussehen der Figur nach der Evolution kommt aus V3b, die Animation und die Meldung nach der Runde
+ * (`evolutionRoundNote`) aus V3c.
  */
 import {
   EVOLUTION_BRANCHES,
@@ -184,4 +185,26 @@ export function formLines(option: EvolutionFormPreview): string[] {
   for (const ability of option.abilities) lines.push(ability);
   if (option.nextFormName) lines.push(`Später (Stufe 3): ${option.nextFormName}`);
   return lines;
+}
+
+/**
+ * V3c (E-4, E-8): Meldung nach der Runde zu den eigenen Evolutionen am Rundenende, z. B. „Evolution bereit:
+ * Schildknappe (Stufe 2) – Ast wählen im Schritt Ausspielen.“ bzw. „Entwickelt: Bollwerk (Stufe 3).“ für Stufe 3
+ * im schon gewählten Ast. Leer, wenn es in Runde `round` keine gab. Nur aus dem Protokoll der Sicht (R-19.2).
+ */
+export function evolutionRoundNote(data: GameData, view: PlayerView, round: number): string {
+  const ready: string[] = [];
+  const evolved: string[] = [];
+  for (const e of view.log) {
+    if (e.round !== round || e.phase !== "cleanup" || !("player" in e) || e.player !== view.viewer) continue;
+    if (e.type === "evolution_ready") {
+      const unit = view.units[e.unitId];
+      const name = unit ? (data.cards.get(unit.sourceId)?.name ?? unit.sourceId) : `Einheit ${e.unitId}`;
+      ready.push(`${name} (Stufe ${e.stage})`);
+    } else if (e.type === "unit_evolved") evolved.push(`${e.name} (Stufe ${e.stage})`);
+  }
+  const parts: string[] = [];
+  if (ready.length > 0) parts.push(`Evolution bereit: ${ready.join(", ")} – Ast wählen im Schritt Ausspielen.`);
+  if (evolved.length > 0) parts.push(`Entwickelt: ${evolved.join(", ")}.`);
+  return parts.join(" ");
 }

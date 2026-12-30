@@ -75,7 +75,7 @@ function handLog(): GameEvent[] {
 }
 
 const sourceName = (g: EffectGroup): string =>
-  g.source.kind === "leader" ? g.source.leaderId : g.source.kind === "spell" ? g.source.cardId : `breakthrough ${g.source.arena}`;
+  g.source.kind === "leader" ? g.source.leaderId : g.source.kind === "spell" ? g.source.cardId : g.source.kind === "evolution" ? `evolution ${g.source.player}` : `breakthrough ${g.source.arena}`;
 
 describe("C4b: Vorkampf- und Nachkampf-Wirkungen als Wiedergabe-Schritte", () => {
   it("R-8.2: je Anführer-Fähigkeit eine Gruppe in Protokollreihenfolge, verpuffte Fähigkeiten eingeschlossen", () => {

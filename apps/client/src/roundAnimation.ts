@@ -19,6 +19,9 @@
  * Wirkungen nach den Kämpfen (P14b): Auslöser einer Einheit (vorgemerkt oder `onFrontWin`) mit Ring an ihrer Figur
  * (sonst Brett-Position, sonst Säule), Vex' Beute am Anführer, dauerhafte Buffs an der Einheit, Anführer-XP an der
  * Säule, Einheiten-XP der Überlebenden je Arena ohne Wirker.
+ * Evolutionen (V3c, E-8): goldenes Licht sammelt sich an der Figur, die Figur schwillt an und wechselt beim Treffer
+ * in ihre neue Form (`RoundFrame.evolutions`), Licht stiebt auseinander, darüber „Evolution: <Name>“; am Rundenende
+ * zeigt eine bereite Evolution ein kleines Glitzern und „Evolution bereit“. Ohne Wirker, Ring und Strahl.
  */
 import type { GameData, PlayerIndex, UnitId } from "@game/engine";
 import { type BoardLayout, cellOf, locationPosition, seatPillarPosition, type WorldPoint } from "./boardLayout";
@@ -30,6 +33,7 @@ import { breakthroughImpact, breakthroughTarget, deathRemains } from "./deathEff
 import { playerName } from "./stateText";
 import type { UnitPlacement } from "./roundPlacements";
 import type { FigureShape } from "./unitFigures";
+import type { FigureEvolution } from "./figureModel";
 
 /** Anteil der Gruppendauer, bis zu dem der Ring am Wirker läuft. */
 export const CAST_END = 0.5;
@@ -44,6 +48,20 @@ export const FLASH_END = 0.85;
 export const MOVE_END = 0.6;
 /** Höhe der Texte an einer Säule (über der Sitz-Beschriftung). */
 export const SEAT_TEXT_HEIGHT = 4.8;
+/** V3c: größte Vergrößerung einer Figur beim Formwechsel (Anteil). */
+export const EVOLUTION_PULSE_SCALE = 0.18;
+/** V3c: so weit hebt sich eine Figur beim Formwechsel (Weltmaß). */
+export const EVOLUTION_LIFT = 0.25;
+
+/**
+ * V3c: Anschwellen einer Figur beim Fortschritt `fraction` ihrer Evolutionsgruppe: wächst bis zum Formwechsel
+ * (`HIT_AT`) auf 1 und klingt bis `FLASH_END` wieder auf 0 ab.
+ */
+export function evolutionPulse(fraction: number): number {
+  if (fraction < 0 || fraction >= FLASH_END) return 0;
+  if (fraction < HIT_AT) return ease(fraction / HIT_AT);
+  return 1 - ease((fraction - HIT_AT) / (FLASH_END - HIT_AT));
+}
 
 export interface RoundCursor {
   /** Index des laufenden Abschnitts; `null` = alles vorbei. */
@@ -68,6 +86,13 @@ export interface RoundFrame {
   seatLife: Map<PlayerIndex, number>;
   /** Arena, auf die die Kamera schaut; `null` = Gesamtansicht. */
   focusArena: string | null;
+  /**
+   * V3c (E-8): Evolutionsform je Einheit nach den bis jetzt gezeigten Evolutionen dieser Runde; Einheiten ohne Eintrag
+   * zeigen ihre Form vor der Runde (Brett-Figur).
+   */
+  evolutions: Map<UnitId, FigureEvolution>;
+  /** V3c: Anschwellen der Figuren, die sich gerade entwickeln (0 = gar nicht, 1 = am stärksten, beim Formwechsel). */
+  evolutionPulse: Map<UnitId, number>;
 }
 
 /** P16: Brett-Figur einer in dieser Runde neuen Einheit ohne Kampf. */
@@ -289,6 +314,10 @@ export function effectStepTexts(step: EffectStep): { text: string; tone: EffectT
       return step.amount !== 0 ? [{ text: `${buffText(step.stat, step.amount)} dauerhaft`, tone: "buff" }] : [];
     case "xp":
       return step.amount > 0 ? [{ text: `+${step.amount} XP`, tone: "buff" }] : [];
+    case "evolve":
+      return [{ text: `Evolution: ${step.name}`, tone: "buff" }];
+    case "evolutionReady":
+      return [{ text: "Evolution bereit", tone: "buff" }];
     case "leaderXp":
     case "trash":
     case "gold":
@@ -372,7 +401,7 @@ function groupEffects(
   if (source.kind === "breakthrough") {
     const arena = layout.arenas.find((a) => a.id === source.arena);
     if (arena) caster = { position: arena.center, shape: "token" };
-  } else if (source.kind !== "survivorXp") {
+  } else if (source.kind !== "survivorXp" && source.kind !== "evolution") {
     const leader =
       source.kind === "leader" || source.kind === "leaderTrigger"
         ? fighters.find((f) => f.sourceId === source.leaderId && f.player === source.player)
@@ -475,6 +504,13 @@ function groupEffects(
     if (step.kind === "shadowStep") continue;
     const at = unitAt(step.unit);
     if (!at) continue;
+    if (step.kind === "evolve" || step.kind === "evolutionReady") {
+      // V3c: Licht an der Figur über die ganze Gruppe (sammelt sich bis zum Formwechsel, stiebt danach auseinander).
+      const glowAge = windowAge(fraction, 0, 1);
+      if (glowAge !== null) effects.flashes.push({ key: `${key}:${n}:${step.kind}`, kind: step.kind, position: at.position, player: step.owner, age: glowAge });
+      for (const [j, t] of effectStepTexts(step).entries()) addText(`u${step.unit}`, at.position, at.shape, undefined, t.text, t.tone, `${n}:${j}`);
+      continue;
+    }
     addLine(`u${step.unit}`, at.position, "ability");
     addBloom(`u${step.unit}`, at.position);
     if (step.kind === "shield" && step.amount > 0 && flashAge !== null) {
@@ -497,6 +533,28 @@ function seatLives(segments: readonly ReplaySegment[], index: number, fraction: 
   return lives;
 }
 
+/**
+ * V3c (E-8): Evolutionsform je Einheit nach den bis zur Abspielposition gezeigten Evolutionen (in Abschnittsreihenfolge,
+ * die laufende Gruppe ab ihrem Formwechsel `HIT_AT`); dazu das Anschwellen der Figuren der laufenden Gruppe.
+ */
+function shownEvolutions(segments: readonly ReplaySegment[], index: number, fraction: number): { evolutions: Map<UnitId, FigureEvolution>; pulse: Map<UnitId, number> } {
+  const evolutions = new Map<UnitId, FigureEvolution>();
+  const pulse = new Map<UnitId, number>();
+  for (const [i, s] of segments.entries()) {
+    if (i > index || s.kind !== "effects") continue;
+    for (const step of s.group.steps) {
+      if (step.kind !== "evolve") continue;
+      if (i === index) {
+        const p = evolutionPulse(fraction);
+        if (p > 0) pulse.set(step.unit, p);
+        if (fraction < HIT_AT) continue;
+      }
+      evolutions.set(step.unit, { stage: step.stage, branch: step.branch });
+    }
+  }
+  return { evolutions, pulse };
+}
+
 /** Index einer Gruppe unter den Gruppen gleicher Art (`pre`/`post`). */
 function groupIndex(segments: readonly ReplaySegment[], index: number, when: "pre" | "post"): number {
   return segments.slice(0, index).filter((s) => s.kind === "effects" && s.when === when).length;
@@ -514,18 +572,28 @@ export function roundFrame(
   locate: Locate,
   placements: ReadonlyMap<UnitId, UnitPlacement> = new Map(),
 ): RoundFrame {
-  const empty: RoundFrame = { fighters: [], effects: emptyEffects(), boardUnits: [], newUnits: [], seatLife: new Map(), focusArena: null };
+  const empty: RoundFrame = {
+    fighters: [],
+    effects: emptyEffects(),
+    boardUnits: [],
+    newUnits: [],
+    seatLife: new Map(),
+    focusArena: null,
+    evolutions: new Map(),
+    evolutionPulse: new Map(),
+  };
   if (cursor.index === null) return empty;
   const segment = segments[cursor.index];
   if (!segment) return empty;
   const seatLife = seatLives(segments, cursor.index, cursor.fraction);
+  const { evolutions, pulse: evolutionPulse } = shownEvolutions(segments, cursor.index, segment.kind === "effects" ? cursor.fraction : 0);
   if (segment.kind === "combat") {
     const combats = combatsOf(segments);
     const combatIndex = combats.indexOf(segment.replay);
     const fighters = roundFighters(layout, combats, { index: combatIndex, tick: cursor.tick, fraction: cursor.fraction, clock: cursor.clock });
     const clock = cursor.clock;
     const effects = clock === null ? emptyEffects() : combatEffects(layout, segment.replay, Math.floor(clock), clock - Math.floor(clock));
-    return { fighters, effects, boardUnits: [], newUnits: [], seatLife, focusArena: segment.replay.arena };
+    return { fighters, effects, boardUnits: [], newUnits: [], seatLife, focusArena: segment.replay.arena, evolutions, evolutionPulse };
   }
   const k = groupIndex(segments, cursor.index, segment.when);
   const { fighters, boardUnits, newUnits, defeated } = effectFighters(layout, segments, segment.when, k, cursor.fraction, placements);
@@ -536,7 +604,18 @@ export function roundFrame(
     return locate(unit);
   };
   const effects = groupEffects(layout, segment.group, `${segment.when}${k}`, cursor.fraction, [...fighters, ...defeated], placedLocate);
-  return { fighters, effects, boardUnits, newUnits, seatLife, focusArena: null };
+  return { fighters, effects, boardUnits, newUnits, seatLife, focusArena: evolutionFocus(segment.group), evolutionPulse, evolutions };
+}
+
+/**
+ * V3c: Kamera einer Evolutionsgruppe – fährt an die Arena heran, wenn alle Einheiten der Gruppe dort kämpfen (sonst
+ * Gesamtansicht wie bei allen anderen Wirkungsgruppen).
+ */
+function evolutionFocus(group: EffectGroup): string | null {
+  if (group.source.kind !== "evolution") return null;
+  const arenas = new Set(group.steps.map((s) => ("owner" in s ? s.arena : null)));
+  const [only] = [...arenas];
+  return arenas.size === 1 && only !== undefined ? only : null;
 }
 
 /** Name des Auslösers einer Gruppe, z. B. „Fähigkeit von Ilyra (Bot 2)“ oder „Zauber „Feuerball“ (Du)“. */
@@ -549,6 +628,7 @@ export function effectGroupTitle(data: GameData, group: EffectGroup, viewer: Pla
   }
   if (source.kind === "survivorXp") return `Erfahrung nach dem Kampf ${arenaName(source.arena, viewer)}`;
   const who = playerName(source.player, viewer);
+  if (source.kind === "evolution") return `${evolutionTitle(group)} (${who})`;
   const leaderName = (id: string): string => data.leaders.get(id)?.name ?? id;
   let base: string;
   if (source.kind === "leader") base = `Fähigkeit von ${leaderName(source.leaderId)} (${who})`;
@@ -559,6 +639,19 @@ export function effectGroupTitle(data: GameData, group: EffectGroup, viewer: Pla
     base = `${source.deferred ? "Nach dem Kampf" : "Frontsieg"}: „${name}“ (${who})`;
   }
   return group.outcome === "fizzled" ? `${base} – verpufft` : base;
+}
+
+/**
+ * V3c: Titel einer Evolutionsgruppe, z. B. „Evolution: Wächter“, „Evolution: Wächter, Hexer“ (mehrere Einheiten) oder
+ * „Evolution bereit: 2 Einheiten“; enthält die Gruppe beides, zuerst die Evolutionen.
+ */
+function evolutionTitle(group: EffectGroup): string {
+  const names = group.steps.flatMap((s) => (s.kind === "evolve" ? [s.name] : []));
+  const ready = group.steps.filter((s) => s.kind === "evolutionReady").length;
+  const parts: string[] = [];
+  if (names.length > 0) parts.push(`Evolution: ${names.join(", ")}`);
+  if (ready > 0) parts.push(`Evolution bereit: ${ready} ${ready === 1 ? "Einheit" : "Einheiten"}`);
+  return parts.length > 0 ? parts.join(" · ") : "Evolution";
 }
 
 /**

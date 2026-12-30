@@ -13,7 +13,7 @@
  */
 import { loadGameData, type PlayerView } from "@game/engine";
 import { cardRulesText } from "./cardRules";
-import { EVOLUTION_QUERY_KEY, evolutionFromQuery, withClientEvolution } from "./evolutionChoice";
+import { EVOLUTION_QUERY_KEY, evolutionFromQuery, evolutionRoundNote, withClientEvolution } from "./evolutionChoice";
 import { boughtInRound, boughtNote, CARD_ZONE_NAMES, cardCountText, ownCardOverview } from "./cardOverview";
 import { REPLAY_SPEEDS, type ReplaySpeed } from "./combatReplay";
 import { RoundReplayPlayer, roundReplay } from "./effectReplay";
@@ -409,7 +409,8 @@ function resolveRound(action: () => string | void): string | void {
   if (session !== before) return note;
   startReplay(round, view);
   lastResolved = { session, round };
-  return note || boughtNote(data, session.view(), round);
+  // V3c: die Meldung nennt auch bereite Evolutionen (und Stufe 3 im schon gewählten Ast) vom Rundenende.
+  return note || [boughtNote(data, session.view(), round), evolutionRoundNote(data, session.view(), round)].filter((t) => t !== "").join(" ");
 }
 
 // G1b: Menü schließen, sobald eine seiner Aktionen gewählt wurde (die Meldung oben zeigt dann das Ergebnis).
