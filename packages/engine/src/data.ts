@@ -6,7 +6,8 @@ import cardsJson from "../data/cards.json";
 import leadersJson from "../data/leaders.json";
 import racesJson from "../data/races.json";
 import classesJson from "../data/classes.json";
-import type { CardData, ClassData, LeaderData, RaceData } from "./dataTypes";
+import eventsJson from "../data/events.json";
+import type { CardData, ClassData, LeaderData, RaceData, WorldEventData } from "./dataTypes";
 import { formatIssues, type RawGameData, type ValidationIssue, validateGameData } from "./validate";
 
 export * from "./dataTypes";
@@ -19,6 +20,8 @@ export interface GameData {
   leaders: ReadonlyMap<string, LeaderData>;
   races: ReadonlyMap<string, RaceData>;
   classes: ReadonlyMap<string, ClassData>;
+  /** W-3 (W1a): Weltereignisse in der Reihenfolge der Daten (leer, wenn `events.json` keine hat). */
+  events: ReadonlyMap<string, WorldEventData>;
 }
 
 export class GameDataError extends Error {
@@ -43,6 +46,7 @@ export function parseGameData(raw: RawGameData): GameData {
     leaders: LeaderData[];
     races: RaceData[];
     classes: ClassData[];
+    events?: { events: WorldEventData[] };
   };
   return {
     config: valid.config,
@@ -50,12 +54,13 @@ export function parseGameData(raw: RawGameData): GameData {
     leaders: indexById(valid.leaders),
     races: indexById(valid.races),
     classes: indexById(valid.classes),
+    events: indexById(valid.events?.events ?? []),
   };
 }
 
 /** The real data files of the repository. */
 export function rawGameData(): RawGameData {
-  return { config: configJson, cards: cardsJson, leaders: leadersJson, races: racesJson, classes: classesJson };
+  return { config: configJson, cards: cardsJson, leaders: leadersJson, races: racesJson, classes: classesJson, events: eventsJson };
 }
 
 export function loadGameData(): GameData {

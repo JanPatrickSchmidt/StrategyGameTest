@@ -5,6 +5,7 @@ import type { ConfigData, GameData } from "./data";
 import type { CardData } from "./dataTypes";
 import { drawStartingHands, shuffleDeck } from "./deck";
 import { createRngState } from "./rng";
+import { setupWorldEvents } from "./worldEvents";
 import {
   type CardInstanceId,
   emit,
@@ -182,6 +183,8 @@ export function createGame(data: GameData, leaders: readonly string[] = defaultL
   for (const index of PLAYER_INDICES) shuffleDeck(state, index as PlayerIndex);
   // R-4.6: Starthand nach dem Mischen.
   drawStartingHands(state, config);
+  // W-1 (W1a): Ereignis-Stapel erst nach Decks und Starthänden mischen, damit diese mit und ohne Schalter gleich sind.
+  setupWorldEvents(state, data);
 
   state.phase = "roundStart";
   emit(state, { type: "phase_started", phase: "roundStart" });

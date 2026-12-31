@@ -116,6 +116,7 @@ export const CONFIG_TEXT_OVERRIDES: readonly StructureOverride[] = [
   { path: "evolution.stage2Xp", start: 3, reason: "Jan, Spec erweiterungen.md E-2: Stufe 2 ab 3 XP [TUNING] (V1a)" },
   { path: "evolution.stage3Xp", start: 7, reason: "Jan, Spec erweiterungen.md E-2: Stufe 3 ab 7 XP [TUNING] (V1a)" },
   { path: "evolution.stage3MinStars", start: 2, reason: "Jan, Spec erweiterungen.md E-2: Stufe 3 erst ab ★2, Regelwert (V1a)" },
+  { path: "features.worldEvents", start: false, reason: "Jan, Backlog M5 und Spec erweiterungen.md (W): Schalter Weltereignisse, Standard aus (W1a)" },
 ];
 
 /**

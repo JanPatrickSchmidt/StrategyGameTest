@@ -1,0 +1,4 @@
+{
+  "_comment": "Weltereignisse (Spec erweiterungen.md W-1 bis W-4). Wirken nur mit config.features.worldEvents = true. Inhalte (10-12 Ereignisse, W-3) folgen mit W1c.",
+  "events": []
+}

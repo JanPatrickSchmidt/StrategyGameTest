@@ -34,6 +34,7 @@ import { mergeUnits, resolveMergedUnit } from "./merge";
 import { autoChooseEvolutions, chooseEvolution, evolutionEnabled, markEvolutionsReady } from "./evolution";
 import { discardSetSpells, resolvePostCombatSpells, resolvePreCombatSpells, setSpell } from "./spells";
 import { clearRoundEffects } from "./preCombat";
+import { endWorldEvent, revealWorldEvent } from "./worldEvents";
 import {
   buyCard,
   depositRoundGold,
@@ -253,11 +254,13 @@ export function advance(state: GameState, data: GameData, options: AdvanceOption
 
 /**
  * R-6: Rundenbeginn in der Reihenfolge R-17.4 Resonanz-Gold und -XP, R-17a.1 „pro Runde“-Effekte, R-6.1 Zinsen (danach Bonuszinsen R-17.4), R-6.5 Genesung durch Reserve, R-6.6 Anführer-Aufstieg,
- * R-6.4 Ressourcen.
+ * R-6.4 Ressourcen. Davor deckt W-1 das Weltereignis der Runde auf (nur mit `features.worldEvents`).
  * R-6.2: Der Rundenvorrat beginnt bei 0; das stellt die Einzahlung am Rundenende sicher (R-12.5).
  * R-6.3: Zu Rundenbeginn wird nicht gezogen; die Hand stammt aus R-4.6 bzw. R-12.6.
  */
 function runRoundStart(state: GameState, data: GameData): void {
+  // W-1 (W1a): Ereignis der Runde vor allen anderen Wirkungen des Rundenbeginns (nur mit `features.worldEvents`).
+  revealWorldEvent(state);
   // R-17.4: Resonanz nach dem Brett am Ende der Vorrunde zählen (vor Genesung und Aufstieg), Gold und
   // Anführer-XP sofort, vor allen anderen Gold-Effekten des Rundenbeginns (F35).
   const resonance = countRoundResonance(state, data);
@@ -450,6 +453,8 @@ function runCleanup(state: GameState, data: GameData): void {
   drawEndOfRound(state, data.config);
   // R-16.6 (E11c4): nach dem Aufräumen zurück auf das Ausgangsfeld.
   returnShadowSteppedUnits(state, data);
+  // W-1 (W1a): das Ereignis der Runde gilt bis zum Ende des Aufräumens.
+  endWorldEvent(state);
 }
 
 function structuredCopy<T>(value: T): T {

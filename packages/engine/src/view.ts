@@ -88,6 +88,18 @@ export interface PlayerView {
   result: GameResult | null;
   /** R-19.3: für den Betrachter gefiltertes Ereignisprotokoll. */
   log: GameEvent[];
+  /**
+   * W-1, W-4 (W1a): öffentlicher Teil des Ereignis-Stapels – laufendes Ereignis, Größe des Stapels und abgelegte
+   * Ereignisse. Die Reihenfolge des Stapels bleibt für alle verborgen. Fehlt ohne `features.worldEvents`.
+   */
+  worldEvents?: WorldEventView;
+}
+
+/** W-1, W-4: Sicht auf die Weltereignisse ohne die Reihenfolge des Stapels. */
+export interface WorldEventView {
+  current: string | null;
+  deckSize: number;
+  discard: string[];
 }
 
 /** R-19.3: darf `viewer` das Ereignis sehen? Ereignisse ohne `visibleTo` sind öffentlich. */
@@ -171,7 +183,7 @@ export function playerView(state: GameState, viewer: PlayerIndex): PlayerView {
   for (const card of Object.values(state.cards)) {
     if (card.owner === viewer || visibleCards.has(card.id)) cards[card.id] = card;
   }
-  return copy({
+  const view: PlayerView = {
     viewer,
     round: state.round,
     phase: state.phase,
@@ -183,7 +195,11 @@ export function playerView(state: GameState, viewer: PlayerIndex): PlayerView {
     centerResult: state.centerResult,
     result: state.result,
     log: eventsFor(state.log, viewer),
-  });
+  };
+  if (state.worldEvents) {
+    view.worldEvents = { current: state.worldEvents.current, deckSize: state.worldEvents.deck.length, discard: [...state.worldEvents.discard] };
+  }
+  return copy(view);
 }
 
 function copy<T>(value: T): T {

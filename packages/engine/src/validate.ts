@@ -47,6 +47,8 @@ export interface RawGameData {
   leaders: unknown;
   races: unknown;
   classes: unknown;
+  /** Content of events.json: `{ events: [...] }` (W-3, `features.worldEvents`). Fehlt = keine Weltereignisse. */
+  events?: unknown;
 }
 
 type RefKind = "race" | "class" | "card" | "token";
@@ -555,7 +557,7 @@ const config: Check = obj({
   ),
   pileSizeByCost: req(arrayOf(pileRule, 1)),
   classPoolPileSize: req(int(1)),
-  features: req(obj({ evolution: req(bool) })),
+  features: req(obj({ evolution: req(bool), worldEvents: req(bool) })),
   evolution: req(obj({ stage2Xp: req(int(1)), stage3Xp: req(int(1)), stage3MinStars: req(int(1)) })),
 });
 
@@ -592,6 +594,8 @@ export function validateGameData(raw: RawGameData): ValidationIssue[] {
   arrayOf(classData, 1)(raw.classes, "classes", ctx);
   uniqueIds("id")(raw.classes, "classes", ctx);
 
+  checkWorldEvents(raw, ctx);
+
   const known: Record<RefKind, Set<string>> = {
     race: idsOf(raw.races),
     class: idsOf(raw.classes),
@@ -609,6 +613,27 @@ export function validateGameData(raw: RawGameData): ValidationIssue[] {
   }
 
   return ctx.issues;
+}
+
+/** W-1, W-3 (W1a): Weltereignisse – ein Eintrag braucht `id` und `name`; mit eingeschaltetem Schalter mindestens einer. */
+const worldEvent: Check = obj({
+  id: req(str),
+  name: req(str),
+  draft: opt(bool),
+});
+
+function checkWorldEvents(raw: RawGameData, ctx: Context): void {
+  const enabled = isRecord(raw.config) && isRecord(raw.config.features) && raw.config.features.worldEvents === true;
+  if (raw.events === undefined) {
+    if (enabled) ctx.report("events", "features.worldEvents ist an, aber es gibt keine Weltereignisse (W-1)");
+    return;
+  }
+  if (!isRecord(raw.events)) {
+    ctx.report("events", "erwartet Objekt mit Feld events");
+    return;
+  }
+  checkFields(raw.events, { events: req(arrayOf(worldEvent, enabled ? 1 : 0)) }, "events", ctx);
+  uniqueIds("id")(raw.events.events, "events.events", ctx);
 }
 
 export function formatIssues(issues: readonly ValidationIssue[]): string {

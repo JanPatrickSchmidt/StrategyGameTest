@@ -9,6 +9,7 @@ Die Engine liest alle Spielinhalte und Zahlen aus diesen Dateien. Code enthält 
 | `classes.json` | Klassen und ihr Kampfverhalten (R-9.4) |
 | `cards.json` | Alle Karten inkl. Tokens |
 | `leaders.json` | Anführer mit Kampfwerten, Mana-Fähigkeit, aktiver Fähigkeit und Ästen (R-16) |
+| `events.json` | Weltereignisse (Spec `erweiterungen.md` W-1 bis W-4), nur mit `features.worldEvents` |
 
 ## Konfiguration (Auszug)
 
@@ -53,6 +54,12 @@ Optional an Einheitenkarten, nie an Tokens (E-1, die Validierung lehnt das ab). 
 - Wirkung (V1c, `activeEvolutionStage` in `src/evolution.ts`): Eine Stufe wirkt erst, wenn sie erreicht **und** ein Ast gewählt ist (eine nur bereite Evolution wirkt nicht). Dann gelten Werte, Schlüsselwörter und Fähigkeiten im Kampf (`fighterFromData`/`fighterForUnit`), in allen Wertanzeigen (`unitStats`, `unitBaseStats`) und bei Auslösern außerhalb des Kampfes (`onRoundStart`, `onFrontWin`, `src/aftermath.ts`). Mit ausgeschaltetem Schalter wirkt nichts.
 - Inhalte (V2, E-7): Die Agenten entwerfen die Äste selbst (`"draft": true`); Jan überarbeitet sie. Seit V2a haben die fünf Startkarten Äste, seit V2b auch die Königreich-Karten der Goblins und Menschen, seit V2c die der Zwerge und Elfen, seit V2d auch die Klassen-Pool-Karten – damit haben alle Einheitenkarten außer Tokens zwei Äste (im Test geprüft). Äste dürfen auch Werte ändern, die nicht in die Prozent-Richtwerte eingehen (z. B. `manaMax: -10` beim Hexer, F86). Übersicht für Jan: `docs/berichte/evolutionen.md`. Leitplanken prüft `evolutionContentIssues` (`src/evolutionContent.ts`, E-6/E-7): Entwurf markiert, Stufe 2 bringt Angriff + Leben der ★1-Grundform um 25–75 % (Richtwert +40 %) und **genau ein** neues Schlüsselwort oder eine neue Fähigkeit, Stufe 3 um 55–125 % (Richtwert +80 %) mit stärkerer oder größerer Fähigkeit, die beiden Äste heißen verschieden und bringen in Stufe 2 Verschiedenes. Der Text- und Struktur-Wächter (P26) prüft das Feld `evolution` an bestehenden Karten nicht (`CARD_AGENT_CONTENT_FIELDS` in `src/startValues/tuning.ts`).
 - Verschmelzen (V1d, E-5, `mergedEvolution`/`checkEvolutionAfterMerge` in `src/evolution.ts`, F84): XP werden addiert; das Ergebnis übernimmt Stufe, Ast und eine bereite Evolution der beteiligten Einheit mit der höchsten Stufe (dann meiste XP, dann kleinste ID). Das Ereignis `units_merged` trägt diesen Zustand als `evolution` (fehlt ohne Evolutionszustand und immer bei ausgeschaltetem Schalter). Direkt danach wird geprüft, ob eine weitere Stufe erreicht ist: mit Ast sofort `unit_evolved` (`auto: true`), ohne Ast `evolution_ready` – die Astwahl ist dann noch in derselben Planung möglich, sonst nimmt das Aufdecken nach `play` Ast A.
+
+## Weltereignisse (`events.json`, Spec W-1 bis W-4, W1a)
+
+Wirken nur, wenn `config.features.worldEvents` `true` ist (Standard `false`; dann gibt es keinen Stapel, kein Ereignis und keinen Zufall dafür). Format: `{ "events": [ { "id": "caravan", "name": "Handelskarawane", "draft": true } ] }`. Pflicht: `id` (eindeutig), `name`; optional `draft` (`true` = von Agenten entworfen). Mit eingeschaltetem Schalter muss es mindestens ein Ereignis geben. Die Wirkungen eines Ereignisses folgen mit W1b, die 10–12 Inhalte mit W1c (bis dahin ist die Liste leer).
+
+Ablauf (W-1, `src/worldEvents.ts`, F93): Beim Aufbau werden alle Ereignisse nach den Decks und Starthänden gemischt (`GameState.worldEvents.deck`, Ereignis `world_events_shuffled` mit `size`, `reshuffle: false`). Zu jedem Rundenbeginn wird als Erstes das oberste Ereignis aufgedeckt (`worldEvents.current`, Ereignis `world_event_revealed`); es gilt bis zum Ende des Aufräumens und kommt dann auf den Ablagestapel der Ereignisse (`worldEvents.discard`, Ereignis `world_event_ended`). Ist der Stapel nach dem Aufdecken leer, werden die abgelegten Ereignisse sofort neu gemischt (`reshuffle: true`), das laufende nicht. Sicht (R-18.3, W-4): `playerView(...).worldEvents` nennt laufendes Ereignis, Stapelgröße und Ablage, nie die Reihenfolge. Abfrage: `currentWorldEvent(state, data)`.
 
 ## Fähigkeiten
 

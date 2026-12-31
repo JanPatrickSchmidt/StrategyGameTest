@@ -566,6 +566,15 @@ export type GameEventPayload =
   | { type: "bonus_interest_paid"; player: PlayerIndex; race: string; amount: number; treasury: number }
   /** R-17a.2: Markierung gelöscht (nach dem Wirken oder weil ihre Runde vorbei ist). */
   | { type: "round_mark_cleared"; player: PlayerIndex; mark: RoundMark }
+  /**
+   * W-1 (W1a): Ereignis-Stapel gemischt – beim Aufbau (`reshuffle: false`) bzw. neu aus den abgelegten Ereignissen,
+   * sobald der Stapel leer ist (`reshuffle: true`). Öffentlich nur die Größe, die Reihenfolge bleibt verborgen (W-4).
+   */
+  | { type: "world_events_shuffled"; size: number; reshuffle: boolean }
+  /** W-1 (W1a): Ereignis der Runde aufgedeckt (zu Rundenbeginn, vor allen anderen Wirkungen des Rundenbeginns). */
+  | { type: "world_event_revealed"; eventId: string }
+  /** W-1 (W1a): Ereignis der Runde endet am Ende des Aufräumens und kommt auf den Ablagestapel der Ereignisse. */
+  | { type: "world_event_ended"; eventId: string }
   /** R-7.5 */
   | { type: "unit_healed"; player: PlayerIndex; unitId: UnitId; paidFromRoundGold: number; paidFromTreasury: number };
 
@@ -653,6 +662,20 @@ export interface GameState {
   result: GameResult | null;
   /** Ereignisprotokoll (R-19), in Entstehungsreihenfolge. */
   log: GameEvent[];
+  /**
+   * W-1 (W1a, `features.worldEvents`): Ereignis-Stapel. Nur bei eingeschaltetem Schalter gesetzt; fehlt sonst, damit
+   * der Zustand ohne Schalter exakt gleich bleibt.
+   */
+  worldEvents?: WorldEventState;
+}
+
+/** W-1: verdeckter Stapel (oberstes zuerst), Ereignis der laufenden Runde und abgelegte Ereignisse. */
+export interface WorldEventState {
+  deck: string[];
+  /** Ereignis der laufenden Runde; `null` vor dem ersten Rundenbeginn und nach dem Aufräumen. */
+  current: string | null;
+  /** Abgelegte Ereignisse in der Reihenfolge des Ablegens (öffentlich). */
+  discard: string[];
 }
 
 export function emit(state: GameState, payload: GameEventPayload, visibleTo?: PlayerIndex[]): void {

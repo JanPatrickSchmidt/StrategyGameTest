@@ -57,6 +57,6 @@
     { "maxCost": 99, "copies": 8 }
   ],
   "classPoolPileSize": 8,
-  "features": { "evolution": false },
+  "features": { "evolution": false, "worldEvents": false },
   "evolution": { "stage2Xp": 3, "stage3Xp": 7, "stage3MinStars": 2 }
 }

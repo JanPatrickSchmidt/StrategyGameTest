@@ -55,6 +55,8 @@ export interface AuditSnapshot {
   /** Vorrat: Karten-ID → verbleibende Anzahl. */
   supply: Record<string, number>;
   units: Map<UnitId, UnitSnapshot>;
+  /** W-1 (W1a): Weltereignisse als `laufend|Stapelgröße|Ablage`, z. B. `harvest|9|calm,feast`; ohne Schalter `null`. */
+  worldEvents: string | null;
 }
 
 /** Kanonische Textform eines Orts (feste Feldreihenfolge). */
@@ -77,6 +79,17 @@ export function evolutionKey(evolution: Unit["evolution"]): string {
 }
 
 const NO_EVOLUTION = "1/-/-";
+
+function worldEventsKey(state: Readonly<GameState>): string | null {
+  const w = state.worldEvents;
+  if (!w) return null;
+  return `${w.current ?? "-"}|${w.deck.length}|${w.discard.join(",")}`;
+}
+
+function parseWorldEvents(key: string): { current: string; deckSize: number; discard: string[] } {
+  const [current = "-", size = "0", discard = ""] = key.split("|");
+  return { current, deckSize: Number(size), discard: discard === "" ? [] : discard.split(",") };
+}
 
 function parseEvolution(key: string): { stage: string; branch: string; ready: string } {
   const [stage = "1", branch = "-", ready = "-"] = key.split("/");
@@ -104,6 +117,7 @@ export function takeSnapshot(state: Readonly<GameState>): AuditSnapshot {
       leaderBranch: p.leader.branchId,
     })),
     supply: { ...state.supply },
+    worldEvents: worldEventsKey(state),
     units: new Map(
       Object.values(state.units).map((u) => [
         u.id,
@@ -125,6 +139,7 @@ function cloneSnapshot(s: AuditSnapshot): AuditSnapshot {
       classPool: { ...p.classPool },
     })),
     supply: { ...s.supply },
+    worldEvents: s.worldEvents,
     units: new Map([...s.units].map(([id, u]) => [id, { ...u }])),
   };
 }
@@ -417,6 +432,37 @@ export function auditPhase(before: AuditSnapshot, after: AuditSnapshot, events: 
       case "unit_removed":
         model.units.delete(event.unitId);
         break;
+      case "world_events_shuffled": {
+        if (model.worldEvents === null) {
+          model.worldEvents = `-|${event.size}|`;
+          break;
+        }
+        const w = parseWorldEvents(model.worldEvents);
+        if (event.reshuffle && event.size !== w.deckSize + w.discard.length) {
+          findings.push(`${phase}: world_events_shuffled meldet ${event.size} Ereignisse, nachgerechnet ${w.deckSize + w.discard.length}`);
+        }
+        model.worldEvents = `${w.current}|${event.size}|`;
+        break;
+      }
+      case "world_event_revealed": {
+        if (model.worldEvents === null) {
+          findings.push(`${phase}: world_event_revealed ohne Ereignis-Stapel`);
+          break;
+        }
+        const w = parseWorldEvents(model.worldEvents);
+        model.worldEvents = `${event.eventId}|${w.deckSize - 1}|${w.discard.join(",")}`;
+        break;
+      }
+      case "world_event_ended": {
+        if (model.worldEvents === null) {
+          findings.push(`${phase}: world_event_ended ohne Ereignis-Stapel`);
+          break;
+        }
+        const w = parseWorldEvents(model.worldEvents);
+        if (w.current !== event.eventId) findings.push(`${phase}: world_event_ended meldet ${event.eventId}, laufend ist ${w.current}`);
+        model.worldEvents = `-|${w.deckSize}|${[...w.discard, event.eventId].join(",")}`;
+        break;
+      }
       default:
         break;
     }
@@ -441,6 +487,7 @@ export function auditPhase(before: AuditSnapshot, after: AuditSnapshot, events: 
     if (sortedTexts(m.spells) !== sortedTexts(a.spells)) findings.push(`${phase}: Zauber von Spieler ${i} sind [${sortedTexts(a.spells)}], aus Ereignissen [${sortedTexts(m.spells)}]`);
     if (pileText(m.classPool) !== pileText(a.classPool)) findings.push(`${phase}: Klassen-Pool von Spieler ${i} ist [${pileText(a.classPool)}], aus Ereignissen [${pileText(m.classPool)}]`);
   });
+  if (model.worldEvents !== after.worldEvents) findings.push(`${phase}: Weltereignisse sind ${after.worldEvents ?? "—"}, aus Ereignissen ${model.worldEvents ?? "—"}`);
   if (pileText(model.supply) !== pileText(after.supply)) findings.push(`${phase}: Vorrat ist [${pileText(after.supply)}], aus Ereignissen [${pileText(model.supply)}]`);
   const ids = new Set([...model.units.keys(), ...after.units.keys()]);
   for (const id of [...ids].sort((x, y) => x - y)) {

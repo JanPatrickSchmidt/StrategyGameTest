@@ -37,7 +37,6 @@ export interface SpecDocument {
  * Einträge, die schon Tests haben.
  */
 export const EXTENSIONS_NOT_YET_IMPLEMENTED: ReadonlyMap<string, string> = new Map([
-  ["W-1", "W1"],
   ["W-2", "W1"],
   ["W-3", "W1"],
   ["W-4", "W1"],

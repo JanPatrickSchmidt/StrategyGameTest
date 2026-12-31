@@ -295,3 +295,14 @@ export interface LeaderData {
   abilities: Ability[];
   active: LeaderActive;
 }
+
+/**
+ * W-1, W-3 (W1a, `features.worldEvents`): ein Weltereignis aus `events.json`. Es wird zu Rundenbeginn aufgedeckt und
+ * gilt für alle bis zum Aufräumen. Die Wirkungen folgen mit W1b.
+ */
+export interface WorldEventData {
+  id: string;
+  name: string;
+  /** Von Agenten entworfen (Freigabe von Jan, W-Abschnitt der Spec); Jan überarbeitet noch. */
+  draft?: boolean;
+}
