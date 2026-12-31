@@ -2,11 +2,14 @@
 // Arenen“ und Gesamtansicht) und in der Kampfwiedergabe, in Runde 1 und in einer späteren Runde mit mehr Figuren.
 // Aufruf: node tools/screenshots/bildrate.mjs [--seed 1] [--sekunden 4] [--groesse 1280x720] [--runde 5]
 //                                             [--schatten bedarf|immer] [--grafik software|gpu] [--csv datei.csv]
+//                                             [--evolution] [--seite ordner]
 // Voraussetzung: Playwright mit Chromium (nicht Teil von `npm ci`, siehe docs/ENTSCHEIDUNGEN.md), gebaute Seite
 // (`npm run build:play`). Gezählt werden `requestAnimationFrame`-Rückrufe; die Seite zeichnet in jedem davon ein Bild.
 // `--grafik software` (Standard) nutzt SwiftShader wie die Bildschirmfoto-Werkzeuge: Das ist die Agenten-Umgebung
 // ohne Grafikkarte und viel langsamer als ein normaler Desktop – die Werte dienen dem Vergleich vorher/nachher.
 // `--grafik gpu` startet Chromium mit Hardware-Grafik (auf einem Rechner mit Grafikkarte und Bildschirm).
+// V3d: `--evolution` spielt mit `?evolution=an` (Erweiterung Evolution); `--seite ordner` misst eine andere gebaute
+// Seite statt docs/play (z. B. einen älteren Stand aus `git archive <commit> docs/play`, für vorher/nachher).
 import { createServer } from "node:http";
 import { readFile, writeFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
@@ -32,8 +35,10 @@ const laterRound = Number.parseInt(option("runde", "5"), 10);
 const shadowMode = option("schatten", "bedarf");
 const graphics = option("grafik", "software");
 const csvFile = option("csv", null);
+const evolution = args.includes("--evolution");
+const pageDir = option("seite", null);
 
-const root = normalize(join(import.meta.dirname, "../../docs/play"));
+const root = pageDir ? normalize(pageDir) : normalize(join(import.meta.dirname, "../../docs/play"));
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".json": "application/json" };
 const server = createServer(async (req, res) => {
   const path = normalize(join(root, decodeURIComponent(new URL(req.url, "http://x").pathname)));
@@ -48,7 +53,7 @@ const server = createServer(async (req, res) => {
   }
 });
 await new Promise((resolve) => server.listen(0, resolve));
-const url = `http://127.0.0.1:${server.address().port}/index.html?seed=${seed}&schatten=${shadowMode}`;
+const url = `http://127.0.0.1:${server.address().port}/index.html?seed=${seed}&schatten=${shadowMode}${evolution ? "&evolution=an" : ""}`;
 
 const launchArgs =
   graphics === "gpu"
@@ -116,7 +121,7 @@ async function resolveRound(label) {
   await wait(800);
 }
 
-console.log(`Bildrate ${width} × ${height}, Seed ${seed}, Grafik ${graphics}, Schatten ${shadowMode}, je ${seconds} s`);
+console.log(`Bildrate ${width} × ${height}, Seed ${seed}, Grafik ${graphics}, Schatten ${shadowMode}, Evolution ${evolution ? "an" : "aus"}, je ${seconds} s${pageDir ? `, Seite ${pageDir}` : ""}`);
 await page.goto(url);
 await page.waitForSelector("#planning button");
 await wait(2500);
