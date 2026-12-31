@@ -7,11 +7,13 @@ import {
   evolutionFromQuery,
   formLabel,
   formLines,
+  planningBoardView,
   setEvolution,
   withClientEvolution,
 } from "./evolutionChoice";
 import { describeAction, PlanBuilder } from "./planner";
 import { GameSession, HUMAN } from "./session";
+import { unitBadgeText, unitDisplayHp, unitEvolutionDisplay } from "./unitFigures";
 
 const base = loadGameData();
 const ON = withClientEvolution(base, true);
@@ -153,5 +155,35 @@ describe("V3a: Evolution im Client – Schalter und Astwahl", () => {
     placeUnit(state, HUMAN, { xp: 3, evolution: { stage: 2, branch: "A", ready: null } });
     const builder = new PlanBuilder(state, ON, HUMAN);
     expect(evolutionChoices(ON, builder.startView(), builder.entries())).toEqual([]);
+  });
+});
+
+describe("V3e: Brett beim Planen mit offener Astwahl", () => {
+  function badge(view: ReturnType<typeof planningBoardView>, unitId: UnitId): string {
+    const unit = view.units[unitId]!;
+    return unitBadgeText({ kind: "card", stars: unit.stars, hp: unitDisplayHp(ON, view, unit), wounded: false, ...unitEvolutionDisplay(unit) });
+  }
+
+  it("E-4/E-8: Ohne Wahl zeigt die eigene Figur „Evo↑“ und die Grundform statt stillschweigend Ast A", () => {
+    const { builder, unitId } = setup();
+    // Der Entwurf nimmt Ast A vorweg (Regel E-4) …
+    expect(builder.preview().units[unitId]?.evolution).toEqual({ stage: 2, branch: "A", ready: null });
+    // … das Brett zeigt aber den Zustand vom Beginn der Planung.
+    const board = planningBoardView(builder);
+    expect(board.units[unitId]?.evolution).toEqual({ stage: 1, branch: null, ready: 2 });
+    expect(badge(board, unitId)).toContain("Evo↑");
+    expect(badge(board, unitId)).not.toContain("St.2");
+    expect(unitDisplayHp(ON, board, board.units[unitId]!)).toBe(unitDisplayHp(ON, builder.startView(), builder.startView().units[unitId]!));
+    // Die Vorschau selbst bleibt unverändert (Hand, Gold und Regeln rechnen weiter mit dem Entwurf).
+    expect(builder.preview().units[unitId]?.evolution?.branch).toBe("A");
+  });
+
+  it("E-4/E-8: Mit gewählter Form zeigt das Brett genau diese Form (Ast B, dann Ast A)", () => {
+    const { builder, unitId } = setup();
+    expect(setEvolution(builder, unitId, "B")).toBeNull();
+    expect(planningBoardView(builder).units[unitId]?.evolution).toEqual({ stage: 2, branch: "B", ready: null });
+    expect(badge(planningBoardView(builder), unitId)).toContain("St.2B");
+    expect(setEvolution(builder, unitId, "A")).toBeNull();
+    expect(badge(planningBoardView(builder), unitId)).toContain("St.2A");
   });
 });

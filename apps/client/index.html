@@ -112,6 +112,9 @@
   #bottom { padding-bottom: 0; }
   /* G1f: Schrittleiste „1 Ausspielen · 2 Kaufen · 3 Aufstellen“ mit Zähler der geplanten Aktionen. */
   #planning .steps { gap: 0; margin-top: 4px; }
+  /* V3e: Die Schrittleiste bleibt oben in der Planung stehen, wenn der Schritt darunter scrollt (z. B. bei der Astwahl
+     der Evolution bei 1280 × 720), so wie Hand und Gold unten stehen bleiben. */
+  #planning .steps { position: sticky; top: -8px; z-index: 2; background: var(--panel); margin-top: 0; padding: 4px 0; }
   #planning .steps .step-tab { display: inline-flex; align-items: center; gap: 8px; border-radius: 0; padding: 6px 14px; }
   #planning .steps .step-tab:first-child { border-radius: 8px 0 0 8px; }
   #planning .steps .step-tab:last-child { border-radius: 0 8px 8px 0; }
@@ -223,13 +226,13 @@
     #bottom { max-height: none; }
   }
   /* V3a: Astwahl der Evolution (E-4, E-8) – beide Formen nebeneinander, die gewählte hervorgehoben. */
-  .evolution-choice { margin-top: 8px; padding: 8px; border: 1px solid var(--accent); border-radius: 10px; background: #352f26; }
-  .evolution-title { margin: 0 0 6px; font-weight: 600; }
+  .evolution-choice { margin-top: 6px; padding: 6px 8px; border: 1px solid var(--accent); border-radius: 10px; background: #352f26; }
+  .evolution-title { margin: 0 0 4px; font-weight: 600; }
   .evolution-forms { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 6px; }
-  .evolution-form { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 6px 10px; }
+  .evolution-form { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; text-align: left; padding: 4px 10px; }
   .evolution-form.chosen { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent) inset; }
   .evolution-line { font-size: 0.8rem; color: var(--muted); line-height: 1.3; }
-  .evolution-choice .hint { margin: 6px 0 0; }
+  .evolution-choice .hint { margin: 4px 0 0; }
   input#evolution-toggle { min-height: 0; }
 </style>
 </head>

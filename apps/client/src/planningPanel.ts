@@ -13,7 +13,7 @@ import { type ActionTarget, type GameData, type PlanningAction, type PlayerView,
 import { addBuy, boughtCounts, buyOptions, buySpending, depositText } from "./buyOffer";
 import { shopSections, shopToggleText } from "./shopBar";
 import { cardRulesLines, cardRulesText } from "./cardRules";
-import { choiceHint, choiceTitle, evolutionChoices, formLabel, formLines, setEvolution } from "./evolutionChoice";
+import { choiceHint, choiceTitle, evolutionChoices, formLabel, formLines, planningBoardView, setEvolution } from "./evolutionChoice";
 import { goldView, handCardViews } from "./handBar";
 import { applyTarget, type BoardSelection, isRelocatable, targetLocations, validSelection } from "./boardInput";
 import { locationName } from "./fieldNames";
@@ -169,7 +169,7 @@ export class PlanningPanel {
 
   private change(note = ""): void {
     this.render();
-    if (this.builder) this.handlers.onChange(this.builder.preview(), stripRuleIds(note));
+    if (this.builder) this.handlers.onChange(planningBoardView(this.builder), stripRuleIds(note));
   }
 
   private add(action: PlanningAction): void {

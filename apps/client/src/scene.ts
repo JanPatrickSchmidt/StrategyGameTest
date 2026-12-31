@@ -114,6 +114,7 @@ import {
   zoneColor,
 } from "./boardSurfaces";
 import { createBevelledTile, textureFromImage } from "./boardSurfaceMeshes";
+import { badgeFontPx, badgeFullFontPx, effectTextWiden } from "./effectTextSize";
 import {
   ASH_COLOR,
   groundOutline,
@@ -241,6 +242,21 @@ function makeLabel(scene: Scene, name: string, text: string, color: string, widt
   return plane;
 }
 
+/** Schrift der Textschilde. */
+function badgeFont(px: number): string {
+  return `700 ${px}px system-ui, sans-serif`;
+}
+
+let measureContext: CanvasRenderingContext2D | null = null;
+
+/** V3e: Breite eines Texts in der Schrift der Textschilde (in Bildpunkten), ohne Schild. */
+function measureBadgeText(text: string, fontPx: number): number {
+  measureContext ??= document.createElement("canvas").getContext("2d");
+  if (!measureContext) return 0;
+  measureContext.font = badgeFont(fontPx);
+  return measureContext.measureText(text).width;
+}
+
 /** Textschild, dessen Text sich nach jeder Runde ändern kann (C2c). Zeichnet nur neu, wenn sich etwas ändert. */
 interface TextBadge {
   mesh: Mesh;
@@ -279,12 +295,9 @@ function makeTextBadge(scene: Scene, name: string, width: number, pixelWidth: nu
       ctx.fillStyle = background;
       ctx.fillRect(0, pixelHeight * 0.1, pixelWidth, pixelHeight * 0.8);
       // Schrift so groß wie möglich, aber verkleinert, falls der Text sonst nicht auf das Schild passt.
-      let fontPx = Math.round(pixelHeight * 0.62);
-      const font = (px: number): string => `700 ${px}px system-ui, sans-serif`;
-      ctx.font = font(fontPx);
-      const measured = ctx.measureText(text).width;
-      if (measured > pixelWidth * 0.94) fontPx = Math.floor((fontPx * pixelWidth * 0.94) / measured);
-      texture.drawText(text, null, Math.round(pixelHeight * 0.5 + fontPx * 0.36), font(fontPx), textColor, null, true, true);
+      ctx.font = badgeFont(badgeFullFontPx(pixelHeight));
+      const fontPx = badgeFontPx(ctx.measureText(text).width, pixelWidth, pixelHeight);
+      texture.drawText(text, null, Math.round(pixelHeight * 0.5 + fontPx * 0.36), badgeFont(fontPx), textColor, null, true, true);
     },
     dispose(): void {
       plane.dispose(false, true);
@@ -307,6 +320,9 @@ const EFFECT_TEXT_WIDTH = 2.2;
 const EFFECT_TEXT_ASPECT = 3.5;
 const EFFECT_TEXT_MIN_PX = 24;
 const EFFECT_TEXT_MAX_SCALE = 3.4;
+/** Texturbreite und -höhe eines Wiedergabe-Texts mit Grundbreite. */
+const EFFECT_TEXT_PIXELS = 384;
+const EFFECT_TEXT_PIXEL_HEIGHT = Math.round(EFFECT_TEXT_PIXELS / EFFECT_TEXT_ASPECT);
 /** G1g2: Namensschilder der Arenen und Sitze (Breite 5,5, Seitenverhältnis 4 : 1). */
 const PLATE_WIDTH = 5.5;
 const PLATE_MIN_PX = 22;
@@ -1027,7 +1043,9 @@ export function createBoardScene(canvas: HTMLCanvasElement, options: BoardSceneO
       seenTexts.add(key);
       let badge = effectTexts.get(key);
       if (!badge) {
-        badge = makeTextBadge(scene, `fxText-${key}`, EFFECT_TEXT_WIDTH, 384, EFFECT_TEXT_ASPECT);
+        // V3e: lange Texte („Evolution: Bannerknappe“) bekommen ein breiteres Schild statt kleinerer Schrift.
+        const widen = effectTextWiden(measureBadgeText(t.text, badgeFullFontPx(EFFECT_TEXT_PIXEL_HEIGHT)), EFFECT_TEXT_PIXELS);
+        badge = makeTextBadge(scene, `fxText-${key}`, EFFECT_TEXT_WIDTH * widen, Math.ceil(EFFECT_TEXT_PIXELS * widen), EFFECT_TEXT_ASPECT * widen);
         badge.mesh.renderingGroupId = 1;
         badge.setText(t.text, TONE_COLORS[t.tone], "rgba(20,18,16,0.6)");
         effectTexts.set(key, badge);

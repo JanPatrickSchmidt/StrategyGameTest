@@ -7,7 +7,7 @@ Bericht für Jan zur Abnahme von Meilenstein-Aufgabe **V3 Evolution: Darstellung
 1. **Abnahme bestanden.** In einer echten Partie gegen die Bots (`?evolution=an`, Seed 1) ist die Evolution vollständig zu sehen und zu bedienen: Bots entwickeln Einheiten in der Wiedergabe (ab Runde 4), am Rundenende glitzert eine bereite eigene Evolution und die Meldung nennt sie (Runde 5), im Schritt Ausspielen stehen beide Äste nebeneinander und ein Klick wählt (Runde 6), danach entwickelt sich die eigene Einheit in der Wiedergabe sichtbar in ihre neue Form (Heiligenschein für Ast B), und das Schild zeigt „St.2B“.
 2. **Bildrate unverändert.** Mit Evolution läuft die Seite so schnell wie der Stand vor V3 (Unterschiede im Rauschen der Messung). Nur während einer Evolutionsgruppe werden die Schatten öfter neu gezeichnet, weil die Figur anschwillt – das ist gewollt und kurz.
 3. **Hilfe überarbeitet.** Die Hilfe ist jetzt in Abschnitte gegliedert (Brett, Planen, Kampfwiedergabe, Evolution). Die Beschreibung der Wiedergabe war seit G4 veraltet („Fähigkeiten blitzen golden“, „besiegte blenden aus“) und beschreibt jetzt Hiebspur, Glut-Geschoss, Funken, Tintenschlieren und Asche. Der neue Abschnitt Evolution erklärt XP, Stufen, Astwahl, Schild und Animation.
-4. **Befunde (nicht abnahmekritisch), als Nacharbeit V3e im Backlog:** (a) Der Text „Evolution: Name“ über der Figur ist in der Wiedergabe sehr klein, deutlich kleiner als Schadenszahlen. (b) Beim Planen zeigt die eigene Figur mit bereiter Evolution schon die Vorschau von Ast A („St.2A“) statt „Evo↑“, weil die Vorschau die Regel „ohne Wahl gilt Ast A“ vorwegnimmt; bei den Bots steht korrekt „Evo↑“. (c) Bei 1280 × 720 schiebt der Kasten der Astwahl die Schrittleiste aus dem sichtbaren Bereich der Planung (der Bereich scrollt, alles bleibt bedienbar).
+4. **Befunde (nicht abnahmekritisch), als Nacharbeit V3e im Backlog:** (a) Der Text „Evolution: Name“ über der Figur ist in der Wiedergabe sehr klein, deutlich kleiner als Schadenszahlen. (b) Beim Planen zeigt die eigene Figur mit bereiter Evolution schon die Vorschau von Ast A („St.2A“) statt „Evo↑“, weil die Vorschau die Regel „ohne Wahl gilt Ast A“ vorwegnimmt; bei den Bots steht korrekt „Evo↑“. (c) Bei 1280 × 720 schiebt der Kasten der Astwahl die Schrittleiste aus dem sichtbaren Bereich der Planung (der Bereich scrollt, alles bleibt bedienbar). **Alle drei behoben mit V3e** (Abschnitt „Nacharbeit V3e“ am Ende).
 5. **Eine neue Frage (F92):** E-8 verlangt die Astwahl „als eigenen Dialog“. Umgesetzt ist sie als goldener Kasten im Schritt Ausspielen (kein Fenster über dem Spiel). Bis zu deiner Antwort bleibt es beim Kasten.
 
 ## Ablauf der Prüfung
@@ -88,3 +88,22 @@ Dasselbe bei 1280 × 720 (die Planung scrollt, Befund c):
 - **V3d:** Abnahme mit Bildschirmfotos und Bildrate, Hilfe neu gegliedert und auf den aktuellen Stand gebracht, Werkzeug `npm run screenshots:evolution`, Optionen `--evolution` und `--seite` für `npm run bildrate`.
 
 Regeln, Daten und Engine sind unverändert. Die Evolution bleibt im Spiel standardmäßig aus (`features.evolution` in `config.json`), bis du sie freigibst.
+
+## Nacharbeit V3e (2026-12-31)
+
+Die drei Befunde aus Punkt 4 der Kurzfassung sind behoben. Regeln, Daten und Engine bleiben unverändert. Bilder mit `npm run screenshots:evolution` (Seed 1), vorher = Bilder der Abnahme V3d oben.
+
+**(a) Evolutionstext so groß wie Schadenszahlen.** Ein Text über der Figur hat ein Schild fester Höhe; passte der Text nicht in die Breite, wurde bisher die Schrift verkleinert – bei „Evolution: Bannerknappe“ auf etwa ein Drittel. Jetzt wird das Schild eines Wiedergabe-Texts breiter (höchstens vierfach) und die Schrift bleibt so groß wie bei „−4“. Das gilt für alle langen Wiedergabe-Texte, auch „+1 Anführer-XP“ oder „−2 Schild“, die vorher leicht verkleinert waren.
+
+![Evolution in der Wiedergabe, nachher](bilder/evolution-v3e-2026-12-31/1920x1080-06-evolution-eigen-r6-04.jpg)
+
+**(b) „Evo↑“ beim Planen statt stillschweigend Ast A.** Das Brett zeigt beim Planen für eigene Einheiten mit offener Astwahl die Grundform mit „Evo↑“ (und deren Leben), bis du einen Ast wählst; danach die gewählte Form („St.2B“). Hand, Gold und Regeln rechnen weiter wie vorher. Vorher stand an der Schildknappe rechts schon „St.2A 4♥“, jetzt „★ Evo↑ 3♥“:
+
+![Astwahl 1920, nachher](bilder/evolution-v3e-2026-12-31/1920x1080-04-astwahl.jpg)
+
+**(c) Schrittleiste bleibt sichtbar.** Die Schrittleiste „1 Ausspielen · 2 Kaufen · 3 Aufstellen“ bleibt oben in der Planung stehen, wenn der Bereich darunter scrollt (wie Hand und Gold unten); der Kasten der Astwahl ist etwas kompakter. Bei 1280 × 720 vor und nach der Wahl von Ast B (vorher war die Schrittleiste nach dem Scrollen verschwunden, siehe oben):
+
+![Astwahl 1280, nachher](bilder/evolution-v3e-2026-12-31/1280x720-04-astwahl.jpg)
+![Ast B gewählt 1280, nachher](bilder/evolution-v3e-2026-12-31/1280x720-05-astwahl-ast-b.jpg)
+
+Tests: `effectTextSize.test.ts` „V3e: …“ (Schriftgröße), `evolutionChoice.test.ts` „V3e: Brett beim Planen …“, `screenLayout.test.ts` „V3e/E-8: …“.

@@ -66,4 +66,8 @@ describe("G1b: Bildschirm-Gerüst", () => {
     expect(html).toMatch(/#planning \.confirm-row \{[^}]*position: sticky; bottom: 0;/);
     expect(readFileSync(resolve(here, "planningPanel.ts"), "utf8")).toContain('className: "row confirm-row" }, confirm');
   });
+
+  it("V3e/E-8: Die Schrittleiste bleibt oben in der Planung sichtbar (sticky), auch wenn die Astwahl die Planung scrollen lässt", () => {
+    expect(html).toMatch(/#planning \.steps \{[^}]*position: sticky; top: -8px;[^}]*background: var\(--panel\)/);
+  });
 });

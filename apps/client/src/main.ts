@@ -13,7 +13,7 @@
  */
 import { loadGameData, type PlayerView } from "@game/engine";
 import { cardRulesText } from "./cardRules";
-import { EVOLUTION_QUERY_KEY, evolutionFromQuery, evolutionRoundNote, withClientEvolution } from "./evolutionChoice";
+import { EVOLUTION_QUERY_KEY, evolutionFromQuery, evolutionRoundNote, planningBoardView, withClientEvolution } from "./evolutionChoice";
 import { boughtInRound, boughtNote, CARD_ZONE_NAMES, cardCountText, ownCardOverview } from "./cardOverview";
 import { REPLAY_SPEEDS, type ReplaySpeed } from "./combatReplay";
 import { RoundReplayPlayer, roundReplay } from "./effectReplay";
@@ -335,7 +335,7 @@ function render(note = ""): void {
     planningFor = current;
     planning.start(waiting ? session.planner() : null);
   }
-  scene?.update(planning.active ? planning.active.preview() : view);
+  scene?.update(planning.active ? planningBoardView(planning.active) : view);
   scene?.setMarkers(planning.targets(), planning.selectedUnit());
   buttons.pass.disabled = !waiting;
   buttons.autopilot.disabled = !waiting;

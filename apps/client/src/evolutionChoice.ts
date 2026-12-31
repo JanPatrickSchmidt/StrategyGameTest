@@ -142,6 +142,28 @@ export function evolutionChoices(data: GameData, start: PlayerView, entries: rea
 }
 
 /**
+ * V3e (E-4, E-8): Sicht für das Brett beim Planen. Die Vorschau des Entwurfs (`preview()`) nimmt die Regel „ohne
+ * Wahl gilt beim Aufdecken Ast A“ schon vorweg, die Figur stünde dann stillschweigend als Ast A da. Für eigene
+ * Einheiten mit offener Astwahl ohne angenommene Wahl in dieser Planung gilt deshalb auf dem Brett der
+ * Evolutionszustand vom Beginn der Planung: die Figur zeigt „Evo↑“ und ihre Grundform (mit deren Leben). Ist ein
+ * Ast gewählt, zeigt das Brett die gewählte Form wie die Vorschau. Alles andere bleibt die Vorschau des Entwurfs.
+ */
+export function planningBoardView(builder: Pick<PlanBuilder, "preview" | "startView" | "entries">): PlayerView {
+  const preview = builder.preview();
+  const start = builder.startView();
+  const chosen = acceptedChoices(builder.entries());
+  let units: PlayerView["units"] | null = null;
+  for (const before of Object.values(start.units)) {
+    if (before.owner !== start.viewer || !evolutionChoiceOpen(before) || chosen.has(before.id)) continue;
+    const after = preview.units[before.id];
+    if (!after || !after.evolution || !before.evolution) continue;
+    units ??= { ...preview.units };
+    units[before.id] = { ...after, evolution: { ...before.evolution } };
+  }
+  return units ? { ...preview, units } : preview;
+}
+
+/**
  * E-4: Ast für eine Einheit wählen (Schritt Ausspielen). Eine schon geplante Wahl derselben Einheit wird ersetzt;
  * lehnt die Engine ab, bleibt die Planung unverändert. Der Schritt springt wie bei der Astwahl des Anführers auf
  * Ausspielen.
