@@ -300,9 +300,36 @@ export interface LeaderData {
  * W-1, W-3 (W1a, `features.worldEvents`): ein Weltereignis aus `events.json`. Es wird zu Rundenbeginn aufgedeckt und
  * gilt für alle bis zum Aufräumen. Die Wirkungen folgen mit W1b.
  */
+/** W-2, W-3 (W1b): Zeitpunkte für Spieler-Effekte eines Weltereignisses. */
+export const WORLD_EVENT_EFFECT_TIMES = ["roundStart", "roundEnd"] as const;
+export type WorldEventEffectTime = (typeof WORLD_EVENT_EFFECT_TIMES)[number];
+
+/** W-2, W-3 (W1b): Effekt-Bausteine, die ein Weltereignis je Spieler auslösen darf (feste Zahlen, `gainGold` nur `now`). */
+export const WORLD_EVENT_EFFECT_OPS = ["gainGold", "gainLeaderXp"] as const;
+
+/**
+ * W-2, W-3 (W1b): Rundenwirkung eines Weltereignisses. Jede Wirkung gilt nur in der Runde, in der das Ereignis
+ * aufgedeckt ist (vom Rundenbeginn bis zum Ende des Aufräumens), und für alle aktiven Spieler gleich.
+ */
+export type WorldEventModifier =
+  /** Der erste Kauf jedes Spielers in dieser Runde kostet `amount` weniger (nicht unter 0). */
+  | { kind: "firstBuyDiscount"; amount: number }
+  /** Jeder Sieger einer Front richtet `amount` zusätzlichen Durchbruch-Schaden an (R-10.1). */
+  | { kind: "breakthroughBonus"; amount: number }
+  /** Das Gold der Belohnung der Mitte wird mit `factor` multipliziert (abgerundet, R-10.4). */
+  | { kind: "centerGoldFactor"; factor: number }
+  /** Jeder Spieler zieht beim Nachziehen am Ende dieser Runde `amount` Karten mehr (R-12.6). */
+  | { kind: "bonusCards"; amount: number }
+  /** Effekt-Bausteine für jeden aktiven Spieler zu Rundenbeginn (direkt nach dem Aufdecken) bzw. am Rundenende. */
+  | { kind: "playerEffects"; when: WorldEventEffectTime; effects: Effect[] };
+
+export type WorldEventModifierKind = WorldEventModifier["kind"];
+
 export interface WorldEventData {
   id: string;
   name: string;
   /** Von Agenten entworfen (Freigabe von Jan, W-Abschnitt der Spec); Jan überarbeitet noch. */
   draft?: boolean;
+  /** W1b: Rundenwirkungen (Standard: keine). */
+  modifiers?: WorldEventModifier[];
 }

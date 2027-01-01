@@ -57,9 +57,25 @@ Optional an Einheitenkarten, nie an Tokens (E-1, die Validierung lehnt das ab). 
 
 ## Weltereignisse (`events.json`, Spec W-1 bis W-4, W1a)
 
-Wirken nur, wenn `config.features.worldEvents` `true` ist (Standard `false`; dann gibt es keinen Stapel, kein Ereignis und keinen Zufall dafür). Format: `{ "events": [ { "id": "caravan", "name": "Handelskarawane", "draft": true } ] }`. Pflicht: `id` (eindeutig), `name`; optional `draft` (`true` = von Agenten entworfen). Mit eingeschaltetem Schalter muss es mindestens ein Ereignis geben. Die Wirkungen eines Ereignisses folgen mit W1b, die 10–12 Inhalte mit W1c (bis dahin ist die Liste leer).
+Wirken nur, wenn `config.features.worldEvents` `true` ist (Standard `false`; dann gibt es keinen Stapel, kein Ereignis und keinen Zufall dafür). Format: `{ "events": [ { "id": "caravan", "name": "Handelskarawane", "draft": true } ] }`. Pflicht: `id` (eindeutig), `name`; optional `draft` (`true` = von Agenten entworfen). Mit eingeschaltetem Schalter muss es mindestens ein Ereignis geben. Optional `modifiers` (W1b, siehe unten). Die 10–12 Inhalte folgen mit W1c (bis dahin ist die Liste leer).
 
 Ablauf (W-1, `src/worldEvents.ts`, F93): Beim Aufbau werden alle Ereignisse nach den Decks und Starthänden gemischt (`GameState.worldEvents.deck`, Ereignis `world_events_shuffled` mit `size`, `reshuffle: false`). Zu jedem Rundenbeginn wird als Erstes das oberste Ereignis aufgedeckt (`worldEvents.current`, Ereignis `world_event_revealed`); es gilt bis zum Ende des Aufräumens und kommt dann auf den Ablagestapel der Ereignisse (`worldEvents.discard`, Ereignis `world_event_ended`). Ist der Stapel nach dem Aufdecken leer, werden die abgelegten Ereignisse sofort neu gemischt (`reshuffle: true`), das laufende nicht. Sicht (R-18.3, W-4): `playerView(...).worldEvents` nennt laufendes Ereignis, Stapelgröße und Ablage, nie die Reihenfolge. Abfrage: `currentWorldEvent(state, data)`.
+
+### Wirkungen (`modifiers`, W-2, W-3, W1b)
+
+Liste von Rundenwirkungen. Jede gilt nur in der Runde, in der ihr Ereignis aufgedeckt ist (vom Aufdecken bis zum Ende des Aufräumens), für alle aktiven Spieler gleich. Mehrere Einträge derselben Art addieren sich (Faktoren multiplizieren sich). Abfragen in `src/worldEvents.ts`, Anwendung in `src/worldEventRound.ts`, `src/economy.ts` und `src/resolution.ts` (F94).
+
+| `kind` | Felder | Wirkung |
+| --- | --- | --- |
+| `firstBuyDiscount` | `amount` (≥ 1) | Der erste Kauf über 0 Gold jedes Spielers (Reihenfolge seiner Planung) kostet `amount` weniger, höchstens bis 0. `purchase_paid` trägt dann `discount`. |
+| `breakthroughBonus` | `amount` (≥ 1) | Jeder Sieger einer Front (auch leere Front; nicht bei Unentschieden) richtet `amount` zusätzlichen Schaden an (R-10.1). `breakthrough_damage` trägt dann `eventBonus`, `amount` enthält ihn. |
+| `centerGoldFactor` | `factor` (ganze Zahl ≥ 2) | Das Gold der Belohnung der Mitte (R-10.4) wird mit `factor` multipliziert; `center_held.gold` nennt das vervielfachte Gold. |
+| `bonusCards` | `amount` (≥ 1) | Jeder aktive Spieler zieht beim Nachziehen am Ende dieser Runde `amount` Karten mehr (R-12.6). Ereignis `world_event_bonus_cards` im Aufräumen. |
+| `playerEffects` | `when` (`roundStart` \| `roundEnd`), `effects` | Effekt-Bausteine für jeden aktiven Spieler (Prioritätsreihenfolge). Erlaubt sind nur `gainGold` mit `when: "now"` und `gainLeaderXp`, jeweils mit fester Zahl. `roundStart` wirkt direkt nach dem Aufdecken (vor Resonanz und Zinsen, R-1.9); Gold geht laut `to` (Standard Rundenvorrat). `roundEnd` wirkt im Aufräumen nach den Anführer-XP und bereiten Evolutionen, vor der Einzahlung; Gold geht in die Schatzkammer. Davor steht das Ereignis `world_event_effects_applied` (`eventId`, `when`). |
+
+```json
+{ "id": "caravan", "name": "Handelskarawane", "draft": true, "modifiers": [ { "kind": "firstBuyDiscount", "amount": 1 } ] }
+```
 
 ## Fähigkeiten
 

@@ -32,6 +32,8 @@ import {
   TRASH_SOURCES,
   TRIGGERS,
   UNIT_TARGET_NAMES,
+  WORLD_EVENT_EFFECT_OPS,
+  WORLD_EVENT_EFFECT_TIMES,
 } from "./dataTypes";
 
 export interface ValidationIssue {
@@ -616,10 +618,42 @@ export function validateGameData(raw: RawGameData): ValidationIssue[] {
 }
 
 /** W-1, W-3 (W1a): Weltereignisse – ein Eintrag braucht `id` und `name`; mit eingeschaltetem Schalter mindestens einer. */
+/**
+ * W-2, W-3 (W1b): Spieler-Effekte eines Weltereignisses – gültige Effekt-Bausteine, aber nur `gainGold` (mit
+ * `when: "now"`, damit nichts über die Runde des Ereignisses hinaus wirkt) und `gainLeaderXp`, jeweils mit fester Zahl.
+ */
+const worldEventEffects: Check = (v, path, ctx) => {
+  effects(v, path, ctx);
+  if (!Array.isArray(v)) return;
+  v.forEach((e: unknown, i) => {
+    if (!isRecord(e) || typeof e.op !== "string" || !(e.op in EFFECT_PARAMS)) return;
+    const at = `${path}[${i}]`;
+    if (!(WORLD_EVENT_EFFECT_OPS as readonly string[]).includes(e.op)) {
+      ctx.report(`${at}.op`, `Weltereignisse erlauben nur ${WORLD_EVENT_EFFECT_OPS.join(", ")}, gefunden ${describe(e.op)}`);
+      return;
+    }
+    if (typeof e.amount !== "number") ctx.report(`${at}.amount`, `Weltereignisse brauchen eine feste Zahl, gefunden ${describe(e.amount)}`);
+    if (e.op === "gainGold" && e.when !== "now") ctx.report(`${at}.when`, `Weltereignisse wirken nur in ihrer Runde: erwartet "now", gefunden ${describe(e.when)}`);
+  });
+};
+
+/** W-2, W-3 (W1b): Rundenwirkungen eines Weltereignisses (`data/README.md`). */
+const worldEventModifier: Check = byKind(
+  {
+    firstBuyDiscount: { amount: req(int(1)) },
+    breakthroughBonus: { amount: req(int(1)) },
+    centerGoldFactor: { factor: req(int(2)) },
+    bonusCards: { amount: req(int(1)) },
+    playerEffects: { when: req(oneOf(WORLD_EVENT_EFFECT_TIMES, "when")), effects: req(worldEventEffects) },
+  },
+  "Wirkung eines Weltereignisses (modifiers[].kind)",
+);
+
 const worldEvent: Check = obj({
   id: req(str),
   name: req(str),
   draft: opt(bool),
+  modifiers: opt(arrayOf(worldEventModifier)),
 });
 
 function checkWorldEvents(raw: RawGameData, ctx: Context): void {

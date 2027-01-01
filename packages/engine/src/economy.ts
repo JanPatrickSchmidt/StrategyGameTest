@@ -6,6 +6,7 @@ import type { RejectionReason } from "./actions";
 import type { ConfigData, GameData } from "./data";
 import type { GoldDestination, Timing, Trigger } from "./dataTypes";
 import { emit, type GameState, getCard, getPlayer, type PlayerIndex, type PlayerState } from "./state";
+import { worldEventFirstBuyDiscount } from "./worldEvents";
 
 /** R-6.1: Zinsen = min(interestMax, floor(Schatzkammer / interestPer)); die Schatzkammer hat keine Obergrenze (R-11.5). */
 export function interestFor(treasury: number, config: ConfigData): number {
@@ -138,6 +139,8 @@ export interface PurchaseSession {
   classBought: Record<string, number>[];
   /** Bezahlte, noch nicht verteilte Käufe in Ausführungsreihenfolge. */
   pending: { player: PlayerIndex; cardId: string; source: PurchaseSource }[];
+  /** W1b: Spieler, die in dieser Runde schon einen Kauf über 0 Gold bezahlt haben (für `firstBuyDiscount`). */
+  paidBy: Set<PlayerIndex>;
 }
 
 /** R-11.3: hält den Stapelstand zu Beginn der Runde fest. */
@@ -148,6 +151,7 @@ export function startPurchases(state: GameState): PurchaseSession {
     supplyBought: state.players.map(() => ({})),
     classBought: state.players.map(() => ({})),
     pending: [],
+    paidBy: new Set(),
   };
 }
 
@@ -177,10 +181,15 @@ export function buyCard(
   if (atStart <= 0) return "pileEmpty";
   if ((bought[cardId] ?? 0) >= atStart) return "pileLimitReached";
   const p = getPlayer(state, player);
-  const payment = payGold(p, card.cost);
+  // W1b `firstBuyDiscount`: nur der erste bezahlte Kauf des Spielers in dieser Runde; Karten für 0 Gold verbrauchen
+  // den Rabatt nicht (R-1.9, im Zweifel zugunsten des Spielers, F94).
+  const firstPurchase = !session.paidBy.has(player);
+  const discount = firstPurchase ? Math.min(card.cost, worldEventFirstBuyDiscount(state, data)) : 0;
+  const payment = payGold(p, card.cost - discount);
   if (!payment) return "notEnoughGold";
   bought[cardId] = (bought[cardId] ?? 0) + 1;
   session.pending.push({ player, cardId, source });
+  if (card.cost > 0) session.paidBy.add(player);
   emit(state, {
     type: "purchase_paid",
     player,
@@ -188,6 +197,7 @@ export function buyCard(
     source,
     paidFromRoundGold: payment.fromRoundGold,
     paidFromTreasury: payment.fromTreasury,
+    ...(discount > 0 ? { discount } : {}),
   });
   return null;
 }

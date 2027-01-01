@@ -293,6 +293,8 @@ export type GameEventPayload =
       source: "supply" | "classPool";
       paidFromRoundGold: number;
       paidFromTreasury: number;
+      /** W1b: Rabatt des Weltereignisses auf diesen Kauf (nur vorhanden, wenn > 0). */
+      discount?: number;
     }
   /** R-11.3: Verteilen beim Aufdecken; die neue Karteninstanz liegt auf dem Ablagestapel. */
   | { type: "card_bought"; player: PlayerIndex; cardId: string; cardInstanceId: CardInstanceId; source: "supply" | "classPool" }
@@ -491,6 +493,8 @@ export type GameEventPayload =
       loser: PlayerIndex;
       breakthrough: number;
       baseDamage: number;
+      /** W1b: zusätzlicher Durchbruch aus dem Weltereignis (nur vorhanden, wenn > 0; in `amount` enthalten). */
+      eventBonus?: number;
       amount: number;
       life: number;
     }
@@ -575,6 +579,10 @@ export type GameEventPayload =
   | { type: "world_event_revealed"; eventId: string }
   /** W-1 (W1a): Ereignis der Runde endet am Ende des Aufräumens und kommt auf den Ablagestapel der Ereignisse. */
   | { type: "world_event_ended"; eventId: string }
+  /** W-2 (W1b): Die Spieler-Effekte des laufenden Weltereignisses wirken jetzt (danach die Ereignisse der Effekte, z. B. `round_gold_gained`). */
+  | { type: "world_event_effects_applied"; eventId: string; when: "roundStart" | "roundEnd" }
+  /** W-2 (W1b): Jeder aktive Spieler zieht beim Nachziehen dieser Runde `amount` Karten mehr (R-12.6). */
+  | { type: "world_event_bonus_cards"; eventId: string; amount: number }
   /** R-7.5 */
   | { type: "unit_healed"; player: PlayerIndex; unitId: UnitId; paidFromRoundGold: number; paidFromTreasury: number };
 

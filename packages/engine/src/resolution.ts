@@ -10,6 +10,7 @@ import type { ConfigData, GameData } from "./data";
 import { gainLeaderXp } from "./aftermath";
 import { gainGoldAfterPlanning } from "./economy";
 import { emit, type FrontResult, type GameState, getPlayer, type PlayerIndex } from "./state";
+import { worldEventBreakthroughBonus, worldEventCenterGoldFactor } from "./worldEvents";
 
 type CenterReward = ConfigData["center"]["rewards"][number];
 
@@ -34,12 +35,14 @@ export function frontLoser(result: FrontResult): PlayerIndex | null {
  */
 export function resolveFrontDamage(state: GameState, data: GameData): void {
   const base = baseDamage(data.config, state.round);
+  // W1b `breakthroughBonus`: zusätzlicher Durchbruch jedes Front-Siegers in der Runde des Weltereignisses.
+  const eventBonus = worldEventBreakthroughBonus(state, data);
   for (const result of state.frontResults) {
     if (result.round !== state.round) continue;
     const loser = frontLoser(result);
     if (loser === null || result.winner === null) continue;
     const winner = result.winner;
-    const amount = result.winnerBreakthrough + base;
+    const amount = result.winnerBreakthrough + eventBonus + base;
     const p = getPlayer(state, loser);
     p.life -= amount;
     emit(state, {
@@ -49,6 +52,7 @@ export function resolveFrontDamage(state: GameState, data: GameData): void {
       loser,
       breakthrough: result.winnerBreakthrough,
       baseDamage: base,
+      ...(eventBonus > 0 ? { eventBonus } : {}),
       amount,
       life: p.life,
     });
@@ -92,7 +96,8 @@ export function resolveCenterHold(state: GameState, data: GameData): void {
   const p = getPlayer(state, holder);
   p.centerStreak += 1;
   const reward = centerReward(data.config, p.centerStreak);
-  const gold = reward?.gold ?? 0;
+  // W1b `centerGoldFactor`: Gold der Mitte in der Runde des Weltereignisses vervielfacht.
+  const gold = Math.floor((reward?.gold ?? 0) * worldEventCenterGoldFactor(state, data));
   const cards = reward?.cards ?? 0;
   const power = reward?.power ?? 0;
   emit(state, { type: "center_held", player: holder, streak: p.centerStreak, gold, cards, power });

@@ -35,6 +35,7 @@ import { autoChooseEvolutions, chooseEvolution, evolutionEnabled, markEvolutions
 import { discardSetSpells, resolvePostCombatSpells, resolvePreCombatSpells, setSpell } from "./spells";
 import { clearRoundEffects } from "./preCombat";
 import { endWorldEvent, revealWorldEvent } from "./worldEvents";
+import { addWorldEventBonusCards, applyWorldEventPlayerEffects } from "./worldEventRound";
 import {
   buyCard,
   depositRoundGold,
@@ -261,6 +262,8 @@ export function advance(state: GameState, data: GameData, options: AdvanceOption
 function runRoundStart(state: GameState, data: GameData): void {
   // W-1 (W1a): Ereignis der Runde vor allen anderen Wirkungen des Rundenbeginns (nur mit `features.worldEvents`).
   revealWorldEvent(state);
+  // W-2 (W1b): Spieler-Effekte „Rundenbeginn“ des Ereignisses so früh wie möglich (R-1.9), direkt nach dem Aufdecken.
+  applyWorldEventPlayerEffects(state, data, "roundStart");
   // R-17.4: Resonanz nach dem Brett am Ende der Vorrunde zählen (vor Genesung und Aufstieg), Gold und
   // Anführer-XP sofort, vor allen anderen Gold-Effekten des Rundenbeginns (F35).
   const resonance = countRoundResonance(state, data);
@@ -449,6 +452,9 @@ function runCleanup(state: GameState, data: GameData): void {
   grantRoundXp(state, data.config);
   // E-4 (V1b): neue Evolutionsstufen nach Kampfauswertung und Nachkampf-Zaubern werden bereit.
   markEvolutionsReady(state, data);
+  // W-2 (W1b): Spieler-Effekte „Rundenende“ des Ereignisses (Gold in die Schatzkammer) und Bonuskarten vor dem Nachziehen.
+  applyWorldEventPlayerEffects(state, data, "roundEnd");
+  addWorldEventBonusCards(state, data);
   depositRoundGold(state);
   drawEndOfRound(state, data.config);
   // R-16.6 (E11c4): nach dem Aufräumen zurück auf das Ausgangsfeld.
