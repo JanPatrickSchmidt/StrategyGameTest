@@ -100,6 +100,8 @@ export interface WorldEventView {
   current: string | null;
   deckSize: number;
   discard: string[];
+  /** W-4 (W1d): Ereignis der nächsten Runde – nur, wenn der Betrachter es in dieser Runde als Seher gesehen hat. */
+  next?: string;
 }
 
 /** R-19.3: darf `viewer` das Ereignis sehen? Ereignisse ohne `visibleTo` sind öffentlich. */
@@ -197,7 +199,10 @@ export function playerView(state: GameState, viewer: PlayerIndex): PlayerView {
     log: eventsFor(state.log, viewer),
   };
   if (state.worldEvents) {
-    view.worldEvents = { current: state.worldEvents.current, deckSize: state.worldEvents.deck.length, discard: [...state.worldEvents.discard] };
+    const w = state.worldEvents;
+    view.worldEvents = { current: w.current, deckSize: w.deck.length, discard: [...w.discard] };
+    const next = w.deck[0];
+    if (w.current !== null && w.previewedBy.includes(viewer) && next !== undefined) view.worldEvents.next = next;
   }
   return copy(view);
 }

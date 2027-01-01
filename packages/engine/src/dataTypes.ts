@@ -192,6 +192,8 @@ export interface UnitCard extends CardBase {
   abilities?: Ability[];
   altCost?: AltCost;
   starterFor?: string;
+  /** W-4 (W1d): Seher – der Besitzer sieht das Weltereignis der nächsten Runde, solange die Einheit auf dem Brett oder in der Reserve steht. */
+  seer?: boolean;
   /** E-3 (V1a): zwei Evolutions-Äste A und B; nur bei Karten-Einheiten, nie bei Tokens (E-1). Fehlt = keine Evolution. */
   evolution?: EvolutionData;
 }

@@ -583,6 +583,11 @@ export type GameEventPayload =
   | { type: "world_event_effects_applied"; eventId: string; when: "roundStart" | "roundEnd" }
   /** W-2 (W1b): Jeder aktive Spieler zieht beim Nachziehen dieser Runde `amount` Karten mehr (R-12.6). */
   | { type: "world_event_bonus_cards"; eventId: string; amount: number }
+  /**
+   * W-4 (W1d): privates Ereignis nur für `player` (R-18, R-19.3) – er hat eine Seher-Einheit auf dem Brett oder in der
+   * Reserve und sieht das Ereignis der nächsten Runde (`eventId`, das oberste des Stapels).
+   */
+  | { type: "world_event_preview"; player: PlayerIndex; eventId: string }
   /** R-7.5 */
   | { type: "unit_healed"; player: PlayerIndex; unitId: UnitId; paidFromRoundGold: number; paidFromTreasury: number };
 
@@ -684,6 +689,11 @@ export interface WorldEventState {
   current: string | null;
   /** Abgelegte Ereignisse in der Reihenfolge des Ablegens (öffentlich). */
   discard: string[];
+  /**
+   * W-4 (W1d): Spieler, die in dieser Runde das Ereignis der nächsten Runde gesehen haben (Seher, aufsteigend).
+   * Wird beim Aufdecken geleert.
+   */
+  previewedBy: PlayerIndex[];
 }
 
 export function emit(state: GameState, payload: GameEventPayload, visibleTo?: PlayerIndex[]): void {

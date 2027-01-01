@@ -34,7 +34,7 @@ import { mergeUnits, resolveMergedUnit } from "./merge";
 import { autoChooseEvolutions, chooseEvolution, evolutionEnabled, markEvolutionsReady } from "./evolution";
 import { discardSetSpells, resolvePostCombatSpells, resolvePreCombatSpells, setSpell } from "./spells";
 import { clearRoundEffects } from "./preCombat";
-import { endWorldEvent, revealWorldEvent } from "./worldEvents";
+import { endWorldEvent, previewWorldEvent, revealWorldEvent } from "./worldEvents";
 import { addWorldEventBonusCards, applyWorldEventPlayerEffects } from "./worldEventRound";
 import {
   buyCard,
@@ -159,7 +159,12 @@ function enterPhase(state: GameState, phase: Phase): void {
  */
 export function advance(state: GameState, data: GameData, options: AdvanceOptions = {}): AdvanceResult {
   let timeout = options.timeout === true;
-  const finish = (): void => options.onPhaseEnd?.(state, state.phase);
+  const finish = (): void => {
+    // W-4 (W1d): neue Seher (ausgespielt, beschworen, zurückgekehrt) sehen das nächste Ereignis am Ende der Phase.
+    // Nach dem Aufräumen ist das Ereignis der Runde vorbei, dann passiert nichts mehr.
+    previewWorldEvent(state, data);
+    options.onPhaseEnd?.(state, state.phase);
+  };
   for (;;) {
     switch (state.phase) {
       case "setup":
@@ -262,6 +267,8 @@ export function advance(state: GameState, data: GameData, options: AdvanceOption
 function runRoundStart(state: GameState, data: GameData): void {
   // W-1 (W1a): Ereignis der Runde vor allen anderen Wirkungen des Rundenbeginns (nur mit `features.worldEvents`).
   revealWorldEvent(state);
+  // W-4 (W1d): Seher sehen das Ereignis der nächsten Runde so früh wie möglich (R-1.9), direkt nach dem Aufdecken.
+  previewWorldEvent(state, data);
   // W-2 (W1b): Spieler-Effekte „Rundenbeginn“ des Ereignisses so früh wie möglich (R-1.9), direkt nach dem Aufdecken.
   applyWorldEventPlayerEffects(state, data, "roundStart");
   // R-17.4: Resonanz nach dem Brett am Ende der Vorrunde zählen (vor Genesung und Aufstieg), Gold und

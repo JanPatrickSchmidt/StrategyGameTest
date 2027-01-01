@@ -390,6 +390,7 @@ const CARD_FIELDS_BY_TYPE: Record<(typeof CARD_TYPES)[number], Fields> = {
     abilities: opt(arrayOf(ability)),
     altCost: opt(obj({ bloodToll: opt(int(1)), gold: opt(int(0)), sacrifice: opt(int(1)) })),
     starterFor: opt(ref("class")),
+    seer: opt(bool),
     evolution: opt(evolution),
   },
   spell: {

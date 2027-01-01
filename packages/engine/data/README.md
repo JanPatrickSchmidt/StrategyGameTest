@@ -26,7 +26,7 @@ Pflichtfelder: `id`, `name`, `type` (`resource` | `unit` | `spell` | `curse`), `
 - `pileSize`: optional; sonst aus `config.pileSizeByCost` bzw. `config.classPoolPileSize`.
 - `buyable`: Standard `true`.
 - Ressourcen: `gold`.
-- Einheiten: `race` (oder `null`), `class`, `stats` (`attack`, `hp`, `breakthrough`, `range`, optional `armor`, `attackInterval`, `moveInterval`, `manaMax`), optional `keywords`, `abilities`, `altCost`, `starterFor`.
+- Einheiten: `race` (oder `null`), `class`, `stats` (`attack`, `hp`, `breakthrough`, `range`, optional `armor`, `attackInterval`, `moveInterval`, `manaMax`), optional `keywords`, `abilities`, `altCost`, `starterFor`, `seer` (W-4, W1d: `true` = Seher, siehe Weltereignisse).
 - `altCost` (R-14.6): Ersatz für `cost`, gewählt mit `useAltCost` beim Ausspielen. Felder (alle optional, Teile werden zusammen bezahlt): `gold` (Gold statt `cost`, Standard 0), `bloodToll` (Leben; danach muss mindestens 1 Leben bleiben), `sacrifice` (Zahl eigener Karten-Einheiten, die der Spieler in der Aktion unter `sacrifice` angibt; Brett oder Reserve, nicht Anführer, nicht Tokens; ihre Karten gehen auf den Ablagestapel).
 - Zauber: `slot` (`pre` | `post`), `tempo`, `target`, `effects`, optional `condition`.
 
@@ -60,6 +60,10 @@ Optional an Einheitenkarten, nie an Tokens (E-1, die Validierung lehnt das ab). 
 Wirken nur, wenn `config.features.worldEvents` `true` ist (Standard `false`; dann gibt es keinen Stapel, kein Ereignis und keinen Zufall dafür). Format: `{ "events": [ { "id": "caravan", "name": "Handelskarawane", "draft": true } ] }`. Pflicht: `id` (eindeutig), `name`; optional `draft` (`true` = von Agenten entworfen). Mit eingeschaltetem Schalter muss es mindestens ein Ereignis geben. Optional `modifiers` (W1b, siehe unten). Inhalte (W1c): 11 Entwürfe (`draft: true`), Übersicht in `docs/berichte/weltereignisse.md`.
 
 Ablauf (W-1, `src/worldEvents.ts`, F93): Beim Aufbau werden alle Ereignisse nach den Decks und Starthänden gemischt (`GameState.worldEvents.deck`, Ereignis `world_events_shuffled` mit `size`, `reshuffle: false`). Zu jedem Rundenbeginn wird als Erstes das oberste Ereignis aufgedeckt (`worldEvents.current`, Ereignis `world_event_revealed`); es gilt bis zum Ende des Aufräumens und kommt dann auf den Ablagestapel der Ereignisse (`worldEvents.discard`, Ereignis `world_event_ended`). Ist der Stapel nach dem Aufdecken leer, werden die abgelegten Ereignisse sofort neu gemischt (`reshuffle: true`), das laufende nicht. Sicht (R-18.3, W-4): `playerView(...).worldEvents` nennt laufendes Ereignis, Stapelgröße und Ablage, nie die Reihenfolge. Abfrage: `currentWorldEvent(state, data)`.
+
+### Vorschau für Seher (W-4, W1d)
+
+Eine Einheit ist ein Seher, wenn ihre Karte `"seer": true` trägt (Karten-Einheiten und Tokens; Anführer nie). Jeder aktive Spieler mit mindestens einem Seher auf dem Brett oder in der Reserve (auch verwundet) sieht das Ereignis der nächsten Runde (oberstes des Stapels) als privates Ereignis `world_event_preview` (`player`, `eventId`, `visibleTo: [player]`): direkt nach dem Aufdecken des Ereignisses der Runde, und wer erst später einen Seher bekommt, am Ende der Phase, in der er dazukam (bis einschließlich Nachkampf-Zauber). Einmal je Spieler und Runde (`worldEvents.previewedBy`, beim Aufdecken geleert); das Wissen gilt bis zum Ende der Runde, auch wenn der Seher fällt. Sicht: `playerView(...).worldEvents.next` nur für diese Spieler. Steht das nächste Ereignis noch nicht fest (nur ein Ereignis im Spiel), gibt es keine Vorschau. Umsetzung `previewWorldEvent` in `src/worldEvents.ts` (F96). Noch trägt keine echte Karte die Markierung (Seher-Karten folgen mit W2, W-5).
 
 ### Wirkungen (`modifiers`, W-2, W-3, W1b)
 
