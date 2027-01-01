@@ -298,7 +298,7 @@ export interface LeaderData {
 
 /**
  * W-1, W-3 (W1a, `features.worldEvents`): ein Weltereignis aus `events.json`. Es wird zu Rundenbeginn aufgedeckt und
- * gilt für alle bis zum Aufräumen. Die Wirkungen folgen mit W1b.
+ * gilt für alle bis zum Aufräumen. Wirkungen in `modifiers` (W1b), Inhalte in `data/events.json` (W1c).
  */
 /** W-2, W-3 (W1b): Zeitpunkte für Spieler-Effekte eines Weltereignisses. */
 export const WORLD_EVENT_EFFECT_TIMES = ["roundStart", "roundEnd"] as const;

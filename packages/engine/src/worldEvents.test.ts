@@ -11,7 +11,7 @@ import { validateGameData } from "./validate";
 import { playerView } from "./view";
 import { currentWorldEvent, worldEventsEnabled } from "./worldEvents";
 
-/** Beispiel-Ereignisse nur für Tests (echte Ereignisse folgen mit W1c). */
+/** Beispiel-Ereignisse nur für Tests (die echten Inhalte aus W1c prüft `worldEventContent.test.ts`). */
 const SAMPLE_EVENTS = [
   { id: "caravan", name: "Handelskarawane", draft: true },
   { id: "bloodMoon", name: "Blutmond", draft: true },

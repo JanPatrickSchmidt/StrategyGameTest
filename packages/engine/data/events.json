@@ -1,4 +1,16 @@
 {
-  "_comment": "Weltereignisse (Spec erweiterungen.md W-1 bis W-4). Wirken nur mit config.features.worldEvents = true. Inhalte (10-12 Ereignisse, W-3) folgen mit W1c.",
-  "events": []
+  "_comment": "Weltereignisse (Spec erweiterungen.md W-1 bis W-4). Wirken nur mit config.features.worldEvents = true. Inhalte W1c: 11 Entwuerfe der Agenten (draft), nur Gelegenheiten (W-2). Uebersicht: docs/berichte/weltereignisse.md.",
+  "events": [
+    { "id": "caravan", "name": "Handelskarawane", "draft": true, "modifiers": [{ "kind": "firstBuyDiscount", "amount": 1 }] },
+    { "id": "greatBazaar", "name": "Großer Basar", "draft": true, "modifiers": [{ "kind": "firstBuyDiscount", "amount": 2 }] },
+    { "id": "bloodMoon", "name": "Blutmond", "draft": true, "modifiers": [{ "kind": "breakthroughBonus", "amount": 1 }] },
+    { "id": "calmSea", "name": "Ruhige See", "draft": true, "modifiers": [{ "kind": "centerGoldFactor", "factor": 2 }] },
+    { "id": "travelingScholars", "name": "Fahrende Gelehrte", "draft": true, "modifiers": [{ "kind": "bonusCards", "amount": 1 }] },
+    { "id": "marketDay", "name": "Markttag", "draft": true, "modifiers": [{ "kind": "playerEffects", "when": "roundStart", "effects": [{ "op": "gainGold", "amount": 1, "when": "now", "to": "pool" }] }] },
+    { "id": "treasureFind", "name": "Schatzfund", "draft": true, "modifiers": [{ "kind": "playerEffects", "when": "roundStart", "effects": [{ "op": "gainGold", "amount": 2, "when": "now", "to": "treasury" }] }] },
+    { "id": "harvest", "name": "Erntedank", "draft": true, "modifiers": [{ "kind": "playerEffects", "when": "roundEnd", "effects": [{ "op": "gainGold", "amount": 2, "when": "now" }] }] },
+    { "id": "heroSong", "name": "Heldenlied", "draft": true, "modifiers": [{ "kind": "playerEffects", "when": "roundStart", "effects": [{ "op": "gainLeaderXp", "amount": 2 }] }] },
+    { "id": "pilgrimage", "name": "Pilgerzug", "draft": true, "modifiers": [{ "kind": "bonusCards", "amount": 1 }, { "kind": "playerEffects", "when": "roundEnd", "effects": [{ "op": "gainLeaderXp", "amount": 1 }] }] },
+    { "id": "coronation", "name": "Krönungsfest", "draft": true, "modifiers": [{ "kind": "playerEffects", "when": "roundStart", "effects": [{ "op": "gainGold", "amount": 1, "when": "now", "to": "pool" }, { "op": "gainLeaderXp", "amount": 1 }] }] }
+  ]
 }

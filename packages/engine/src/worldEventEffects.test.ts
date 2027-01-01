@@ -14,7 +14,7 @@ import { type FrontResult, type GameEvent, type GameState, getPlayer, PLAYER_IND
 import { validateGameData } from "./validate";
 import { worldEventBreakthroughBonus, worldEventCenterGoldFactor, worldEventFirstBuyDiscount } from "./worldEvents";
 
-/** Test-Ereignisse mit je einer Wirkung (echte Inhalte folgen mit W1c) und ein Ereignis ohne Wirkung. */
+/** Test-Ereignisse mit je einer Wirkung (echte Inhalte siehe `worldEventContent.test.ts`, W1c) und ein Ereignis ohne Wirkung. */
 const EVENTS: WorldEventData[] = [
   { id: "caravan", name: "Handelskarawane", modifiers: [{ kind: "firstBuyDiscount", amount: 1 }] },
   { id: "bloodMoon", name: "Blutmond", modifiers: [{ kind: "breakthroughBonus", amount: 1 }] },
