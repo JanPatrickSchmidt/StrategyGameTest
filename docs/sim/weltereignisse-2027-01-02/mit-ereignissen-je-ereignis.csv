@@ -1,0 +1,45 @@
+event,name,reveals,endings,end_rate,end_ratio,average_rounds,victories,leader,leader_seats,leader_wins,leader_win_rate,leader_overall_win_rate
+caravan,Handelskarawane,5601,407,0.0727,0.9370,12.89,allEliminated:22 lastPlayer:271 power:114,brann,407,148,0.3636,0.3469
+caravan,Handelskarawane,5601,407,0.0727,0.9370,12.89,allEliminated:22 lastPlayer:271 power:114,ilyra,407,107,0.2629,0.2437
+caravan,Handelskarawane,5601,407,0.0727,0.9370,12.89,allEliminated:22 lastPlayer:271 power:114,vex,407,56,0.1376,0.1546
+caravan,Handelskarawane,5601,407,0.0727,0.9370,12.89,allEliminated:22 lastPlayer:271 power:114,morgra,407,96,0.2359,0.2560
+greatBazaar,Großer Basar,5587,421,0.0754,0.9717,12.71,allEliminated:22 lastPlayer:279 power:120,brann,421,158,0.3753,0.3469
+greatBazaar,Großer Basar,5587,421,0.0754,0.9717,12.71,allEliminated:22 lastPlayer:279 power:120,ilyra,421,100,0.2375,0.2437
+greatBazaar,Großer Basar,5587,421,0.0754,0.9717,12.71,allEliminated:22 lastPlayer:279 power:120,vex,421,65,0.1544,0.1546
+greatBazaar,Großer Basar,5587,421,0.0754,0.9717,12.71,allEliminated:22 lastPlayer:279 power:120,morgra,421,98,0.2328,0.2560
+bloodMoon,Blutmond,5599,478,0.0854,1.1009,13.18,allEliminated:37 lastPlayer:336 power:105,brann,478,164,0.3431,0.3469
+bloodMoon,Blutmond,5599,478,0.0854,1.1009,13.18,allEliminated:37 lastPlayer:336 power:105,ilyra,478,111,0.2322,0.2437
+bloodMoon,Blutmond,5599,478,0.0854,1.1009,13.18,allEliminated:37 lastPlayer:336 power:105,vex,478,76,0.1590,0.1546
+bloodMoon,Blutmond,5599,478,0.0854,1.1009,13.18,allEliminated:37 lastPlayer:336 power:105,morgra,478,127,0.2657,0.2560
+calmSea,Ruhige See,5612,435,0.0775,0.9995,13.05,allEliminated:29 lastPlayer:296 power:110,brann,435,151,0.3471,0.3469
+calmSea,Ruhige See,5612,435,0.0775,0.9995,13.05,allEliminated:29 lastPlayer:296 power:110,ilyra,435,117,0.2690,0.2437
+calmSea,Ruhige See,5612,435,0.0775,0.9995,13.05,allEliminated:29 lastPlayer:296 power:110,vex,435,61,0.1402,0.1546
+calmSea,Ruhige See,5612,435,0.0775,0.9995,13.05,allEliminated:29 lastPlayer:296 power:110,morgra,435,106,0.2437,0.2560
+travelingScholars,Fahrende Gelehrte,5651,450,0.0796,1.0269,13.05,allEliminated:35 lastPlayer:309 power:106,brann,450,141,0.3133,0.3469
+travelingScholars,Fahrende Gelehrte,5651,450,0.0796,1.0269,13.05,allEliminated:35 lastPlayer:309 power:106,ilyra,450,124,0.2756,0.2437
+travelingScholars,Fahrende Gelehrte,5651,450,0.0796,1.0269,13.05,allEliminated:35 lastPlayer:309 power:106,vex,450,65,0.1444,0.1546
+travelingScholars,Fahrende Gelehrte,5651,450,0.0796,1.0269,13.05,allEliminated:35 lastPlayer:309 power:106,morgra,450,121,0.2689,0.2560
+marketDay,Markttag,5682,453,0.0797,1.0281,12.83,allEliminated:38 lastPlayer:284 power:131,brann,453,160,0.3532,0.3469
+marketDay,Markttag,5682,453,0.0797,1.0281,12.83,allEliminated:38 lastPlayer:284 power:131,ilyra,453,94,0.2075,0.2437
+marketDay,Markttag,5682,453,0.0797,1.0281,12.83,allEliminated:38 lastPlayer:284 power:131,vex,453,81,0.1788,0.1546
+marketDay,Markttag,5682,453,0.0797,1.0281,12.83,allEliminated:38 lastPlayer:284 power:131,morgra,453,118,0.2605,0.2560
+treasureFind,Schatzfund,5612,426,0.0759,0.9789,12.79,allEliminated:27 lastPlayer:283 power:116,brann,426,135,0.3169,0.3469
+treasureFind,Schatzfund,5612,426,0.0759,0.9789,12.79,allEliminated:27 lastPlayer:283 power:116,ilyra,426,102,0.2394,0.2437
+treasureFind,Schatzfund,5612,426,0.0759,0.9789,12.79,allEliminated:27 lastPlayer:283 power:116,vex,426,68,0.1596,0.1546
+treasureFind,Schatzfund,5612,426,0.0759,0.9789,12.79,allEliminated:27 lastPlayer:283 power:116,morgra,426,123,0.2887,0.2560
+harvest,Erntedank,5626,405,0.0720,0.9283,12.79,allEliminated:25 lastPlayer:270 power:110,brann,405,159,0.3926,0.3469
+harvest,Erntedank,5626,405,0.0720,0.9283,12.79,allEliminated:25 lastPlayer:270 power:110,ilyra,405,73,0.1802,0.2437
+harvest,Erntedank,5626,405,0.0720,0.9283,12.79,allEliminated:25 lastPlayer:270 power:110,vex,405,72,0.1778,0.1546
+harvest,Erntedank,5626,405,0.0720,0.9283,12.79,allEliminated:25 lastPlayer:270 power:110,morgra,405,101,0.2494,0.2560
+heroSong,Heldenlied,5641,418,0.0741,0.9555,12.82,allEliminated:25 lastPlayer:272 power:121,brann,418,155,0.3708,0.3469
+heroSong,Heldenlied,5641,418,0.0741,0.9555,12.82,allEliminated:25 lastPlayer:272 power:121,ilyra,418,109,0.2608,0.2437
+heroSong,Heldenlied,5641,418,0.0741,0.9555,12.82,allEliminated:25 lastPlayer:272 power:121,vex,418,58,0.1388,0.1546
+heroSong,Heldenlied,5641,418,0.0741,0.9555,12.82,allEliminated:25 lastPlayer:272 power:121,morgra,418,96,0.2297,0.2560
+pilgrimage,Pilgerzug,5668,477,0.0842,1.0852,12.88,allEliminated:29 lastPlayer:329 power:119,brann,477,160,0.3354,0.3469
+pilgrimage,Pilgerzug,5668,477,0.0842,1.0852,12.88,allEliminated:29 lastPlayer:329 power:119,ilyra,477,124,0.2600,0.2437
+pilgrimage,Pilgerzug,5668,477,0.0842,1.0852,12.88,allEliminated:29 lastPlayer:329 power:119,vex,477,74,0.1551,0.1546
+pilgrimage,Pilgerzug,5668,477,0.0842,1.0852,12.88,allEliminated:29 lastPlayer:329 power:119,morgra,477,122,0.2558,0.2560
+coronation,Krönungsfest,5618,430,0.0765,0.9870,12.81,allEliminated:29 lastPlayer:299 power:102,brann,430,134,0.3116,0.3469
+coronation,Krönungsfest,5618,430,0.0765,0.9870,12.81,allEliminated:29 lastPlayer:299 power:102,ilyra,430,109,0.2535,0.2437
+coronation,Krönungsfest,5618,430,0.0765,0.9870,12.81,allEliminated:29 lastPlayer:299 power:102,vex,430,66,0.1535,0.1546
+coronation,Krönungsfest,5618,430,0.0765,0.9870,12.81,allEliminated:29 lastPlayer:299 power:102,morgra,430,121,0.2814,0.2560

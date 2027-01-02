@@ -143,3 +143,12 @@ export function withEvolution(data: GameData, enabled: boolean): GameData {
   if (data.config.features.evolution === enabled) return data;
   return { ...data, config: { ...data.config, features: { ...data.config.features, evolution: enabled } } };
 }
+
+/**
+ * W1e (M5): Spieldaten mit eingeschaltetem bzw. ausgeschaltetem Schalter `features.worldEvents`, nur im Speicher
+ * (Weltereignisse W-1 bis W-4 aus `data/events.json`). Rein: die übergebenen Daten bleiben unverändert.
+ */
+export function withWorldEvents(data: GameData, enabled: boolean): GameData {
+  if (data.config.features.worldEvents === enabled) return data;
+  return { ...data, config: { ...data.config, features: { ...data.config.features, worldEvents: enabled } } };
+}

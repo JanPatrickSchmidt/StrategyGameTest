@@ -1,0 +1,13 @@
+CSV geschrieben: /home/claude/strategygametest/docs/sim/weltereignisse-2027-01-02/ohne-ereignisse.csv
+Partien: 4800 beendet, 0 mit Fehler
+Runden: Schnitt 13.1, min 9, max 20
+Siegarten: allEliminated 307 (6.4 %), lastPlayer 3157 (65.8 %), power 1336 (27.8 %)
+Siegquote je Anführer (Platz 1, geteilt zählt mit; Schnitt Platz):
+  brann      36.4 % von 4800 Plätzen, Platz 2.31
+  ilyra      23.3 % von 4800 Plätzen, Platz 2.45
+  morgra     25.0 % von 4800 Plätzen, Platz 2.48
+  vex        15.6 % von 4800 Plätzen, Platz 2.73
+Siegquote je Bot (Platz 1, geteilt zählt mit; Schnitt Platz):
+  greedy     25.1 % von 19200 Plätzen, Platz 2.49
+Dauer: 196.2 s
+Abnahme: BESTANDEN (4800 von 4800 Partien beendet, höchstens 20 von 30 Runden, 0 Befunde)

@@ -105,6 +105,8 @@ export interface SimGame {
   rejectedActions: number;
   /** V1e: Anzahl `unit_evolved`-Ereignisse (nur mit `features.evolution` > 0); fehlt in älteren Aufrufen. */
   evolutions?: number;
+  /** W1e: Weltereignis je Runde (Index 0 = Runde 1, aus `world_event_revealed`); leer ohne `features.worldEvents`. */
+  worldEvents?: string[];
 }
 
 export interface SimResult {
@@ -238,6 +240,7 @@ export function runSimulation(data: GameData, options: SimOptions, onGame?: (don
         phase: state.phase,
         rejectedActions: state.log.filter((e) => e.type === "action_rejected").length,
         evolutions: state.log.filter((e) => e.type === "unit_evolved").length,
+        worldEvents: state.log.flatMap((e) => (e.type === "world_event_revealed" ? [e.eventId] : [])),
       });
     } catch (error) {
       failures.push({ game, seed, message: error instanceof Error ? error.message : String(error) });
@@ -307,7 +310,7 @@ export function summarize(result: SimResult): string {
   return lines.join("\n");
 }
 
-/** Befehlszeile: `--games N --seed S --bots greedy[,random,…] --leaders random|rotate|permutations|id,id,id,id --no-rotate-bots --check --evolution --out DATEI`. */
+/** Befehlszeile: `--games N --seed S --bots greedy[,random,…] --leaders random|rotate|permutations|id,id,id,id --no-rotate-bots --check --evolution --world-events --out DATEI`. */
 export interface CliOptions extends SimOptions {
   /** Zieldatei; `-` = Standardausgabe; `null` = Vorgabe des CLI. */
   out: string | null;
@@ -315,10 +318,12 @@ export interface CliOptions extends SimOptions {
   check: boolean;
   /** V1e: Schalter `features.evolution` für diesen Lauf einschalten (nur im Speicher, `withEvolution`). */
   evolution: boolean;
+  /** W1e: Schalter `features.worldEvents` für diesen Lauf einschalten (nur im Speicher, `withWorldEvents`). */
+  worldEvents: boolean;
 }
 
 export function parseArgs(args: readonly string[]): CliOptions {
-  const options: CliOptions = { ...DEFAULT_SIM_OPTIONS, bots: [...DEFAULT_SIM_OPTIONS.bots], out: null, check: false, evolution: false };
+  const options: CliOptions = { ...DEFAULT_SIM_OPTIONS, bots: [...DEFAULT_SIM_OPTIONS.bots], out: null, check: false, evolution: false, worldEvents: false };
   const value = (i: number, flag: string): string => {
     const v = args[i + 1];
     if (v === undefined || v.startsWith("--")) throw new Error(`${flag} braucht einen Wert`);
@@ -360,6 +365,9 @@ export function parseArgs(args: readonly string[]): CliOptions {
         break;
       case "--evolution":
         options.evolution = true;
+        break;
+      case "--world-events":
+        options.worldEvents = true;
         break;
       case "--out":
         options.out = value(i, flag);
